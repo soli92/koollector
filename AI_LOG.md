@@ -61,3 +61,12 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - La tabella locale `owned_cards` ha ora chiave `(collection_id, card_id)` e il nome della carta, per l'elenco senza rete. Nessuna migrazione: nessuna versione distribuita la usava.
 - Due telefoni che cambiano la quantità della stessa carta: vince la modifica più recente, le quantità non si sommano.
 - `loadSession` restituisce anche le sessioni scadute, per aprire l'archivio senza rete; `freshSession` le rinnova prima di parlare con il server.
+
+---
+
+## Aggiornamento 2026-12-23 — Edizione, lingua e immagini (app 1.2.0)
+
+- `cardId` è ora l'ID Scryfall della stampa, non più l'`oracle_id`. Nessuna modifica al server: la chiave è scelta dall'app.
+- L'archivio locale della 1.1.0 riceve le nuove colonne all'apertura. Le modifiche inviate da una 1.1.0 non cancellano l'edizione.
+- `listCards` attende le modifiche in corso: tornando subito indietro dopo un «+» l'elenco mostrava la quantità vecchia.
+- Non ancora distinte: versione foil e condizioni della carta.

@@ -1,8 +1,9 @@
-import AntDesign from "@expo/vector-icons/AntDesign";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AppState, FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { CardImage, IconButton, Quantity } from "@/components/card";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useThemeColor } from "@/hooks/use-theme-color";
@@ -10,11 +11,12 @@ import { SessionExpiredError, useAuth } from "@/src/auth/AuthContext";
 import {
   changeQuantity,
   countPending,
+  hasEdition,
   listCards,
   type Card,
   type OwnedCard,
 } from "@/src/collection/collection";
-import { searchCards } from "@/src/collection/scryfall";
+import { editionLabel, searchCards } from "@/src/collection/scryfall";
 import { syncPersonal } from "@/src/sync/syncService";
 
 export default function CollectionScreen() {
@@ -25,6 +27,7 @@ export default function CollectionScreen() {
 
 function Collection({ userId }: { userId: string }) {
   const { signOut } = useAuth();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const text = useThemeColor({}, "text");
   const muted = useThemeColor({}, "icon");
@@ -39,7 +42,7 @@ function Collection({ userId }: { userId: string }) {
   const matching = owned.filter((c) =>
     [c.name, c.printedName ?? ""].some((n) => n.toLowerCase().includes(wanted))
   );
-  const rows: OwnedCard[] = wanted ? [...matching, ...notYetListed(search.results, matching, owned)] : owned;
+  const rows: OwnedCard[] = wanted ? [...matching, ...notYetListed(search.results, matching)] : owned;
   const total = owned.reduce((sum, c) => sum + c.quantity, 0);
 
   function change(card: OwnedCard, delta: number) {
@@ -51,11 +54,22 @@ function Collection({ userId }: { userId: string }) {
           Alert.alert("Modifica non salvata", "Riprova.");
         });
     if (card.quantity + delta > 0) return void apply();
-    Alert.alert("Togliere la carta?", `${card.name} non sarà più nella tua collezione.`, [
+    Alert.alert("Togliere la carta?", `${card.name}\n${editionLabel(card)}`, [
       { text: "Annulla", style: "cancel" },
       { text: "Togli", style: "destructive", onPress: () => void apply() },
     ]);
   }
+
+  const openEditions = (card: OwnedCard) =>
+    router.push({
+      pathname: "/editions",
+      // Per una carta posseduta si parte dalla sua lingua, per una nuova dall'ultima scelta.
+      params: {
+        oracleId: card.oracleId,
+        name: card.name,
+        ...(card.quantity > 0 && card.lang && { lang: card.lang }),
+      },
+    });
 
   return (
     <ThemedView style={[styles.screen, { paddingTop: insets.top + 12 }]}>
@@ -96,7 +110,7 @@ function Collection({ userId }: { userId: string }) {
           value={query}
         />
         {query !== "" && (
-          <IconButton icon="close" label="Cancella la ricerca" color={muted} onPress={() => setQuery("")} />
+          <IconButton icon="close" label="Cancella la ricerca" onPress={() => setQuery("")} />
         )}
       </View>
 
@@ -105,7 +119,7 @@ function Collection({ userId }: { userId: string }) {
         keyExtractor={(c) => c.cardId}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-        renderItem={({ item }) => <CardRow card={item} onChange={change} />}
+        renderItem={({ item }) => <CardRow card={item} onChange={change} onOpen={openEditions} />}
         ListFooterComponent={
           <ThemedText accessibilityLiveRegion="polite" style={[styles.message, { color: muted }]}>
             {wanted ? searchLabel(search.state, rows.length) : cards?.length === 0 ? EMPTY : ""}
@@ -118,71 +132,52 @@ function Collection({ userId }: { userId: string }) {
 
 const EMPTY = "Non hai ancora nessuna carta. Cercane una per nome, in italiano o in inglese.";
 
-/** Risultati di Scryfall non gia' in elenco, con la quantita' posseduta. */
-function notYetListed(results: Card[], listed: OwnedCard[], owned: OwnedCard[]): OwnedCard[] {
-  const quantities = new Map(owned.map((c) => [c.cardId, c.quantity]));
-  const shown = new Set(listed.map((c) => c.cardId));
-  return results
-    .filter((c) => !shown.has(c.cardId))
-    .map((c) => ({ ...c, quantity: quantities.get(c.cardId) ?? 0 }));
+/** Carte trovate su Scryfall di cui non e' gia' in elenco un'edizione posseduta. */
+function notYetListed(results: Card[], listed: OwnedCard[]): OwnedCard[] {
+  const shown = new Set(listed.map((c) => c.oracleId));
+  return results.filter((c) => !shown.has(c.oracleId)).map((c) => ({ ...c, quantity: 0 }));
 }
 
 function CardRow({
   card,
   onChange,
+  onOpen,
 }: {
   card: OwnedCard;
   onChange: (card: OwnedCard, delta: number) => void;
+  onOpen: (card: OwnedCard) => void;
 }) {
   const muted = useThemeColor({}, "icon");
-  const text = useThemeColor({}, "text");
+  const isOwned = card.quantity > 0;
+  const details = [
+    card.printedName !== card.name && card.printedName,
+    isOwned && editionLabel(card),
+  ].filter(Boolean);
   return (
     <View style={[styles.row, styles.card, { borderColor: muted }]}>
-      <View style={styles.grow}>
-        <ThemedText type="defaultSemiBold">{card.name}</ThemedText>
-        {card.printedName && card.printedName !== card.name && (
-          <ThemedText style={[styles.small, { color: muted }]}>{card.printedName}</ThemedText>
-        )}
-      </View>
-      {card.quantity > 0 && (
-        <>
-          <IconButton
-            icon="minus"
-            label={`Togli una copia di ${card.name}`}
-            color={text}
-            onPress={() => onChange(card, -1)}
-          />
-          <ThemedText
-            accessibilityLabel={`${card.quantity} possedute`}
-            style={styles.quantity}>
-            {card.quantity}
-          </ThemedText>
-        </>
+      <Pressable
+        accessibilityHint="Mostra le edizioni"
+        accessibilityRole="button"
+        onPress={() => onOpen(card)}
+        style={({ pressed }) => [styles.row, styles.open, pressed && styles.dimmed]}>
+        <CardImage card={card} width={46} />
+        <View style={styles.grow}>
+          <ThemedText type="defaultSemiBold">{card.name}</ThemedText>
+          {details.map((d) => (
+            <ThemedText key={String(d)} style={[styles.small, { color: muted }]}>
+              {d}
+            </ThemedText>
+          ))}
+        </View>
+      </Pressable>
+      {isOwned && (
+        <Quantity
+          value={card.quantity}
+          subject={hasEdition(card) ? `${card.name}, ${editionLabel(card)}` : card.name}
+          onChange={(delta) => onChange(card, delta)}
+        />
       )}
-      <IconButton
-        icon="plus"
-        label={`Aggiungi una copia di ${card.name}`}
-        color={text}
-        onPress={() => onChange(card, 1)}
-      />
     </View>
-  );
-}
-
-function IconButton(props: {
-  icon: "plus" | "minus" | "close";
-  label: string;
-  color: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityLabel={props.label}
-      accessibilityRole="button"
-      onPress={props.onPress}
-      style={({ pressed }) => [styles.icon, pressed && styles.dimmed]}>
-      <AntDesign name={props.icon} size={20} color={props.color} />
-    </Pressable>
   );
 }
 
@@ -209,9 +204,12 @@ function useCards(userId: string) {
     setPending(count);
   }, [userId]);
 
-  useEffect(() => {
-    reload().catch((e) => console.warn("listCards", e));
-  }, [reload]);
+  // Anche al ritorno dalla schermata delle edizioni.
+  useFocusEffect(
+    useCallback(() => {
+      reload().catch((e) => console.warn("listCards", e));
+    }, [reload])
+  );
 
   return { cards, pending, reload };
 }
@@ -316,9 +314,8 @@ const styles = StyleSheet.create({
     minHeight: 50,
   },
   input: { flex: 1, fontSize: 16, paddingHorizontal: 14, paddingVertical: 12 },
-  card: { borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 6, minHeight: 60 },
-  quantity: { minWidth: 28, textAlign: "center", fontWeight: "600" },
-  icon: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+  card: { borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 8 },
+  open: { flex: 1, gap: 12 },
   textButton: { minHeight: 48, justifyContent: "center", paddingHorizontal: 8 },
   dimmed: { opacity: 0.5 },
   message: { paddingVertical: 24, textAlign: "center" },

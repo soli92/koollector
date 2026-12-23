@@ -102,7 +102,18 @@ const card = (cardId: string, quantity: number, updatedAt: string): CardPayload 
   updatedAt,
 });
 let collection: typeof import("../collection/collection");
-const BOLT: Card = { cardId: "bolt", name: "Lightning Bolt", printedName: "Fulmine" };
+const print = (cardId: string, setName: string | null): Card => ({
+  cardId,
+  oracleId: "bolt",
+  name: "Lightning Bolt",
+  printedName: "Fulmine",
+  setCode: setName && "set",
+  setName,
+  collectorNumber: setName && "1",
+  lang: setName && "it",
+  imageUrl: null,
+});
+const BOLT = print("bolt", null); // come le salvava la versione 1.1.0
 const tap = (session: Session, delta: number, which = BOLT) =>
   collection.changeQuantity(session.user.id, which, delta);
 const quantities = async (session: Session) =>
@@ -200,7 +211,8 @@ test("se l'archivio non si apre, il tentativo dopo riprova", async () => {
 });
 
 test("tocchi rapidi: nessuno va perso, e le carte tolte spariscono dall'elenco", async () => {
-  await Promise.all([tap(ANNA, 1), tap(ANNA, 1), tap(ANNA, 1)]);
+  // Senza attendere: l'elenco letto subito dopo deve gia' comprenderli.
+  for (let i = 0; i < 3; i++) void tap(ANNA, 1);
   assert.deepEqual(await quantities(ANNA), [["Lightning Bolt", 3]]);
   assert.equal(await collection.countPending(ANNA.user.id), 1);
   await tap(ANNA, -3);
@@ -257,4 +269,41 @@ test("sessione scaduta: apre l'archivio ma il suo token non si usa piu'", async 
   assert.equal(await storage.loadJwt(), null);
   saved = "{}";
   assert.equal(await storage.loadSession(), null);
+});
+
+test("ogni edizione ha la sua quantita'; la copia senza edizione viene assegnata, non sommata", async () => {
+  const [m10, m11] = [print("m10", "Magic 2010"), print("m11", "Magic 2011")];
+  await tap(ANNA, 1); // senza edizione
+  await collection.addEdition("anna", m10);
+  await collection.addEdition("anna", m10);
+  await collection.addEdition("anna", m11);
+  const rows = (await collection.listCards("anna")).map((c) => [c.setName, c.lang, c.quantity]);
+  assert.deepEqual(rows, [["Magic 2010", "it", 2], ["Magic 2011", "it", 1]]);
+});
+
+test("una modifica della versione 1.1.0 non cancella l'edizione", async () => {
+  await tap(ANNA, 1, print("m10", "Magic 2010"));
+  const payload = { ...card("m10", 5, "2099-01-01T00:00:00.000Z"), name: "Lightning Bolt" };
+  changes = [{ cursor: 1, collectionId: "anna", entityId: "m10", payload }];
+  await service.syncPersonal(ANNA);
+  const [row] = await collection.listCards("anna");
+  assert.deepEqual([row.quantity, row.setName, row.oracleId], [5, "Magic 2010", "bolt"]);
+});
+
+test("un archivio della versione 1.1.0 si apre con le sue carte, anche una seconda volta", async () => {
+  const old = new DatabaseSync(":memory:");
+  old.exec(`CREATE TABLE owned_cards (
+    collection_id TEXT NOT NULL, card_id TEXT NOT NULL, name TEXT NOT NULL, printed_name TEXT,
+    quantity INTEGER NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY (collection_id, card_id));
+    INSERT INTO owned_cards VALUES ('vecchio', 'bolt', 'Lightning Bolt', 'Fulmine', 2, '2026')`);
+  files.set("koollector-vecchio.db", old);
+  const [row] = await collection.listCards("vecchio");
+  assert.deepEqual([row.quantity, collection.hasEdition(row)], [2, false]);
+
+  // Stesso file riaperto da un avvio successivo dell'app.
+  files.set("koollector-riavvio.db", old);
+  await collection.listCards("riavvio");
+  await collection.addEdition("vecchio", print("m10", "Magic 2010"));
+  const rows = (await collection.listCards("vecchio")).map((c) => [c.setName, c.quantity]);
+  assert.deepEqual(rows, [[null, 1], ["Magic 2010", 1]]);
 });

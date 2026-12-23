@@ -41,6 +41,12 @@ async function openDb(userId: string): Promise<SQLite.SQLiteDatabase> {
       printed_name TEXT,
       quantity INTEGER NOT NULL,
       updated_at TEXT NOT NULL,
+      oracle_id TEXT,
+      set_code TEXT,
+      set_name TEXT,
+      collector_number TEXT,
+      lang TEXT,
+      image_url TEXT,
       PRIMARY KEY (collection_id, card_id)
     );
 
@@ -57,5 +63,20 @@ async function openDb(userId: string): Promise<SQLite.SQLiteDatabase> {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
   `);
+
+  // Archivi creati dalla versione 1.1.0, che non distingueva le edizioni.
+  const columns = await db.getAllAsync<{ name: string }>("PRAGMA table_info(owned_cards)", []);
+  if (!columns.some((c) => c.name === "oracle_id")) {
+    await db.execAsync(`
+      BEGIN;
+      ALTER TABLE owned_cards ADD COLUMN oracle_id TEXT;
+      ALTER TABLE owned_cards ADD COLUMN set_code TEXT;
+      ALTER TABLE owned_cards ADD COLUMN set_name TEXT;
+      ALTER TABLE owned_cards ADD COLUMN collector_number TEXT;
+      ALTER TABLE owned_cards ADD COLUMN lang TEXT;
+      ALTER TABLE owned_cards ADD COLUMN image_url TEXT;
+      COMMIT;
+    `);
+  }
   return db;
 }

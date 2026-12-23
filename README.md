@@ -108,11 +108,14 @@ Crea un client Android per ogni impronta SHA-1 usata (debug, release, Play Store
 
 ### Collezione
 
-`app/index.tsx` è la schermata principale: elenco delle carte possedute, ricerca per nome su [Scryfall](https://scryfall.com/docs/api) (anche in italiano) e quantità. La logica è in `src/collection/`.
+`app/index.tsx` è la schermata principale: elenco delle carte possedute, ricerca per nome su [Scryfall](https://scryfall.com/docs/api) (anche in italiano) e quantità. Toccando una carta si apre `app/editions.tsx`, con le stampe in ogni lingua e le loro immagini. La logica è in `src/collection/`.
 
 - Ogni utente ha una collezione personale, con lo stesso ID dell'utente, creata sul server alla prima sincronizzazione.
 - Le modifiche si salvano subito sul telefono, anche senza rete. L'app sincronizza all'apertura, quando ci torni e con il pulsante «Sincronizza».
-- Una carta è identificata dal suo `oracle_id`: ristampe e lingue diverse contano come la stessa carta. Una carta tolta resta con quantità 0, così vince la modifica più recente anche per le rimozioni.
+- Una carta è identificata dall'ID Scryfall della stampa: edizione, numero e lingua hanno quantità separate. `oracle_id` raggruppa le stampe della stessa carta.
+- Le carte salvate dalla versione 1.1.0 non hanno edizione: compaiono come «Edizione da scegliere» e si assegnano una copia alla volta, senza cambiare il totale.
+- Le immagini si mostrano intere e solo da `cards.scryfall.io`. Restano sul telefono dopo la prima visualizzazione.
+- Una carta tolta resta con quantità 0, così vince la modifica più recente anche per le rimozioni.
 - La sessione scaduta si rinnova da sola con Google. Se non riesce, le carte restano visibili e l'app chiede di rientrare.
 
 ### SQLite locale
