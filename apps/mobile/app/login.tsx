@@ -38,6 +38,7 @@ export default function LoginScreen() {
       </ThemedText>
 
       <Pressable
+        accessibilityLabel="Continua con Google"
         accessibilityRole="button"
         accessibilityState={{ disabled, busy: isBusy }}
         disabled={disabled}

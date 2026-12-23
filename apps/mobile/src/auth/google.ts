@@ -31,6 +31,13 @@ export async function signInWithGoogle(): Promise<Session | null> {
   }
 }
 
+/** Rinnova la sessione senza chiedere nulla. Restituisce null se serve un nuovo accesso. */
+export async function renewWithGoogle(): Promise<Session | null> {
+  const response = await GoogleSignin.signInSilently();
+  if (response.type !== "success" || !response.data.idToken) return null;
+  return exchangeIdToken("google", response.data.idToken);
+}
+
 /** Dimentica l'account sul dispositivo, cosi' il prossimo accesso fa scegliere di nuovo. */
 export async function signOutFromGoogle(): Promise<void> {
   await GoogleSignin.signOut();

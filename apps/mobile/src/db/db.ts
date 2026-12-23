@@ -17,7 +17,7 @@ export function getDb(userId: string): Promise<SQLite.SQLiteDatabase> {
   return db;
 }
 
-/** Schema locale allineato a syncService / enqueueOutbox / applyChange. */
+/** Schema locale allineato a collection.ts e syncService.ts. */
 async function openDb(userId: string): Promise<SQLite.SQLiteDatabase> {
   const db = await SQLite.openDatabaseAsync(`koollector-${userId}.db`);
 
@@ -35,11 +35,13 @@ async function openDb(userId: string): Promise<SQLite.SQLiteDatabase> {
     );
 
     CREATE TABLE IF NOT EXISTS owned_cards (
-      id TEXT PRIMARY KEY,
+      collection_id TEXT NOT NULL,
       card_id TEXT NOT NULL,
-      owner_user_id TEXT NOT NULL,
+      name TEXT NOT NULL,
+      printed_name TEXT,
       quantity INTEGER NOT NULL,
-      updated_at TEXT NOT NULL
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (collection_id, card_id)
     );
 
     CREATE TABLE IF NOT EXISTS outbox (
