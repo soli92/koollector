@@ -15,9 +15,11 @@ import { getPool } from "./db.js";
 import { typeDefs } from "./graphql/typeDefs.js";
 import { resolvers } from "./graphql/resolvers.js";
 import { authMiddleware, actorFromWsParams } from "./auth/middleware.js";
+import { assertJwtConfigured } from "./auth/jwt.js";
 import { buildAuthRouter } from "./routes/auth.js";
 
 async function start() {
+  assertJwtConfigured();
   const pool = getPool();
 
   const app = express();

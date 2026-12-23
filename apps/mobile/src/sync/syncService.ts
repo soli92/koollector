@@ -87,7 +87,7 @@ export async function syncOnce(params: {
             actorUserId: params.actorUserId,
         }));
 
-        const pushRes = await apolloClient.mutate({
+        const pushRes = await apolloClient.mutate<any>({
             mutation: PUSH_EVENTS,
             variables: { input: { deviceId: params.deviceId, events } },
         });
@@ -99,7 +99,7 @@ export async function syncOnce(params: {
 
     // 2) PULL
     const since = await getCursor();
-    const pullRes = await apolloClient.query({
+    const pullRes = await apolloClient.query<any>({
         query: PULL_CHANGES,
         variables: { input: { deviceId: params.deviceId, sinceCursor: since, collectionIds: params.collectionIds } },
         fetchPolicy: "network-only",

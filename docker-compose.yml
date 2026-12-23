@@ -1,6 +1,6 @@
 # Postgres locale per Koollector API.
 # Avvio: docker compose up -d
-# Init: scripts/db-init.sql + (opz.) scripts/seed-dev.sql montati al primo bootstrap del volume.
+# Init: scripts/db-init.sql + scripts/migrate-001-auth.sql + (opz.) scripts/seed-dev.sql montati al primo bootstrap del volume.
 
 services:
   postgres:
@@ -14,7 +14,8 @@ services:
     volumes:
       - koollector_pg:/var/lib/postgresql/data
       - ./scripts/db-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
-      - ./scripts/seed-dev.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ./scripts/migrate-001-auth.sql:/docker-entrypoint-initdb.d/02-migrate-001-auth.sql:ro
+      - ./scripts/seed-dev.sql:/docker-entrypoint-initdb.d/03-seed.sql:ro
 
 volumes:
   koollector_pg:

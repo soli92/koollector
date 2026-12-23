@@ -13,6 +13,7 @@ import { initDb } from "@/src/db/db";
 
 import { ApolloProvider } from "@apollo/client/react";
 import { apolloClient } from "@/src/graphql/client";
+import { AuthProvider, useAuth } from "@/src/auth/AuthContext";
 
 export const unstable_settings = {
   anchor: "(tabs)",
@@ -28,15 +29,31 @@ export default function RootLayout() {
   return (
     <ApolloProvider client={apolloClient}>
       <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-        <Stack>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen
-            name="modal"
-            options={{ presentation: "modal", title: "Modal" }}
-          />
-        </Stack>
+        <AuthProvider>
+          <RootStack />
+        </AuthProvider>
         <StatusBar style="auto" />
       </ThemeProvider>
     </ApolloProvider>
+  );
+}
+
+function RootStack() {
+  const { isLoading, session } = useAuth();
+  if (isLoading) return null;
+
+  return (
+    <Stack>
+      <Stack.Protected guard={session !== null}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="modal"
+          options={{ presentation: "modal", title: "Modal" }}
+        />
+      </Stack.Protected>
+      <Stack.Protected guard={session === null}>
+        <Stack.Screen name="login" options={{ headerShown: false }} />
+      </Stack.Protected>
+    </Stack>
   );
 }
