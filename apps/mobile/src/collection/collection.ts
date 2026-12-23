@@ -2,25 +2,51 @@ import { randomUUID } from "expo-crypto";
 import type { SQLiteDatabase } from "expo-sqlite";
 import { getDb } from "../db/db";
 
-/** `cardId` e' l'oracle_id di Scryfall: uguale per tutte le ristampe e le lingue della stessa carta. */
-export type Card = { cardId: string; name: string; printedName: string | null };
+/**
+ * `cardId` e' l'ID Scryfall della stampa: distingue edizione, numero e lingua. `oracleId` e' uguale
+ * per tutte le stampe della stessa carta. Le carte salvate dalla versione 1.1.0 non hanno
+ * edizione: per loro `cardId` e `oracleId` coincidono.
+ */
+export type Card = {
+  cardId: string;
+  oracleId: string;
+  name: string;
+  printedName: string | null;
+  setCode: string | null;
+  setName: string | null;
+  collectorNumber: string | null;
+  lang: string | null;
+  imageUrl: string | null;
+};
 export type OwnedCard = Card & { quantity: number };
-export type CardPayload = OwnedCard & { updatedAt: string };
+/** I campi dell'edizione mancano nelle modifiche inviate dalla versione 1.1.0. */
+export type CardPayload = Pick<OwnedCard, "cardId" | "name" | "quantity"> &
+  Partial<Card> & { updatedAt: string };
+
+export const hasEdition = (card: Card) => card.cardId !== card.oracleId;
 
 /** La collezione personale ha lo stesso ID dell'utente: ogni suo dispositivo la trova senza chiederla. */
 export const personalCollectionId = (userId: string) => userId;
 
+/** Le modifiche vanno in fila: due tocchi rapidi leggerebbero la stessa quantita' di partenza. */
+let queue: Promise<unknown> = Promise.resolve();
+
+/** Comprende le modifiche gia' richieste ma non ancora scritte. */
 export async function listCards(userId: string): Promise<OwnedCard[]> {
+  await queue;
   const db = await getDb(userId);
   return db.getAllAsync<OwnedCard>(
-    `SELECT card_id AS cardId, name, printed_name AS printedName, quantity
+    `SELECT card_id AS cardId, COALESCE(oracle_id, card_id) AS oracleId, name,
+       printed_name AS printedName, set_code AS setCode, set_name AS setName,
+       collector_number AS collectorNumber, lang, image_url AS imageUrl, quantity
      FROM owned_cards WHERE collection_id = ? AND quantity > 0
-     ORDER BY name COLLATE NOCASE`,
+     ORDER BY name COLLATE NOCASE, set_name, collector_number, lang`,
     [personalCollectionId(userId)]
   );
 }
 
 export async function countPending(userId: string): Promise<number> {
+  await queue;
   const db = await getDb(userId);
   // Piu' tocchi sulla stessa carta contano come una modifica sola.
   const rows = await db.getAllAsync<{ n: number }>(
@@ -30,14 +56,32 @@ export async function countPending(userId: string): Promise<number> {
   return rows[0]?.n ?? 0;
 }
 
-let queue: Promise<unknown> = Promise.resolve();
+export const changeQuantity = (userId: string, card: Card, delta: number) =>
+  enqueue(() => applyDelta(userId, card, delta));
 
-/** Le modifiche vanno in fila: due tocchi rapidi leggerebbero la stessa quantita' di partenza. */
-export function changeQuantity(userId: string, card: Card, delta: number): Promise<void> {
-  const result = queue.then(() => applyDelta(userId, card, delta));
+/** Aggiunge una copia; se ce n'e' una senza edizione, le assegna questa e il totale non cambia. */
+export const addEdition = (userId: string, card: Card) =>
+  enqueue(async () => {
+    // Prima l'aggiunta: se l'app si chiude nel mezzo c'e' una copia in piu', non una in meno.
+    await applyDelta(userId, card, 1);
+    await applyDelta(userId, withoutEdition(card), -1); // senza copie non fa nulla
+  });
+
+function enqueue(job: () => Promise<void>): Promise<void> {
+  const result = queue.then(job);
   queue = result.catch(() => {});
   return result;
 }
+
+const withoutEdition = (card: Card): Card => ({
+  ...card,
+  cardId: card.oracleId,
+  setCode: null,
+  setName: null,
+  collectorNumber: null,
+  lang: null,
+  imageUrl: null,
+});
 
 async function applyDelta(userId: string, card: Card, delta: number): Promise<void> {
   const db = await getDb(userId);
@@ -54,8 +98,7 @@ async function applyDelta(userId: string, card: Card, delta: number): Promise<vo
   const updatedAt = new Date(
     Math.max(Date.now(), row ? Date.parse(row.updated_at) + 1 : 0)
   ).toISOString();
-  const { cardId, name, printedName } = card;
-  const payload: CardPayload = { cardId, name, printedName, quantity, updatedAt };
+  const payload: CardPayload = { ...card, quantity, updatedAt };
 
   // Prima la coda, poi l'elenco: se l'app si chiude nel mezzo, la modifica parte
   // e torna con la sincronizzazione. Al contrario resterebbe solo su questo telefono.
@@ -75,14 +118,34 @@ async function enqueueOutbox(db: SQLiteDatabase, collectionId: string, payload: 
 /** Vince la modifica piu' recente (LWW su updated_at). */
 export async function upsertCard(db: SQLiteDatabase, collectionId: string, card: CardPayload) {
   await db.runAsync(
-    `INSERT INTO owned_cards(collection_id, card_id, name, printed_name, quantity, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?)
+    `INSERT INTO owned_cards(collection_id, card_id, name, printed_name, quantity, updated_at,
+       oracle_id, set_code, set_name, collector_number, lang, image_url)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(collection_id, card_id) DO UPDATE SET
        name = excluded.name,
        printed_name = excluded.printed_name,
        quantity = excluded.quantity,
-       updated_at = excluded.updated_at
+       updated_at = excluded.updated_at,
+       oracle_id = COALESCE(excluded.oracle_id, oracle_id),
+       set_code = COALESCE(excluded.set_code, set_code),
+       set_name = COALESCE(excluded.set_name, set_name),
+       collector_number = COALESCE(excluded.collector_number, collector_number),
+       lang = COALESCE(excluded.lang, lang),
+       image_url = COALESCE(excluded.image_url, image_url)
      WHERE owned_cards.updated_at < excluded.updated_at`,
-    [collectionId, card.cardId, card.name, card.printedName ?? null, card.quantity, card.updatedAt]
+    [
+      collectionId,
+      card.cardId,
+      card.name,
+      card.printedName ?? null,
+      card.quantity,
+      card.updatedAt,
+      card.oracleId ?? null,
+      card.setCode ?? null,
+      card.setName ?? null,
+      card.collectorNumber ?? null,
+      card.lang ?? null,
+      card.imageUrl ?? null,
+    ]
   );
 }
