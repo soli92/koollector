@@ -99,8 +99,9 @@ Crea un client Android per ogni impronta SHA-1 usata (debug, release, Play Store
 
 ### SQLite locale
 
-`apps/mobile/src/db/db.ts` definisce `collections`, `cursor_store`, `owned_cards`, `outbox` (una sola tabella outbox, schema sync). `cursor_store` tiene un cursore per collezione (`serverCursor:<id>`).  
-Se avevi installato una build precedente con lo schema `outbox` errato, in sviluppo **cancella i dati dell’app** o cambia nome file DB in `openDatabaseAsync(...)`.
+`apps/mobile/src/db/db.ts` definisce `collections`, `cursor_store`, `owned_cards`, `outbox`. `cursor_store` tiene un cursore per collezione (`serverCursor:<id>`).
+
+Ogni account ha il suo file, `koollector-<id utente>.db`, aperto al primo uso con `getDb(userId)`. Uscire non cancella nulla: le modifiche non inviate ripartono quando rientra lo stesso account.
 
 ## Sviluppo full stack
 

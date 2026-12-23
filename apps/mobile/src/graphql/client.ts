@@ -11,12 +11,13 @@ const WS_URI = `${WS_URL}/graphql`;
 
 const httpLink = new HttpLink({ uri: HTTP_URI });
 
+// Un'intestazione gia' presente ha la precedenza: syncOnce fissa quella dell'account che sincronizza.
 const authLink = new SetContextLink(async (prev) => {
     const token = await loadJwt();
     return {
         headers: {
-            ...prev.headers,
             ...(token ? { authorization: `Bearer ${token}` } : {}),
+            ...prev.headers,
         },
     };
 });
