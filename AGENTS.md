@@ -17,7 +17,7 @@ Monorepo **npm workspaces**: **`apps/api`** (GraphQL Apollo + Express, Postgres,
 
 ## Comandi
 
-`npm run db:up` · `npm run db:reset` · `npm run dev:api` · `npm run dev:mobile` · `npm run dev` · `npm run typecheck:api` · `npm run typecheck:mobile` · `npm run test:api`
+`npm run db:up` · `npm run db:reset` · `npm run dev:api` · `npm run dev:mobile` · `npm run dev` · `npm run typecheck:api` · `npm run typecheck:mobile` · `npm run test:api` · `npm run test:mobile`
 
 ## File utili
 

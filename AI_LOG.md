@@ -36,4 +36,12 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - `pullChanges` e `pushEvents` controllano `collection_members` (`apps/api/src/graphql/access.ts`); ruoli `owner`, `member`, `viewer`. Nuova mutation `createCollection`.
 - `pushEvents` usa un SAVEPOINT per evento: prima un evento non valido annullava tutto il gruppo, anche gli eventi già confermati.
 - `pullChanges` ordinava il cursore come testo (`"10"` prima di `"9"`) e poteva saltare modifiche oltre le 200 righe.
-- Ancora aperto: con scritture contemporanee un cursore più basso può diventare visibile dopo uno più alto; e il client ha un cursore unico, quindi non scarica lo storico di una collezione aggiunta dopo.
+
+---
+
+## Aggiornamento 2026-12-23 — Sincronizzazione senza modifiche perse
+
+- `pushEvents` mette in fila le scritture con un lock (`pg_advisory_xact_lock`): i cursori diventano visibili in ordine anche con scritture contemporanee.
+- L'app tiene un cursore per collezione e scarica tutte le pagine: una collezione aggiunta dopo riceve anche lo storico.
+- Nuovo `npm run test:mobile` (SQLite di Node al posto di `expo-sqlite`).
+- Ancora aperto: `outbox` e dati locali non sono separati per utente, quindi cambiando account sullo stesso telefono le modifiche in attesa del primo partirebbero a nome del secondo.

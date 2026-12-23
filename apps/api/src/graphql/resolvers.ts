@@ -21,6 +21,9 @@ function isInvalidData(e: unknown): e is Error {
   return e instanceof Error && typeof code === "string" && /^2[23]/.test(code);
 }
 
+/** Chiave arbitraria del lock che mette in fila le scritture su `changes`. */
+const CHANGES_LOCK = 7_265_001;
+
 type PushEventInput = {
   eventId: string;
   collectionId: string;
@@ -160,6 +163,11 @@ export const resolvers = {
       try {
         await client.query("BEGIN");
         await requireCollectionAccess(client, actorUserId, collectionIds, "write");
+        // Il cursore e' assegnato all'inserimento ma visibile solo dopo il commit: con due scritture
+        // contemporanee un numero piu' basso apparirebbe dopo uno piu' alto, e chi ha gia' scaricato
+        // quello alto non lo vedrebbe mai. In fila, i cursori diventano visibili in ordine.
+        // Il lock vale per tutte le collezioni perche' pullChanges ne legge piu' d'una con un solo cursore.
+        await client.query("SELECT pg_advisory_xact_lock($1)", [CHANGES_LOCK]);
 
         for (const ev of events) {
           // Senza SAVEPOINT un evento non valido annulla l'intera transazione,
