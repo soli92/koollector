@@ -1,13 +1,14 @@
 import { apolloClient } from "../graphql/client";
 import { PUSH_EVENTS, PULL_CHANGES } from "../graphql/sync.gql";
-import { dbPromise } from "../db/db";
+import type { SQLiteDatabase } from "expo-sqlite";
+import type { Session } from "../auth/storage";
+import { getDb } from "../db/db";
 
 // Un cursore per collezione: con uno solo, una collezione aggiunta dopo partirebbe
 // dal punto raggiunto dalle altre e il suo storico non verrebbe mai scaricato.
 const cursorKey = (collectionId: string) => `serverCursor:${collectionId}`;
 
-async function getCursor(collectionId: string): Promise<string> {
-    const db = await dbPromise;
+async function getCursor(db: SQLiteDatabase, collectionId: string): Promise<string> {
     const rows = await db.getAllAsync<{ value: string }>(
         "SELECT value FROM cursor_store WHERE key = ?",
         [cursorKey(collectionId)]
@@ -15,8 +16,7 @@ async function getCursor(collectionId: string): Promise<string> {
     return rows[0]?.value ?? "0";
 }
 
-async function setCursor(collectionId: string, value: string) {
-    const db = await dbPromise;
+async function setCursor(db: SQLiteDatabase, collectionId: string, value: string) {
     await db.runAsync(
         "INSERT INTO cursor_store(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
         [cursorKey(collectionId), value]
@@ -24,17 +24,15 @@ async function setCursor(collectionId: string, value: string) {
 }
 
 // helper: prendi batch outbox pending
-async function getPendingOutbox(limit = 100) {
-    const db = await dbPromise;
+async function getPendingOutbox(db: SQLiteDatabase, limit = 100) {
     return db.getAllAsync<any>(
         "SELECT * FROM outbox WHERE status = 'PENDING' ORDER BY created_at ASC LIMIT ?",
         [limit]
     );
 }
 
-async function markAcked(ids: string[]) {
+async function markAcked(db: SQLiteDatabase, ids: string[]) {
     if (!ids.length) return;
-    const db = await dbPromise;
     // semplice: aggiorna uno per uno (puoi ottimizzare dopo)
     for (const id of ids) {
         await db.runAsync("UPDATE outbox SET status='ACKED' WHERE id=?", [id]);
@@ -42,8 +40,7 @@ async function markAcked(ids: string[]) {
 }
 
 // APPLY changes (LWW su updated_at)
-async function applyChange(change: any) {
-    const db = await dbPromise;
+async function applyChange(db: SQLiteDatabase, change: any) {
 
     // Esempio per entity_type "owned_cards" (adatta quando aggiungi le tabelle dominio)
     if (change.entityType === "owned_cards" && change.op === "UPSERT") {
@@ -70,13 +67,21 @@ async function applyChange(change: any) {
     }
 }
 
+/**
+ * Archivio e token vengono dalla stessa sessione, fissata all'inizio: se nel frattempo si cambia
+ * account, le modifiche di uno non partono a nome dell'altro.
+ */
 export async function syncOnce(params: {
+    session: Session;
     deviceId: string;
     collectionIds: string[];
-    actorUserId: string;
 }) {
+    const { session, deviceId } = params;
+    const db = await getDb(session.user.id);
+    const context = { headers: { authorization: `Bearer ${session.jwt}` } };
+
     // 1) PUSH
-    const pending = await getPendingOutbox(200);
+    const pending = await getPendingOutbox(db, 200);
 
     if (pending.length) {
         const events = pending.map((row) => ({
@@ -87,51 +92,58 @@ export async function syncOnce(params: {
             op: row.op,
             payload: row.payload_json ? JSON.parse(row.payload_json) : null,
             clientTs: row.updated_at,
-            actorUserId: params.actorUserId,
+            actorUserId: session.user.id,
         }));
 
         const pushRes = await apolloClient.mutate<any>({
             mutation: PUSH_EVENTS,
-            variables: { input: { deviceId: params.deviceId, events } },
+            variables: { input: { deviceId, events } },
+            context,
         });
 
         const acks = pushRes.data?.pushEvents?.acks ?? [];
         const ackedIds = acks.filter((a: any) => a.status === "ACKED").map((a: any) => a.eventId);
-        await markAcked(ackedIds);
+        await markAcked(db, ackedIds);
     }
 
     // 2) PULL
     let pulled = 0;
     for (const collectionId of params.collectionIds) {
-        pulled += await pullCollection(params.deviceId, collectionId);
+        pulled += await pullCollection(db, context, deviceId, collectionId);
     }
 
     return { pushed: pending.length, pulled };
 }
 
 /** Il server risponde a pagine: continua finche' non arriva una pagina vuota. */
-async function pullCollection(deviceId: string, collectionId: string): Promise<number> {
+async function pullCollection(
+    db: SQLiteDatabase,
+    context: { headers: { authorization: string } },
+    deviceId: string,
+    collectionId: string
+): Promise<number> {
     let pulled = 0;
     while (true) {
-        const sinceCursor = await getCursor(collectionId);
+        const sinceCursor = await getCursor(db, collectionId);
         const res = await apolloClient.query<any>({
             query: PULL_CHANGES,
             variables: { input: { deviceId, sinceCursor, collectionIds: [collectionId] } },
             fetchPolicy: "network-only",
+            context,
         });
         const { changes = [], nextCursor } = res.data?.pullChanges ?? {};
         if (!changes.length) return pulled;
 
         for (const ch of changes) {
-            await applyChange(ch);
+            await applyChange(db, ch);
         }
         // Solo dopo aver applicato la pagina: se l'app si chiude prima, la riscarica.
-        await setCursor(collectionId, nextCursor);
+        await setCursor(db, collectionId, nextCursor);
         pulled += changes.length;
     }
 }
 
-export async function enqueueOutbox(op: {
+export async function enqueueOutbox(userId: string, op: {
     id: string;
     entityType: string;
     entityId: string;
@@ -140,7 +152,7 @@ export async function enqueueOutbox(op: {
     payload?: any;
     updatedAt: string;
 }) {
-    const db = await dbPromise;
+    const db = await getDb(userId);
     await db.runAsync(
         `INSERT INTO outbox(id, entity_type, entity_id, collection_id, op, payload_json, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,

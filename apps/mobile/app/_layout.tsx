@@ -8,8 +8,7 @@ import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
 
 import { useColorScheme } from "@/hooks/use-color-scheme";
-import React, { useEffect } from "react";
-import { initDb } from "@/src/db/db";
+import React from "react";
 
 import { ApolloProvider } from "@apollo/client/react";
 import { apolloClient } from "@/src/graphql/client";
@@ -21,10 +20,6 @@ export const unstable_settings = {
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
-
-  useEffect(() => {
-    void initDb().catch((e) => console.warn("initDb", e));
-  }, []);
 
   return (
     <ApolloProvider client={apolloClient}>

@@ -44,4 +44,4 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - `pushEvents` mette in fila le scritture con un lock (`pg_advisory_xact_lock`): i cursori diventano visibili in ordine anche con scritture contemporanee.
 - L'app tiene un cursore per collezione e scarica tutte le pagine: una collezione aggiunta dopo riceve anche lo storico.
 - Nuovo `npm run test:mobile` (SQLite di Node al posto di `expo-sqlite`).
-- Ancora aperto: `outbox` e dati locali non sono separati per utente, quindi cambiando account sullo stesso telefono le modifiche in attesa del primo partirebbero a nome del secondo.
+- Un archivio SQLite per account (`getDb(userId)`), al posto del file unico `koollector.db`. `syncOnce` riceve la sessione e ne usa sia l'archivio sia il token, anche se nel frattempo si cambia account.

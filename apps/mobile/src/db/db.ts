@@ -1,13 +1,25 @@
 import * as SQLite from "expo-sqlite";
 
-export const dbPromise = SQLite.openDatabaseAsync("koollector.db");
+const open = new Map<string, Promise<SQLite.SQLiteDatabase>>();
 
 /**
- * Schema locale allineato a syncService / enqueueOutbox / applyChange.
- * Se avevi una build precedente con `outbox` errata, su dev: cancella i dati app o cambia nome DB.
+ * Archivio locale di un account. Ogni account ha il suo file: chi entra dopo sullo stesso telefono
+ * non vede i dati degli altri e non invia le loro modifiche in attesa. All'uscita non si cancella nulla.
  */
-export async function initDb() {
-  const db = await dbPromise;
+export function getDb(userId: string): Promise<SQLite.SQLiteDatabase> {
+  let db = open.get(userId);
+  if (!db) {
+    db = openDb(userId);
+    open.set(userId, db);
+    // Un'apertura fallita non va ricordata: la prossima chiamata riprova.
+    db.catch(() => open.delete(userId));
+  }
+  return db;
+}
+
+/** Schema locale allineato a syncService / enqueueOutbox / applyChange. */
+async function openDb(userId: string): Promise<SQLite.SQLiteDatabase> {
+  const db = await SQLite.openDatabaseAsync(`koollector-${userId}.db`);
 
   await db.execAsync(`
     PRAGMA foreign_keys = ON;
@@ -43,4 +55,5 @@ export async function initDb() {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
   `);
+  return db;
 }
