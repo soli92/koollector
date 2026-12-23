@@ -41,11 +41,10 @@ npm run db:reset
 ## API
 
 ```bash
-cp apps/api/.env.example apps/api/.env
-# Modifica DATABASE_URL se usi un Postgres diverso; JWT_SECRET è obbligatorio
-
 npm run dev:api
 ```
+
+I valori di sviluppo sono in `apps/api/.env`, che è versionato: non metterci segreti reali. In produzione imposta `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET` e `GOOGLE_CLIENT_IDS` come variabili d'ambiente.
 
 Endpoint: `http://localhost:4000/graphql`  
 WebSocket subscriptions: `ws://localhost:4000/graphql`
@@ -78,8 +77,8 @@ In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), ne
 
 | Tipo | Dati richiesti | Dove va |
 |------|----------------|---------|
-| Web | nessun URI | `GOOGLE_CLIENT_IDS` in `apps/api/.env` **e** `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` in `apps/mobile/.env.local` |
-| iOS | bundle ID `com.koollector.app` | `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` in `apps/mobile/.env.local` |
+| Web | nessun URI | `GOOGLE_CLIENT_IDS` in `apps/api/.env` **e** `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` in `apps/mobile/.env` |
+| iOS | bundle ID `com.koollector.app` | `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` in `apps/mobile/.env` |
 | Android | package `com.koollector.app` e impronta SHA-1 | da nessuna parte: basta che esista |
 
 Crea un client Android per ogni impronta SHA-1 usata (debug, release, Play Store): `npx @react-native-google-signin/config-doctor` le ricava. Dopo aver cambiato il client ID iOS rigenera la build con `npx expo prebuild --clean`.
