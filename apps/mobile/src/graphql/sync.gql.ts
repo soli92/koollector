@@ -1,5 +1,14 @@
 import { gql } from "@apollo/client";
 
+export const CREATE_COLLECTION = gql`
+  mutation CreateCollection($input: CreateCollectionInput!) {
+    createCollection(input: $input) {
+      id
+      name
+    }
+  }
+`;
+
 export const PUSH_EVENTS = gql`
   mutation Push($input: PushEventsInput!) {
     pushEvents(input: $input) {

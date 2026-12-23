@@ -52,3 +52,12 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 
 - `/graphql` è esposto anche online, solo con una sessione valida: il controllo avviene prima di leggere il corpo della richiesta. Limiti: 1 MB, 500 eventi, 300 token per query; niente introspezione, errori interni non mostrati.
 - `scripts/prod-002-sync.sql` crea le tabelle nello schema privato. `public-app.test.ts` usa gli script online e il ruolo limitato, quindi un permesso mancante fa fallire i test.
+
+---
+
+## Aggiornamento 2026-12-23 — Prima schermata della collezione (app 1.1.0)
+
+- `app/index.tsx` sostituisce le schermate di esempio di Expo, rimosse con i loro componenti. Ricerca su Scryfall, quantità, stato della sincronizzazione.
+- La tabella locale `owned_cards` ha ora chiave `(collection_id, card_id)` e il nome della carta, per l'elenco senza rete. Nessuna migrazione: nessuna versione distribuita la usava.
+- Due telefoni che cambiano la quantità della stessa carta: vince la modifica più recente, le quantità non si sommano.
+- `loadSession` restituisce anche le sessioni scadute, per aprire l'archivio senza rete; `freshSession` le rinnova prima di parlare con il server.

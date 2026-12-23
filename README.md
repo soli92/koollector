@@ -106,6 +106,15 @@ In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), ne
 
 Crea un client Android per ogni impronta SHA-1 usata (debug, release, Play Store): `npx @react-native-google-signin/config-doctor` le ricava. Dopo aver cambiato il client ID iOS rigenera la build con `npx expo prebuild --clean`.
 
+### Collezione
+
+`app/index.tsx` è la schermata principale: elenco delle carte possedute, ricerca per nome su [Scryfall](https://scryfall.com/docs/api) (anche in italiano) e quantità. La logica è in `src/collection/`.
+
+- Ogni utente ha una collezione personale, con lo stesso ID dell'utente, creata sul server alla prima sincronizzazione.
+- Le modifiche si salvano subito sul telefono, anche senza rete. L'app sincronizza all'apertura, quando ci torni e con il pulsante «Sincronizza».
+- Una carta è identificata dal suo `oracle_id`: ristampe e lingue diverse contano come la stessa carta. Una carta tolta resta con quantità 0, così vince la modifica più recente anche per le rimozioni.
+- La sessione scaduta si rinnova da sola con Google. Se non riesce, le carte restano visibili e l'app chiede di rientrare.
+
 ### SQLite locale
 
 `apps/mobile/src/db/db.ts` definisce `collections`, `cursor_store`, `owned_cards`, `outbox`. `cursor_store` tiene un cursore per collezione (`serverCursor:<id>`).

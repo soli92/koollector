@@ -14,10 +14,6 @@ import { ApolloProvider } from "@apollo/client/react";
 import { apolloClient } from "@/src/graphql/client";
 import { AuthProvider, useAuth } from "@/src/auth/AuthContext";
 
-export const unstable_settings = {
-  anchor: "(tabs)",
-};
-
 export default function RootLayout() {
   const colorScheme = useColorScheme();
 
@@ -40,11 +36,7 @@ function RootStack() {
   return (
     <Stack>
       <Stack.Protected guard={session !== null}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="modal"
-          options={{ presentation: "modal", title: "Modal" }}
-        />
+        <Stack.Screen name="index" options={{ headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={session === null}>
         <Stack.Screen name="login" options={{ headerShown: false }} />

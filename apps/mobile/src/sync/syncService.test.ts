@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { before, beforeEach, mock, test } from "node:test";
 import type { Session } from "../auth/storage";
+import type { Card, CardPayload } from "../collection/collection";
 
 // Client Apollo e SQLite sono veri (quello di Node al posto di expo-sqlite);
 // sono simulati la rete, con pagine da 2 righe, e l'archivio sicuro del telefono.
@@ -21,6 +23,7 @@ mock.module("expo-sqlite", {
     },
   },
 });
+mock.module("expo-crypto", { namedExports: { randomUUID } });
 mock.module("react-native", { namedExports: { Platform: { OS: "android" } } });
 
 let saved: string | null = null;
@@ -28,10 +31,11 @@ mock.module("expo-secure-store", {
   namedExports: { getItemAsync: async () => saved, setItemAsync: async () => {}, deleteItemAsync: async () => {} },
 });
 
-type Change = { cursor: number; collectionId: string; entityId: string };
+type Change = { cursor: number; collectionId: string; entityId: string; payload?: CardPayload };
 let changes: Change[] = [];
 let failAt: number | null = null;
-let pushed: { auth: string | null; ids: string[] }[] = [];
+let pushed: { auth: string | null; events: any[] }[] = [];
+let created: string[] = [];
 let auths: (string | null)[] = [];
 let onRequest = () => {};
 
@@ -44,9 +48,13 @@ mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
     new Response(JSON.stringify({ data }), { headers: { "content-type": "application/json" } });
 
   if (operationName === "Health") return reply({ health: "ok" });
+  if (operationName === "CreateCollection") {
+    created.push(variables.input.id);
+    return reply({ createCollection: { __typename: "Collection", ...variables.input } });
+  }
   if (operationName === "Push") {
     const ids = variables.input.events.map((e: any) => e.eventId);
-    pushed.push({ auth, ids });
+    pushed.push({ auth, events: variables.input.events });
     const acks = ids.map((eventId: string) => ({ __typename: "PushAck", eventId, status: "ACKED", reason: null }));
     return reply({ pushEvents: { __typename: "PushEventsResult", serverCursor: "0", acks } });
   }
@@ -66,7 +74,7 @@ mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
         entityType: "owned_cards",
         entityId: c.entityId,
         op: "UPSERT",
-        payload: { id: c.entityId, cardId: "x", ownerUserId: "u", quantity: 1, updatedAt: "2026" },
+        payload: c.payload ?? card(c.entityId, 1, "2026"),
         serverTs: "2026",
         serverCursor: String(c.cursor),
       })),
@@ -86,17 +94,22 @@ const BRUNO = account("bruno");
 let service: typeof import("./syncService");
 const sync = (session: Session, ...collectionIds: string[]) =>
   service.syncOnce({ session, deviceId: "d", collectionIds });
-const enqueue = (session: Session, id: string) =>
-  service.enqueueOutbox(session.user.id, {
-    id,
-    entityType: "owned_cards",
-    entityId: id,
-    collectionId: "A",
-    operation: "UPSERT",
-    updatedAt: "2026",
-  });
+const card = (cardId: string, quantity: number, updatedAt: string): CardPayload => ({
+  cardId,
+  name: cardId,
+  printedName: null,
+  quantity,
+  updatedAt,
+});
+let collection: typeof import("../collection/collection");
+const BOLT: Card = { cardId: "bolt", name: "Lightning Bolt", printedName: "Fulmine" };
+const tap = (session: Session, delta: number, which = BOLT) =>
+  collection.changeQuantity(session.user.id, which, delta);
+const quantities = async (session: Session) =>
+  (await collection.listCards(session.user.id)).map((c) => [c.name, c.quantity]);
+const sentQuantities = () => pushed.flatMap((p) => p.events.map((e) => e.payload.quantity));
 const cards = (session: Session) =>
-  files.get(`koollector-${session.user.id}.db`)!.prepare("SELECT id FROM owned_cards ORDER BY id").all().map((r) => r.id);
+  files.get(`koollector-${session.user.id}.db`)!.prepare("SELECT card_id FROM owned_cards ORDER BY card_id").all().map((r) => r.card_id);
 const change = (cursor: number, collectionId: string): Change => ({
   cursor,
   collectionId,
@@ -105,12 +118,14 @@ const change = (cursor: number, collectionId: string): Change => ({
 
 before(async () => {
   service = await import("./syncService");
+  collection = await import("../collection/collection");
 });
 
 beforeEach(() => {
-  for (const db of files.values()) db.exec("DELETE FROM owned_cards; DELETE FROM cursor_store; DELETE FROM outbox");
+  for (const db of files.values()) db.exec("DELETE FROM owned_cards; DELETE FROM cursor_store; DELETE FROM outbox; DELETE FROM collections");
   changes = [];
   pushed = [];
+  created = [];
   auths = [];
   failAt = null;
   onRequest = () => {};
@@ -143,28 +158,28 @@ test("se la rete cade a meta', riprende da dove era arrivato", async () => {
 test("un altro account non vede i dati e non invia le modifiche in attesa del primo", async () => {
   changes = [change(1, "A")];
   await sync(ANNA, "A");
-  await enqueue(ANNA, "in-attesa");
+  await tap(ANNA, 1);
 
   enter(BRUNO);
   assert.deepEqual(await sync(BRUNO, "B"), { pushed: 0, pulled: 0 });
   assert.deepEqual(cards(BRUNO), []);
-  assert.deepEqual(pushed, []);
+  assert.equal(pushed.length, 0);
 
   // Anna rientra: ritrova le carte e la modifica parte a suo nome, una volta sola.
   enter(ANNA);
-  assert.deepEqual(cards(ANNA), ["A1"]);
+  assert.deepEqual(cards(ANNA), ["A1", "bolt"]);
   await sync(ANNA, "A");
   await sync(ANNA, "A");
-  assert.deepEqual(pushed, [{ auth: "Bearer token-anna", ids: ["in-attesa"] }]);
+  assert.deepEqual(pushed.map((p) => [p.auth, p.events.length]), [["Bearer token-anna", 1]]);
 });
 
 test("se si cambia account durante la sincronizzazione, tutto resta di chi l'ha avviata", async () => {
   changes = [1, 2, 3].map((n) => change(n, "A"));
-  await enqueue(ANNA, "x");
+  await tap(ANNA, 1);
   onRequest = () => enter(BRUNO);
   await sync(ANNA, "A");
   assert.deepEqual(new Set(auths), new Set(["Bearer token-anna"]));
-  assert.equal(cards(ANNA).length, 3);
+  assert.equal(cards(ANNA).length, 4);
 });
 
 test("le altre richieste usano il token salvato; senza sessione non ne mandano", async () => {
@@ -182,4 +197,64 @@ test("se l'archivio non si apre, il tentativo dopo riprova", async () => {
   await assert.rejects(getDb("carla"), /disco pieno/);
   failOpen = false;
   assert.equal(await getDb("carla"), await getDb("carla"));
+});
+
+test("tocchi rapidi: nessuno va perso, e le carte tolte spariscono dall'elenco", async () => {
+  await Promise.all([tap(ANNA, 1), tap(ANNA, 1), tap(ANNA, 1)]);
+  assert.deepEqual(await quantities(ANNA), [["Lightning Bolt", 3]]);
+  assert.equal(await collection.countPending(ANNA.user.id), 1);
+  await tap(ANNA, -3);
+  await tap(ANNA, -1); // sotto zero non succede nulla
+  assert.deepEqual(await quantities(ANNA), []);
+
+  await service.syncPersonal(ANNA);
+  assert.deepEqual(sentQuantities(), [1, 2, 3, 0]);
+  assert.equal(await collection.countPending(ANNA.user.id), 0);
+});
+
+test("la collezione personale si crea una volta sola, con l'ID dell'utente", async () => {
+  await service.syncPersonal(ANNA);
+  await service.syncPersonal(ANNA);
+  assert.deepEqual(created, ["anna"]);
+});
+
+test("vince la modifica piu' recente, comprese le rimozioni", async () => {
+  const at = (ms: number) => new Date(Date.now() + ms).toISOString();
+  const remote = (cursor: number, quantity: number, when: string): Change => ({
+    cursor,
+    collectionId: "anna",
+    entityId: "bolt",
+    payload: { ...card("bolt", quantity, when), name: BOLT.name },
+  });
+  await tap(ANNA, 2);
+
+  changes = [remote(1, 9, at(-60_000))];
+  await service.syncPersonal(ANNA);
+  assert.deepEqual(await quantities(ANNA), [["Lightning Bolt", 2]]);
+
+  // Un altro telefono, con l'orologio avanti di un'ora, la toglie.
+  changes.push(remote(2, 0, at(3_600_000)));
+  await service.syncPersonal(ANNA);
+  assert.deepEqual(await quantities(ANNA), []);
+
+  // Riaggiungerla qui deve comunque risultare una modifica successiva.
+  await tap(ANNA, 1);
+  assert.deepEqual(await quantities(ANNA), [["Lightning Bolt", 1]]);
+  await service.syncPersonal(ANNA);
+  assert.ok(pushed.at(-1)!.events[0].payload.updatedAt > changes[1].payload!.updatedAt);
+});
+
+test("invia anche piu' di 200 modifiche in una volta", async () => {
+  for (let i = 0; i < 205; i++) await tap(ANNA, 1);
+  assert.equal((await service.syncPersonal(ANNA)).pushed, 205);
+  assert.deepEqual(pushed.map((p) => p.events.length), [200, 5]);
+});
+
+test("sessione scaduta: apre l'archivio ma il suo token non si usa piu'", async () => {
+  const storage = await import("../auth/storage");
+  enter({ ...ANNA, expiresAt: "2020-01-01T00:00:00Z" });
+  assert.equal((await storage.loadSession())?.user.id, "anna");
+  assert.equal(await storage.loadJwt(), null);
+  saved = "{}";
+  assert.equal(await storage.loadSession(), null);
 });

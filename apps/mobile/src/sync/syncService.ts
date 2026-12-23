@@ -1,7 +1,9 @@
 import { apolloClient } from "../graphql/client";
-import { PUSH_EVENTS, PULL_CHANGES } from "../graphql/sync.gql";
+import { CREATE_COLLECTION, PUSH_EVENTS, PULL_CHANGES } from "../graphql/sync.gql";
+import { randomUUID } from "expo-crypto";
 import type { SQLiteDatabase } from "expo-sqlite";
 import type { Session } from "../auth/storage";
+import { personalCollectionId, upsertCard } from "../collection/collection";
 import { getDb } from "../db/db";
 
 // Un cursore per collezione: con uno solo, una collezione aggiunta dopo partirebbe
@@ -26,7 +28,7 @@ async function setCursor(db: SQLiteDatabase, collectionId: string, value: string
 // helper: prendi batch outbox pending
 async function getPendingOutbox(db: SQLiteDatabase, limit = 100) {
     return db.getAllAsync<any>(
-        "SELECT * FROM outbox WHERE status = 'PENDING' ORDER BY created_at ASC LIMIT ?",
+        "SELECT * FROM outbox WHERE status = 'PENDING' ORDER BY rowid ASC LIMIT ?",
         [limit]
     );
 }
@@ -39,33 +41,39 @@ async function markAcked(db: SQLiteDatabase, ids: string[]) {
     }
 }
 
-// APPLY changes (LWW su updated_at)
 async function applyChange(db: SQLiteDatabase, change: any) {
-
-    // Esempio per entity_type "owned_cards" (adatta quando aggiungi le tabelle dominio)
     if (change.entityType === "owned_cards" && change.op === "UPSERT") {
-        const payload = change.payload; // object
-        // LWW: aggiorna solo se incoming.updatedAt >= local.updatedAt
-        // Qui assumiamo una tabella owned_cards locale con campo updated_at.
-        await db.runAsync(
-            `
-      INSERT INTO owned_cards(id, card_id, owner_user_id, quantity, updated_at)
-      VALUES (?, ?, ?, ?, ?)
-      ON CONFLICT(id) DO UPDATE SET
-        card_id=excluded.card_id,
-        owner_user_id=excluded.owner_user_id,
-        quantity=excluded.quantity,
-        updated_at=excluded.updated_at
-      WHERE owned_cards.updated_at < excluded.updated_at
-      `,
-            [payload.id, payload.cardId, payload.ownerUserId, payload.quantity, payload.updatedAt]
-        );
-    }
-
-    if (change.entityType === "owned_cards" && change.op === "DELETE") {
-        await db.runAsync("DELETE FROM owned_cards WHERE id = ?", [change.entityId]);
+        await upsertCard(db, change.collectionId, change.payload);
     }
 }
+
+/** Sincronizza la collezione personale; la prima volta la crea sul server. */
+export async function syncPersonal(session: Session) {
+    const userId = session.user.id;
+    const collectionId = personalCollectionId(userId);
+    const db = await getDb(userId);
+
+    const known = await db.getAllAsync("SELECT 1 FROM collections WHERE id = ?", [collectionId]);
+    if (!known.length) {
+        const name = "La mia collezione";
+        // Ripetibile: se esiste gia', creata da un altro dispositivo, il server restituisce quella.
+        await apolloClient.mutate({
+            mutation: CREATE_COLLECTION,
+            variables: { input: { id: collectionId, name } },
+            context: authContext(session),
+        });
+        await db.runAsync("INSERT OR IGNORE INTO collections(id, name) VALUES (?, ?)", [collectionId, name]);
+    }
+    return syncOnce({ session, deviceId: await getDeviceId(db), collectionIds: [collectionId] });
+}
+
+async function getDeviceId(db: SQLiteDatabase): Promise<string> {
+    await db.runAsync("INSERT OR IGNORE INTO cursor_store(key, value) VALUES ('deviceId', ?)", [randomUUID()]);
+    const rows = await db.getAllAsync<{ value: string }>("SELECT value FROM cursor_store WHERE key = 'deviceId'", []);
+    return rows[0].value;
+}
+
+const authContext = (session: Session) => ({ headers: { authorization: `Bearer ${session.jwt}` } });
 
 /**
  * Archivio e token vengono dalla stessa sessione, fissata all'inizio: se nel frattempo si cambia
@@ -78,12 +86,13 @@ export async function syncOnce(params: {
 }) {
     const { session, deviceId } = params;
     const db = await getDb(session.user.id);
-    const context = { headers: { authorization: `Bearer ${session.jwt}` } };
+    const context = authContext(session);
 
-    // 1) PUSH
-    const pending = await getPendingOutbox(db, 200);
-
-    if (pending.length) {
+    // 1) PUSH: a gruppi, finche' il server ne conferma. Quelli rifiutati restano in attesa.
+    let pushed = 0;
+    while (true) {
+        const pending = await getPendingOutbox(db, 200);
+        if (!pending.length) break;
         const events = pending.map((row) => ({
             eventId: row.id,
             collectionId: row.collection_id,
@@ -104,6 +113,8 @@ export async function syncOnce(params: {
         const acks = pushRes.data?.pushEvents?.acks ?? [];
         const ackedIds = acks.filter((a: any) => a.status === "ACKED").map((a: any) => a.eventId);
         await markAcked(db, ackedIds);
+        pushed += ackedIds.length;
+        if (!ackedIds.length || pending.length < 200) break;
     }
 
     // 2) PULL
@@ -112,7 +123,7 @@ export async function syncOnce(params: {
         pulled += await pullCollection(db, context, deviceId, collectionId);
     }
 
-    return { pushed: pending.length, pulled };
+    return { pushed, pulled };
 }
 
 /** Il server risponde a pagine: continua finche' non arriva una pagina vuota. */
@@ -141,29 +152,4 @@ async function pullCollection(
         await setCursor(db, collectionId, nextCursor);
         pulled += changes.length;
     }
-}
-
-export async function enqueueOutbox(userId: string, op: {
-    id: string;
-    entityType: string;
-    entityId: string;
-    collectionId: string;
-    operation: "UPSERT" | "DELETE";
-    payload?: any;
-    updatedAt: string;
-}) {
-    const db = await getDb(userId);
-    await db.runAsync(
-        `INSERT INTO outbox(id, entity_type, entity_id, collection_id, op, payload_json, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [
-            op.id,
-            op.entityType,
-            op.entityId,
-            op.collectionId,
-            op.operation,
-            op.payload ? JSON.stringify(op.payload) : null,
-            op.updatedAt,
-        ]
-    );
 }
