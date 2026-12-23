@@ -5,7 +5,7 @@ import { buildAuthRouter } from "./routes/auth.js";
 
 /**
  * API pubblicata online: solo registrazione e accesso.
- * GraphQL resta fuori finche' i resolver non verificano l'appartenenza alle collezioni (US-002).
+ * GraphQL resta fuori finche' il database online non ha le tabelle della sincronizzazione.
  */
 export function createPublicApp(pool: Pool): Express {
   const app = express();

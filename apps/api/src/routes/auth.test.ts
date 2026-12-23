@@ -60,6 +60,7 @@ before(async () => {
   await admin.query(`CREATE SCHEMA ${SCHEMA}`);
   await pool.query(sql("db-init.sql"));
   await pool.query(sql("migrate-001-auth.sql"));
+  await pool.query(sql("migrate-002-collection-roles.sql"));
   await pool.query(sql("seed-dev.sql"));
   mock.method(googleClient, "getFederatedSignonCertsAsync", async () => ({
     certs: { k1: google.publicKey.export({ type: "spki", format: "pem" }) as string },

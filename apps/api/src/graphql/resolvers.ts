@@ -2,6 +2,8 @@ import type { Pool } from "pg";
 import { GraphQLError } from "graphql";
 import GraphQLJSON from "graphql-type-json";
 
+import { forbidden, isUuid, requireCollectionAccess } from "./access.js";
+
 export type GqlContext = { pool: Pool; actorUserId: string | null };
 
 function requireAuth(ctx: GqlContext): string {
@@ -11,6 +13,12 @@ function requireAuth(ctx: GqlContext): string {
     });
   }
   return ctx.actorUserId;
+}
+
+/** Dati non validi del singolo evento (classi SQLSTATE 22 e 23): gli altri eventi del gruppo restano buoni. */
+function isInvalidData(e: unknown): e is Error {
+  const code = (e as { code?: unknown } | null)?.code;
+  return e instanceof Error && typeof code === "string" && /^2[23]/.test(code);
 }
 
 type PushEventInput = {
@@ -44,7 +52,7 @@ export const resolvers = {
       },
       ctx: GqlContext
     ) => {
-      requireAuth(ctx);
+      const actorUserId = requireAuth(ctx);
 
       const { sinceCursor, collectionIds } = args.input;
       const sinceStr = sinceCursor?.trim() || "0";
@@ -57,6 +65,7 @@ export const resolvers = {
       if (!collectionIds.length) {
         return { nextCursor: sinceStr, changes: [] as unknown[] };
       }
+      await requireCollectionAccess(ctx.pool, actorUserId, collectionIds, "read");
 
       const result = await ctx.pool.query<{
         cursor: string;
@@ -70,7 +79,7 @@ export const resolvers = {
         `SELECT cursor::text AS cursor, collection_id::text, entity_type, entity_id::text, op, payload, server_ts
          FROM changes
          WHERE cursor > $1::bigint AND collection_id = ANY($2::uuid[])
-         ORDER BY cursor ASC
+         ORDER BY changes.cursor ASC -- non l'alias "cursor", che e' testo: "10" verrebbe prima di "9"
          LIMIT 200`,
         [sinceStr, collectionIds]
       );
@@ -95,6 +104,48 @@ export const resolvers = {
   },
 
   Mutation: {
+    /** L'ID lo genera l'app, che lavora anche senza rete: ripetere la richiesta non crea doppioni. */
+    createCollection: async (
+      _: unknown,
+      args: { input: { id: string; name: string } },
+      ctx: GqlContext
+    ) => {
+      const actorUserId = requireAuth(ctx);
+      const { id } = args.input;
+      const name = args.input.name.trim();
+      if (!isUuid(id) || !name || name.length > 200) {
+        throw new GraphQLError("Servono un ID UUID e un nome da 1 a 200 caratteri", {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
+
+      // Una sola istruzione: la collezione non puo' esistere senza il suo proprietario.
+      const created = await ctx.pool.query<{ id: string; name: string }>(
+        `WITH c AS (
+           INSERT INTO collections (id, name, created_by_user_id)
+           VALUES ($1::uuid, $2, $3::uuid)
+           ON CONFLICT (id) DO NOTHING
+           RETURNING id, name, created_by_user_id
+         ), m AS (
+           INSERT INTO collection_members (collection_id, user_id, role)
+           SELECT id, created_by_user_id, 'owner' FROM c
+         )
+         SELECT id::text, name FROM c`,
+        [id, name, actorUserId]
+      );
+      if (created.rows[0]) return created.rows[0];
+
+      const existing = await ctx.pool.query<{ id: string; name: string }>(
+        `SELECT c.id::text, c.name
+         FROM collections c
+         JOIN collection_members m ON m.collection_id = c.id AND m.user_id = $2::uuid
+         WHERE c.id = $1::uuid AND m.role = 'owner'`,
+        [id, actorUserId]
+      );
+      if (!existing.rows[0]) throw forbidden([id]);
+      return existing.rows[0];
+    },
+
     pushEvents: async (
       _: unknown,
       args: { input: { deviceId: string; events: PushEventInput[] } },
@@ -102,13 +153,18 @@ export const resolvers = {
     ) => {
       const actorUserId = requireAuth(ctx);
       const { deviceId, events } = args.input;
+      const collectionIds = events.map((ev) => ev.collectionId);
       const acks: { eventId: string; status: string; reason?: string }[] = [];
 
       const client = await ctx.pool.connect();
       try {
         await client.query("BEGIN");
+        await requireCollectionAccess(client, actorUserId, collectionIds, "write");
 
         for (const ev of events) {
+          // Senza SAVEPOINT un evento non valido annulla l'intera transazione,
+          // compresi gli eventi gia' confermati nella risposta.
+          await client.query("SAVEPOINT ev");
           try {
             const ins = await client.query(
               `INSERT INTO sync_events (event_id, device_id, actor_user_id, collection_id)
@@ -119,41 +175,60 @@ export const resolvers = {
             );
 
             if (ins.rowCount === 0) {
-              acks.push({ eventId: ev.eventId, status: "ACKED", reason: "duplicate" });
-              continue;
+              // E' un nuovo invio solo se l'evento registrato e' dello stesso utente e della stessa collezione.
+              const same = await client.query(
+                `SELECT 1 FROM sync_events
+                 WHERE event_id = $1::uuid AND actor_user_id = $2::uuid AND collection_id = $3::uuid`,
+                [ev.eventId, actorUserId, ev.collectionId]
+              );
+              acks.push(
+                same.rowCount
+                  ? { eventId: ev.eventId, status: "ACKED", reason: "duplicate" }
+                  : { eventId: ev.eventId, status: "FAILED", reason: "eventId gia' usato" }
+              );
+            } else {
+              await client.query(
+                `INSERT INTO changes (collection_id, entity_type, entity_id, op, payload)
+                 VALUES ($1::uuid, $2, $3::uuid, $4, $5::jsonb)`,
+                [
+                  ev.collectionId,
+                  ev.entityType,
+                  ev.entityId,
+                  ev.op,
+                  // pg convertirebbe gli array in array SQL e lascerebbe le stringhe senza virgolette.
+                  ev.payload == null ? null : JSON.stringify(ev.payload),
+                ]
+              );
+              acks.push({ eventId: ev.eventId, status: "ACKED" });
             }
-
-            await client.query(
-              `INSERT INTO changes (collection_id, entity_type, entity_id, op, payload)
-               VALUES ($1::uuid, $2, $3::uuid, $4, $5::jsonb)`,
-              [ev.collectionId, ev.entityType, ev.entityId, ev.op, ev.payload ?? null]
-            );
-
-            acks.push({ eventId: ev.eventId, status: "ACKED" });
+            await client.query("RELEASE SAVEPOINT ev");
           } catch (e) {
-            const msg = e instanceof Error ? e.message : String(e);
+            // Database irraggiungibile, deadlock e simili: fallisce tutta la richiesta e l'app riprova.
+            if (!isInvalidData(e)) throw e;
+            await client.query("ROLLBACK TO SAVEPOINT ev");
             acks.push({
               eventId: ev.eventId,
               status: "FAILED",
-              reason: msg.slice(0, 500),
+              reason: e.message.slice(0, 500),
             });
           }
         }
 
+        // Solo le collezioni della richiesta: il massimo globale rivelerebbe l'attivita' altrui.
+        const max = await client.query<{ m: string }>(
+          `SELECT COALESCE(MAX(cursor), 0)::text AS m FROM changes
+           WHERE collection_id = ANY($1::uuid[])`,
+          [collectionIds]
+        );
         await client.query("COMMIT");
+        return { serverCursor: max.rows[0]?.m ?? "0", acks };
       } catch (e) {
-        await client.query("ROLLBACK");
+        // Se la connessione e' caduta anche ROLLBACK fallisce: conta l'errore originale.
+        await client.query("ROLLBACK").catch(() => {});
         throw e;
       } finally {
         client.release();
       }
-
-      const maxRow = await ctx.pool.query<{ m: string }>(
-        "SELECT COALESCE(MAX(cursor), 0)::text AS m FROM changes"
-      );
-      const serverCursor = maxRow.rows[0]?.m ?? "0";
-
-      return { serverCursor, acks };
     },
   },
 
