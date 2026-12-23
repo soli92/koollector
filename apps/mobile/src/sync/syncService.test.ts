@@ -307,3 +307,40 @@ test("un archivio della versione 1.1.0 si apre con le sue carte, anche una secon
   const rows = (await collection.listCards("vecchio")).map((c) => [c.setName, c.quantity]);
   assert.deepEqual(rows, [[null, 1], ["Magic 2010", 1]]);
 });
+
+test("importazione: non somma, non perde copie e assegna le edizioni", async () => {
+  const [m10, m11, none] = [print("m10", "Magic 2010"), print("m11", "Magic 2011"), BOLT];
+  const own = (card: Card, quantity: number) => ({ ...card, quantity });
+  const rows = async () =>
+    (await collection.listCards("anna")).map((c) => [c.setName, c.quantity]);
+
+  await collection.importCards("anna", [own(none, 3)]);
+  assert.deepEqual(await rows(), [[null, 3]]);
+
+  // Un file piu' preciso assegna le edizioni senza cambiare il totale; ripeterlo non fa nulla.
+  const better = [own(m10, 2), own(none, 1)];
+  for (let i = 0; i < 2; i++) await collection.importCards("anna", better);
+  assert.deepEqual(await rows(), [[null, 1], ["Magic 2010", 2]]);
+  assert.deepEqual(collection.planImport(await collection.listCards("anna"), better), []);
+
+  // Edizione cambiata a mano: il file non la riporta indietro e non aggiunge doppioni.
+  await tap(ANNA, -1, m10);
+  await collection.addEdition("anna", m11);
+  await tap(ANNA, 1, none);
+  await collection.importCards("anna", better);
+  assert.deepEqual(await rows(), [[null, 1], ["Magic 2010", 1], ["Magic 2011", 1]]);
+});
+
+test("importa e invia piu' di mille carte in poco tempo", async () => {
+  const cards = Array.from({ length: 1300 }, (_, i) => ({
+    ...print(`p${i}`, "Magic 2010"), oracleId: `o${i}`, name: `Carta "${i}"`, quantity: 1,
+  }));
+  const start = performance.now();
+  await collection.importCards("anna", cards);
+  assert.equal(await collection.countPending("anna"), 1300);
+  assert.equal((await service.syncPersonal(ANNA)).pushed, 1300);
+  assert.equal((await collection.listCards("anna")).length, 1300);
+  assert.ok(performance.now() - start < 3000);
+  // Il server accetta al massimo 1 MB per richiesta.
+  assert.ok(Math.max(...pushed.map((p) => JSON.stringify(p.events).length)) < 500_000);
+});

@@ -16,9 +16,9 @@ export function CardImage({ card, width }: { card: Card; width: number }) {
   if (uri) return <Image source={{ uri }} style={size} contentFit="contain" accessible={false} />;
   return (
     <View style={[size, styles.noImage, { borderColor: muted }]}>
-      {width > 100 && (
-        <ThemedText style={[styles.small, { color: muted }]}>Immagine non disponibile</ThemedText>
-      )}
+      <ThemedText accessible={false} style={[styles.small, { color: muted }]}>
+        {width > 100 ? "Immagine non disponibile" : "?"}
+      </ThemedText>
     </View>
   );
 }

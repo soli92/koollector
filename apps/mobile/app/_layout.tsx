@@ -37,6 +37,10 @@ function RootStack() {
     <Stack>
       <Stack.Protected guard={session !== null}>
         <Stack.Screen name="index" options={{ headerShown: false, title: "La mia collezione" }} />
+        <Stack.Screen
+          name="import"
+          options={{ title: "Importa carte", headerBackButtonDisplayMode: "minimal" }}
+        />
         <Stack.Screen name="editions" options={{ headerBackButtonDisplayMode: "minimal" }} />
       </Stack.Protected>
       <Stack.Protected guard={session === null}>

@@ -77,6 +77,7 @@ function Collection({ userId }: { userId: string }) {
         <ThemedText type="subtitle" accessibilityRole="header" style={styles.grow}>
           La mia collezione
         </ThemedText>
+        <TextButton label="Importa" onPress={() => router.push("/import")} />
         <TextButton
           label="Esci"
           onPress={() => void signOut().catch((e) => console.warn("signOut", e))}

@@ -118,6 +118,16 @@ Crea un client Android per ogni impronta SHA-1 usata (debug, release, Play Store
 - Una carta tolta resta con quantità 0, così vince la modifica più recente anche per le rimozioni.
 - La sessione scaduta si rinnova da sola con Google. Se non riesce, le carte restano visibili e l'app chiede di rientrare.
 
+### Importazione
+
+`app/import.tsx` legge un CSV (per esempio quello di ManaBox) o una lista di testo «2 Nome (SET) 123», cerca le carte su Scryfall e mostra un riepilogo prima di salvare.
+
+- Le colonne riconosciute sono in `src/collection/importFile.ts`. Servono almeno `Name` e `Quantity`; `Scryfall ID`, oppure `Set code` e `Collector number`, indicano l'edizione, `Language` la lingua.
+- Se l'edizione indicata non si trova o il nome non corrisponde, la carta entra come «Edizione da scegliere». Nulla si sceglie al posto dell'utente.
+- L'importazione **non somma**: porta la collezione almeno alle quantità del file. Ripetere lo stesso file non cambia nulla; un file più preciso assegna le edizioni mancanti.
+
+Con 1.198 righe (1.822 carte) l'app invia 6 richieste da circa 120 KB. In locale, con 4 ms di ritardo verso il database, durano circa 4 secondi l'una; i limiti di Vercel sono 300 secondi e 4,5 MB, quello dell'API 1 MB.
+
 ### SQLite locale
 
 `apps/mobile/src/db/db.ts` definisce `collections`, `cursor_store`, `owned_cards`, `outbox`. `cursor_store` tiene un cursore per collezione (`serverCursor:<id>`).

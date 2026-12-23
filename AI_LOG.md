@@ -70,3 +70,11 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - L'archivio locale della 1.1.0 riceve le nuove colonne all'apertura. Le modifiche inviate da una 1.1.0 non cancellano l'edizione.
 - `listCards` attende le modifiche in corso: tornando subito indietro dopo un «+» l'elenco mostrava la quantità vecchia.
 - Non ancora distinte: versione foil e condizioni della carta.
+
+---
+
+## Aggiornamento 2026-12-23 — Importazione da file (app 1.3.0)
+
+- `planImport` calcola le modifiche senza sommare; `importCards` le scrive con una sola istruzione SQL (`json_each`), quindi entrano tutte o nessuna. Anche i download della sincronizzazione usano la stessa scrittura a gruppi.
+- Nuove dipendenze: `expo-document-picker`, `expo-file-system`.
+- Scryfall: al massimo 75 carte per richiesta, due richieste al secondo, ricerche sotto i 1000 caratteri.

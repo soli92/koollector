@@ -12,7 +12,7 @@ type ScryfallCard = Face & {
   image_status?: string;
   card_faces?: Face[];
 };
-type Page = { data: ScryfallCard[]; next_page?: string };
+type Page = { data: ScryfallCard[]; next_page?: string; not_found?: object[] };
 
 export const LANGUAGES: Record<string, string> = {
   it: "Italiano",
@@ -31,11 +31,16 @@ export const LANGUAGES: Record<string, string> = {
 const searchUrl = (query: string, options: string) =>
   `https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}&${options}`;
 
-async function getPage(url: string, signal?: AbortSignal): Promise<Page> {
+async function getPage(url: string, signal?: AbortSignal, body?: object): Promise<Page> {
   const res = await fetch(url, {
     signal,
-    // Scryfall rifiuta le richieste senza queste intestazioni.
-    headers: { "User-Agent": "Koollector/1.0", Accept: "application/json" },
+    // Scryfall rifiuta le richieste senza User-Agent e Accept.
+    headers: {
+      "User-Agent": "Koollector/1.0",
+      Accept: "application/json",
+      ...(body && { "Content-Type": "application/json" }),
+    },
+    ...(body && { method: "POST", body: JSON.stringify(body) }),
   });
   if (res.status === 404) return { data: [] }; // nessuna carta trovata
   if (!res.ok) throw new Error(`Scryfall: HTTP ${res.status}`);
@@ -95,6 +100,32 @@ export const editionsUrl = (oracleId: string, lang: string) =>
 export async function listEditions(url: string, signal?: AbortSignal) {
   const { data, next_page } = await getPage(url, signal);
   return { editions: data.map(toCard).filter((c) => c !== null), nextUrl: next_page ?? null };
+}
+
+export type Identifier =
+  | { id: string }
+  | { set: string; collector_number: string }
+  | { name: string };
+
+/** Al massimo 75 alla volta. Il risultato ha una voce per ogni richiesta: null se non trovata. */
+export async function findCards(ids: Identifier[], signal?: AbortSignal): Promise<(Card | null)[]> {
+  const url = "https://api.scryfall.com/cards/collection";
+  const { data, not_found = [] } = await getPage(url, signal, { identifiers: ids });
+  // Le carte trovate arrivano nell'ordine richiesto; le altre sono elencate a parte.
+  const missing = new Set(not_found.map(identifierKey));
+  const found = ids.filter((id) => !missing.has(identifierKey(id)));
+  if (found.length !== data.length) throw new Error("Scryfall: risposta incompleta");
+  const cards = new Map(found.map((id, i) => [id, toCard(data[i])]));
+  return ids.map((id) => cards.get(id) ?? null);
+}
+
+const identifierKey = (id: object) => JSON.stringify(Object.entries(id).sort()).toLowerCase();
+
+/** Le stesse stampe in un'altra lingua, dove esistono. Al massimo 25 alla volta: Scryfall rifiuta le ricerche oltre 1000 caratteri. */
+export async function findTranslations(cards: Card[], lang: string, signal?: AbortSignal) {
+  const prints = cards.map((c) => `(e:${c.setCode} cn:"${c.collectorNumber}")`).join(" or ");
+  const { data } = await getPage(searchUrl(`(${prints}) lang:${lang}`, "unique=prints"), signal);
+  return data.map(toCard).filter((c) => c !== null);
 }
 
 /** Solo immagini di Scryfall: l'indirizzo puo' arrivare dalla sincronizzazione. */
