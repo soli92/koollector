@@ -2,21 +2,24 @@ import { apolloClient } from "../graphql/client";
 import { PUSH_EVENTS, PULL_CHANGES } from "../graphql/sync.gql";
 import { dbPromise } from "../db/db";
 
-// helper: leggi/scrivi cursor
-async function getCursor(): Promise<string> {
+// Un cursore per collezione: con uno solo, una collezione aggiunta dopo partirebbe
+// dal punto raggiunto dalle altre e il suo storico non verrebbe mai scaricato.
+const cursorKey = (collectionId: string) => `serverCursor:${collectionId}`;
+
+async function getCursor(collectionId: string): Promise<string> {
     const db = await dbPromise;
     const rows = await db.getAllAsync<{ value: string }>(
         "SELECT value FROM cursor_store WHERE key = ?",
-        ["serverCursor"]
+        [cursorKey(collectionId)]
     );
     return rows[0]?.value ?? "0";
 }
 
-async function setCursor(value: string) {
+async function setCursor(collectionId: string, value: string) {
     const db = await dbPromise;
     await db.runAsync(
         "INSERT INTO cursor_store(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-        ["serverCursor", value]
+        [cursorKey(collectionId), value]
     );
 }
 
@@ -98,27 +101,34 @@ export async function syncOnce(params: {
     }
 
     // 2) PULL
-    const since = await getCursor();
-    const pullRes = await apolloClient.query<any>({
-        query: PULL_CHANGES,
-        variables: { input: { deviceId: params.deviceId, sinceCursor: since, collectionIds: params.collectionIds } },
-        fetchPolicy: "network-only",
-    });
-
-    const payload = pullRes.data?.pullChanges;
-    const changes = payload?.changes ?? [];
-
-    // 3) APPLY
-    for (const ch of changes) {
-        await applyChange(ch);
+    let pulled = 0;
+    for (const collectionId of params.collectionIds) {
+        pulled += await pullCollection(params.deviceId, collectionId);
     }
 
-    // 4) UPDATE CURSOR
-    if (payload?.nextCursor) {
-        await setCursor(payload.nextCursor);
-    }
+    return { pushed: pending.length, pulled };
+}
 
-    return { pushed: pending.length, pulled: changes.length, cursor: payload?.nextCursor ?? since };
+/** Il server risponde a pagine: continua finche' non arriva una pagina vuota. */
+async function pullCollection(deviceId: string, collectionId: string): Promise<number> {
+    let pulled = 0;
+    while (true) {
+        const sinceCursor = await getCursor(collectionId);
+        const res = await apolloClient.query<any>({
+            query: PULL_CHANGES,
+            variables: { input: { deviceId, sinceCursor, collectionIds: [collectionId] } },
+            fetchPolicy: "network-only",
+        });
+        const { changes = [], nextCursor } = res.data?.pullChanges ?? {};
+        if (!changes.length) return pulled;
+
+        for (const ch of changes) {
+            await applyChange(ch);
+        }
+        // Solo dopo aver applicato la pagina: se l'app si chiude prima, la riscarica.
+        await setCursor(collectionId, nextCursor);
+        pulled += changes.length;
+    }
 }
 
 export async function enqueueOutbox(op: {

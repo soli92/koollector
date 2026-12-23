@@ -99,7 +99,7 @@ Crea un client Android per ogni impronta SHA-1 usata (debug, release, Play Store
 
 ### SQLite locale
 
-`apps/mobile/src/db/db.ts` definisce `collections`, `cursor_store`, `owned_cards`, `outbox` (una sola tabella outbox, schema sync).  
+`apps/mobile/src/db/db.ts` definisce `collections`, `cursor_store`, `owned_cards`, `outbox` (una sola tabella outbox, schema sync). `cursor_store` tiene un cursore per collezione (`serverCursor:<id>`).  
 Se avevi installato una build precedente con lo schema `outbox` errato, in sviluppo **cancella i dati dell’app** o cambia nome file DB in `openDatabaseAsync(...)`.
 
 ## Sviluppo full stack
@@ -126,6 +126,7 @@ npm run dev
 | `npm run db:up` / `db:down` / `db:reset` | Docker Compose Postgres |
 | `npm run typecheck:api` / `typecheck:mobile` | `tsc` sull’API / sull'app |
 | `npm run test:api` | Test dell'API su Postgres vero (`TEST_DATABASE_URL`, predefinito: quello di Docker), in uno schema temporaneo |
+| `npm run test:mobile` | Test della sincronizzazione dell'app, con SQLite di Node e server simulato |
 
 ## Struttura workspace
 

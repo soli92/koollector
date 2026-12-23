@@ -41,13 +41,13 @@ async function run(user: string | null, source: string, input: object) {
   };
 }
 
-const pull = (user: string | null, collectionIds: string[]) =>
+const pull = (user: string | null, collectionIds: string[], sinceCursor = "0") =>
   run(
     user,
     `query ($input: PullChangesInput!) {
       pullChanges(input: $input) { nextCursor changes { collectionId entityId payload } }
     }`,
-    { deviceId: randomUUID(), sinceCursor: "0", collectionIds }
+    { deviceId: randomUUID(), sinceCursor, collectionIds }
   );
 
 const push = (user: string | null, events: object[]) =>
@@ -214,6 +214,31 @@ test("le modifiche arrivano nell'ordine in cui sono state salvate, a cavallo di 
     events.map((e) => e.entityId)
   );
   assert.equal(data.pullChanges.nextCursor, "1001");
+});
+
+test("due scritture contemporanee: chi scarica nel mezzo non perde nessuna modifica", async (t) => {
+  await pool.query(`
+    CREATE FUNCTION lento() RETURNS trigger LANGUAGE plpgsql AS
+      $$ BEGIN PERFORM pg_sleep(0.5); RETURN NEW; END $$;
+    CREATE TRIGGER lento BEFORE INSERT ON changes FOR EACH ROW
+      WHEN (NEW.op = 'LENTO') EXECUTE FUNCTION lento();`);
+  t.after(() => pool.query("DROP FUNCTION lento CASCADE"));
+  const id = randomUUID();
+  await create(ANNA, id);
+  const slow = event(id, { op: "LENTO" });
+  const fast = event(id);
+
+  const slowPush = push(ANNA, [slow]); // prende il cursore piu' basso, ma finisce dopo
+  await new Promise((r) => setTimeout(r, 200));
+  await push(ANNA, [fast]);
+  const first = (await pull(ANNA, [id])).data.pullChanges;
+  await slowPush;
+  const second = (await pull(ANNA, [id], first.nextCursor)).data.pullChanges;
+
+  assert.deepEqual(
+    [...first.changes, ...second.changes].map((c: any) => c.entityId),
+    [slow.entityId, fast.entityId]
+  );
 });
 
 test("chi crea una collezione ne e' proprietario; l'ID non si puo' rubare", async () => {
