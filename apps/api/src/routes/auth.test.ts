@@ -4,13 +4,12 @@ import { readFileSync } from "node:fs";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { after, before, beforeEach, mock, test } from "node:test";
-import express from "express";
 import jwt from "jsonwebtoken";
 import pg from "pg";
 
 import { verifyToken } from "../auth/jwt.js";
 import { googleClient } from "../auth/providers.js";
-import { buildAuthRouter } from "./auth.js";
+import { createPublicApp } from "../public-app.js";
 
 // Serve un Postgres vero: ON CONFLICT su un indice parziale non si prova con un finto database.
 // Ogni esecuzione usa uno schema temporaneo, quindi non tocca i dati di sviluppo.
@@ -66,9 +65,7 @@ before(async () => {
     certs: { k1: google.publicKey.export({ type: "spki", format: "pem" }) as string },
     format: "PEM",
   }));
-  const app = express();
-  app.use(express.json());
-  app.use("/auth", buildAuthRouter(pool));
+  const app = createPublicApp(pool);
   await new Promise<void>((resolve) => {
     server = app.listen(0, "127.0.0.1", () => resolve());
   });
@@ -136,4 +133,11 @@ test("richieste incomplete o provider sconosciuto: 400", async () => {
   assert.equal((await exchange({ provider: "google" })).status, 400);
   assert.equal((await exchange({ provider: "google", idToken: { a: 1 } })).status, 400);
   assert.equal((await exchange({ provider: "constructor", idToken: "x" })).status, 400);
+});
+
+test("l'API pubblica espone solo stato e accesso, non la sincronizzazione", async () => {
+  const { port } = server.address() as AddressInfo;
+  const base = `http://127.0.0.1:${port}`;
+  assert.equal((await fetch(`${base}/health`)).status, 200);
+  assert.equal((await fetch(`${base}/graphql`, { method: "POST" })).status, 404);
 });

@@ -12,7 +12,9 @@ export function getPool(): pg.Pool {
         "DATABASE_URL mancante. Impostalo in apps/api/.env e avvia Postgres (vedi README)."
       );
     }
-    pool = new Pool({ connectionString: url });
+    // Certificato della CA del database (es. Supabase): con lui la connessione e' cifrata e verificata.
+    const ca = process.env.DATABASE_CA_CERT?.trim();
+    pool = new Pool({ connectionString: url, max: ca ? 3 : 10, ...(ca && { ssl: { ca } }) });
   }
   return pool;
 }
