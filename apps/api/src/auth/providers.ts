@@ -7,13 +7,23 @@ export type ProviderProfile = {
   displayName: string;
 };
 
-const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+/** Il provider non e' configurato sul server: non e' colpa del token dell'utente. */
+export class ProviderNotConfiguredError extends Error {}
+
+export const googleClient = new OAuth2Client();
+
+function googleClientIds(): string[] {
+  const ids = (process.env.GOOGLE_CLIENT_IDS ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+  // Senza audience la libreria accetterebbe token emessi per qualsiasi altra app.
+  if (!ids.length) throw new ProviderNotConfiguredError("GOOGLE_CLIENT_IDS mancante");
+  return ids;
+}
 
 export async function verifyGoogleToken(idToken: string): Promise<ProviderProfile> {
-  const ticket = await googleClient.verifyIdToken({
-    idToken,
-    audience: process.env.GOOGLE_CLIENT_ID,
-  });
+  const ticket = await googleClient.verifyIdToken({ idToken, audience: googleClientIds() });
   const payload = ticket.getPayload();
   if (!payload?.sub) throw new Error("Invalid Google token payload");
   return {

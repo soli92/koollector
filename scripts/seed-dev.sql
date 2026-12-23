@@ -1,5 +1,5 @@
 -- Dati minimi per provare push/pull dalla app (UUID fissi per riferimento in codice di test).
--- Esegui dopo db-init.sql:  psql "$DATABASE_URL" -f scripts/seed-dev.sql
+-- Esegui dopo db-init.sql e migrate-001-auth.sql:  psql "$DATABASE_URL" -f scripts/seed-dev.sql
 
 insert into users (id, display_name, email, provider, provider_id)
 values ('11111111-1111-4111-8111-111111111111', 'Dev user', 'dev@koollector.local', 'dev', 'dev-user-1')

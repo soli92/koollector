@@ -19,3 +19,12 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - Aggiornati `docs/wiki/wiki/index.md` e `docs/wiki/wiki/log.md` per allineare il wiki al contesto reale del repository.
 - Snapshot iniziale e pagine top-level resi coerenti con `AGENTS.md`, `README.md` e questo `AI_LOG.md`.
 - Nessun ingest di sorgenti effettuato: aggiornamento solo strutturale/documentale.
+
+---
+
+## Aggiornamento 2026-12-23 — Registrazione e accesso con Google
+
+- Accesso con `@react-native-google-signin/google-signin` al posto di `expo-auth-session`: Google non supporta più i ritorni con schema personalizzato su Android. Serve una development build.
+- Il primo ingresso crea l'utente. Corretto l'upsert, che falliva sempre perché l'indice `idx_users_provider_id` è parziale.
+- `JWT_SECRET` e `GOOGLE_CLIENT_IDS` senza valori di ripiego: senza il secondo il server accetterebbe token emessi per altre app.
+- `npm run dev:api` usa `tsx`: `ts-node-dev` non avvia moduli ESM.

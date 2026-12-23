@@ -25,7 +25,8 @@ npm run db:up
 Al **primo** avvio del volume, Postgres esegue in ordine:
 
 1. `scripts/db-init.sql` — tabelle `users`, `collections`, `collection_members`, `sync_events`, `changes`
-2. `scripts/seed-dev.sql` — utente e collezione demo con UUID fissi (utili per test manuali)
+2. `scripts/migrate-001-auth.sql` — colonne per l'accesso federato
+3. `scripts/seed-dev.sql` — utente e collezione demo con UUID fissi (utili per test manuali)
 
 Connection string (default):
 
@@ -41,7 +42,7 @@ npm run db:reset
 
 ```bash
 cp apps/api/.env.example apps/api/.env
-# Modifica DATABASE_URL se usi un Postgres diverso
+# Modifica DATABASE_URL se usi un Postgres diverso; JWT_SECRET è obbligatorio
 
 npm run dev:api
 ```
@@ -65,11 +66,23 @@ npm install
 npm run dev:mobile
 ```
 
-In `apps/mobile/src/graphql/client.ts` imposta **`DEV_HOST`**:
+L'accesso con Google usa codice nativo, quindi **Expo Go non basta**: serve una development build, con `npm run ios -w apps/mobile` o `npm run android -w apps/mobile` (Xcode o Android Studio installati).
 
-- Simulatore iOS: spesso `localhost`
-- Emulatore Android: `10.0.2.2`
-- Device fisico: IP LAN del Mac (es. `192.168.1.x`)
+L'API viene cercata su `localhost` (iOS) o `10.0.2.2` (emulatore Android). Su un telefono fisico imposta `EXPO_PUBLIC_API_HOST` in `apps/mobile/.env.local`.
+
+### Accesso con Google
+
+Registrazione e accesso sono lo stesso gesto: il primo ingresso con un account Google crea l'utente, i successivi lo riconoscono. La sessione dura 24 ore.
+
+In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), nello stesso progetto, configura la schermata di consenso e crea tre client ID OAuth:
+
+| Tipo | Dati richiesti | Dove va |
+|------|----------------|---------|
+| Web | nessun URI | `GOOGLE_CLIENT_IDS` in `apps/api/.env` **e** `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` in `apps/mobile/.env.local` |
+| iOS | bundle ID `com.koollector.app` | `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` in `apps/mobile/.env.local` |
+| Android | package `com.koollector.app` e impronta SHA-1 | da nessuna parte: basta che esista |
+
+Crea un client Android per ogni impronta SHA-1 usata (debug, release, Play Store): `npx @react-native-google-signin/config-doctor` le ricava. Dopo aver cambiato il client ID iOS rigenera la build con `npx expo prebuild --clean`.
 
 ### SQLite locale
 
@@ -98,7 +111,8 @@ npm run dev
 | `npm run dev:api` | Solo `apps/api` |
 | `npm run dev:mobile` | Solo Expo (`apps/mobile`) |
 | `npm run db:up` / `db:down` / `db:reset` | Docker Compose Postgres |
-| `npm run typecheck:api` | `tsc` sull’API |
+| `npm run typecheck:api` / `typecheck:mobile` | `tsc` sull’API / sull'app |
+| `npm run test:api` | Test dell'API su Postgres vero (`TEST_DATABASE_URL`, predefinito: quello di Docker), in uno schema temporaneo |
 
 ## Struttura workspace
 

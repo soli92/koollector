@@ -1,64 +1,37 @@
-import * as AuthSession from "expo-auth-session";
-import * as WebBrowser from "expo-web-browser";
-import { useState } from "react";
-import { saveJwt } from "./storage";
+import {
+  GoogleSignin,
+  isErrorWithCode,
+  isSuccessResponse,
+  statusCodes,
+} from "@react-native-google-signin/google-signin";
 
-WebBrowser.maybeCompleteAuthSession();
+import { GOOGLE_IOS_CLIENT_ID, GOOGLE_WEB_CLIENT_ID } from "../config";
+import { exchangeIdToken } from "./exchange";
+import type { Session } from "./storage";
 
-const GOOGLE_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ?? "";
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:4000";
+// Il client ID «web» e' il destinatario dell'idToken: il server accetta solo token emessi per lui.
+GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID, iosClientId: GOOGLE_IOS_CLIENT_ID });
 
-const discovery = AuthSession.useAutoDiscovery("https://accounts.google.com");
+/**
+ * Registrazione e accesso con i componenti nativi di Google. Serve una development build:
+ * in Expo Go non funziona. Restituisce null se l'utente annulla.
+ */
+export async function signInWithGoogle(): Promise<Session | null> {
+  try {
+    await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
+    const response = await GoogleSignin.signIn();
+    if (!isSuccessResponse(response)) return null;
 
-export function useGoogleSignIn() {
-  const [isLoading, setIsLoading] = useState(false);
-  const redirectUri = AuthSession.makeRedirectUri({ scheme: "koollector" });
-
-  const [request, , promptAsync] = AuthSession.useAuthRequest(
-    {
-      clientId: GOOGLE_CLIENT_ID,
-      scopes: ["openid", "profile", "email"],
-      responseType: AuthSession.ResponseType.Code,
-      usePKCE: true,
-      redirectUri,
-    },
-    discovery
-  );
-
-  async function signIn(): Promise<void> {
-    if (!request) return;
-    setIsLoading(true);
-    try {
-      const result = await promptAsync();
-      if (result.type !== "success") return;
-
-      const tokenResponse = await AuthSession.exchangeCodeAsync(
-        {
-          clientId: GOOGLE_CLIENT_ID,
-          code: result.params.code,
-          redirectUri,
-          extraParams: { code_verifier: request.codeVerifier ?? "" },
-        },
-        { tokenEndpoint: "https://oauth2.googleapis.com/token" }
-      );
-
-      const idToken = tokenResponse.idToken;
-      if (!idToken) throw new Error("No idToken in Google response");
-
-      const response = await fetch(`${API_URL}/auth/exchange`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider: "google", idToken }),
-      });
-
-      const data = await response.json() as { jwt?: string; error?: string };
-      if (!response.ok || !data.jwt) throw new Error(data.error ?? "Auth exchange failed");
-
-      await saveJwt(data.jwt);
-    } finally {
-      setIsLoading(false);
-    }
+    const { idToken } = response.data;
+    if (!idToken) throw new Error("No idToken in Google response");
+    return await exchangeIdToken("google", idToken);
+  } catch (e) {
+    if (isErrorWithCode(e) && e.code === statusCodes.IN_PROGRESS) return null;
+    throw e;
   }
+}
 
-  return { signIn, isLoading };
+/** Dimentica l'account sul dispositivo, cosi' il prossimo accesso fa scegliere di nuovo. */
+export async function signOutFromGoogle(): Promise<void> {
+  await GoogleSignin.signOut();
 }
