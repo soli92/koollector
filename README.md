@@ -26,7 +26,10 @@ Al **primo** avvio del volume, Postgres esegue in ordine:
 
 1. `scripts/db-init.sql` — tabelle `users`, `collections`, `collection_members`, `sync_events`, `changes`
 2. `scripts/migrate-001-auth.sql` — colonne per l'accesso federato
-3. `scripts/seed-dev.sql` — utente e collezione demo con UUID fissi (utili per test manuali)
+3. `scripts/migrate-002-collection-roles.sql` — ruoli ammessi nelle collezioni
+4. `scripts/seed-dev.sql` — due utenti e due collezioni demo con UUID fissi (utili per test manuali)
+
+Su un database locale già esistente: `docker compose exec -T postgres psql -U koollector koollector < scripts/migrate-002-collection-roles.sql`
 
 Connection string (default):
 
@@ -55,8 +58,19 @@ Allineato a `apps/mobile/src/graphql/sync.gql.ts`:
 
 - **`Query.health`** — verifica che l’API risponda e il DB sia raggiungibile
 - **`Query.pullChanges`** — legge `changes` dopo `sinceCursor` per le `collectionIds` richieste
-- **`Mutation.pushEvents`** — registra `sync_events` (idempotente su `event_id`) e appende righe in `changes`
+- **`Mutation.createCollection`** — crea la collezione e registra chi la crea come `owner`; ripetibile con lo stesso ID
+- **`Mutation.pushEvents`** — registra `sync_events` (idempotente su `event_id`) e appende righe in `changes`. `ACKED` = salvato; `FAILED` = solo quell'evento non è valido, gli altri restano
 - **`Subscription.ping`** — heartbeat ogni ~2s (utile per provare il link WS dal client)
+
+Permessi (`collection_members.role`):
+
+| Ruolo | Legge | Scrive |
+|---|---|---|
+| `owner` (chi ha creato la collezione) | sì | sì |
+| `member` | sì | sì |
+| `viewer` | sì | no |
+
+Se anche una sola collezione della richiesta non è accessibile, l'intera richiesta è rifiutata con codice `FORBIDDEN` e l'elenco in `extensions.collectionIds`. Una collezione inesistente dà lo stesso errore.
 
 ## Mobile
 

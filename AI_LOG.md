@@ -28,3 +28,12 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - Il primo ingresso crea l'utente. Corretto l'upsert, che falliva sempre perché l'indice `idx_users_provider_id` è parziale.
 - `JWT_SECRET` e `GOOGLE_CLIENT_IDS` senza valori di ripiego: senza il secondo il server accetterebbe token emessi per altre app.
 - `npm run dev:api` usa `tsx`: `ts-node-dev` non avvia moduli ESM.
+
+---
+
+## Aggiornamento 2026-12-23 — Permessi sulle collezioni e conferme di `pushEvents`
+
+- `pullChanges` e `pushEvents` controllano `collection_members` (`apps/api/src/graphql/access.ts`); ruoli `owner`, `member`, `viewer`. Nuova mutation `createCollection`.
+- `pushEvents` usa un SAVEPOINT per evento: prima un evento non valido annullava tutto il gruppo, anche gli eventi già confermati.
+- `pullChanges` ordinava il cursore come testo (`"10"` prima di `"9"`) e poteva saltare modifiche oltre le 200 righe.
+- Ancora aperto: con scritture contemporanee un cursore più basso può diventare visibile dopo uno più alto; e il client ha un cursore unico, quindi non scarica lo storico di una collezione aggiunta dopo.

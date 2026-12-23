@@ -7,11 +7,22 @@ export const typeDefs = `#graphql
   }
 
   type Mutation {
+    createCollection(input: CreateCollectionInput!): Collection!
     pushEvents(input: PushEventsInput!): PushEventsResult!
   }
 
   type Subscription {
     ping: String!
+  }
+
+  input CreateCollectionInput {
+    id: String!
+    name: String!
+  }
+
+  type Collection {
+    id: String!
+    name: String!
   }
 
   input PushEventInput {

@@ -24,3 +24,18 @@ values (
   'owner'
 )
 on conflict (collection_id, user_id) do nothing;
+
+-- Dev user 2 puo' leggere la collezione demo ma non modificarla, e ne ha una tutta sua.
+insert into collections (id, name, created_by_user_id)
+values (
+  '22222222-2222-4222-8222-333333333333',
+  'Collezione privata di Dev user 2',
+  '11111111-1111-4111-8111-222222222222'
+)
+on conflict (id) do nothing;
+
+insert into collection_members (collection_id, user_id, role)
+values
+  ('22222222-2222-4222-8222-222222222222', '11111111-1111-4111-8111-222222222222', 'viewer'),
+  ('22222222-2222-4222-8222-333333333333', '11111111-1111-4111-8111-222222222222', 'owner')
+on conflict (collection_id, user_id) do nothing;
