@@ -1,5 +1,7 @@
 import pg from "pg";
 
+import { SUPABASE_CA } from "./supabase-ca.js";
+
 const { Pool } = pg;
 
 let pool: pg.Pool | null = null;
@@ -12,9 +14,12 @@ export function getPool(): pg.Pool {
         "DATABASE_URL mancante. Impostalo in apps/api/.env e avvia Postgres (vedi README)."
       );
     }
-    // Certificato della CA del database (es. Supabase): con lui la connessione e' cifrata e verificata.
-    const ca = process.env.DATABASE_CA_CERT?.trim();
-    pool = new Pool({ connectionString: url, max: ca ? 3 : 10, ...(ca && { ssl: { ca } }) });
+    // Supabase usa una propria CA: indicarla rende la connessione cifrata e verificata.
+    const isSupabase = new URL(url).hostname.endsWith(".supabase.com");
+    pool = new Pool({
+      connectionString: url,
+      ...(isSupabase && { max: 3, ssl: { ca: SUPABASE_CA } }),
+    });
   }
   return pool;
 }
