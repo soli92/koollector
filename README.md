@@ -72,6 +72,15 @@ Permessi (`collection_members.role`):
 
 Se anche una sola collezione della richiesta non è accessibile, l'intera richiesta è rifiutata con codice `FORBIDDEN` e l'elenco in `extensions.collectionIds`. Una collezione inesistente dà lo stesso errore.
 
+### API online
+
+`apps/api/api/index.ts` è l'ingresso per Vercel (`https://koollector-api.vercel.app`), che ripubblica a ogni modifica di `main`. Espone:
+
+- `/health` e `/auth/exchange`, senza accesso;
+- `/graphql`, solo con una sessione valida (altrimenti 401), fino a 1 MB per richiesta e 500 eventi per `pushEvents`. Non ci sono subscription: su Vercel il WebSocket non è disponibile.
+
+Il database è su Supabase, nello schema privato `koollector`. Gli script sono `scripts/prod-setup.sql` e `scripts/prod-002-sync.sql`; l'API usa il ruolo `koollector_api`, che non può cancellare né riscrivere le modifiche. Una nuova tabella va aggiunta sia lì sia negli script locali.
+
 ## Mobile
 
 ```bash

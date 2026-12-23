@@ -135,10 +135,3 @@ test("richieste incomplete o provider sconosciuto: 400", async () => {
   assert.equal((await exchange({ provider: "google", idToken: { a: 1 } })).status, 400);
   assert.equal((await exchange({ provider: "constructor", idToken: "x" })).status, 400);
 });
-
-test("l'API pubblica espone solo stato e accesso, non la sincronizzazione", async () => {
-  const { port } = server.address() as AddressInfo;
-  const base = `http://127.0.0.1:${port}`;
-  assert.equal((await fetch(`${base}/health`)).status, 200);
-  assert.equal((await fetch(`${base}/graphql`, { method: "POST" })).status, 404);
-});
