@@ -24,6 +24,9 @@ function isInvalidData(e: unknown): e is Error {
 /** Chiave arbitraria del lock che mette in fila le scritture su `changes`. */
 const CHANGES_LOCK = 7_265_001;
 
+/** L'app ne invia 200 per volta: di piu' terrebbero in attesa le scritture degli altri. */
+const MAX_EVENTS = 500;
+
 type PushEventInput = {
   eventId: string;
   collectionId: string;
@@ -156,6 +159,11 @@ export const resolvers = {
     ) => {
       const actorUserId = requireAuth(ctx);
       const { deviceId, events } = args.input;
+      if (events.length > MAX_EVENTS) {
+        throw new GraphQLError(`Al massimo ${MAX_EVENTS} eventi per richiesta`, {
+          extensions: { code: "BAD_USER_INPUT" },
+        });
+      }
       const collectionIds = events.map((ev) => ev.collectionId);
       const acks: { eventId: string; status: string; reason?: string }[] = [];
 

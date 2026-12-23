@@ -45,3 +45,10 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - L'app tiene un cursore per collezione e scarica tutte le pagine: una collezione aggiunta dopo riceve anche lo storico.
 - Nuovo `npm run test:mobile` (SQLite di Node al posto di `expo-sqlite`).
 - Un archivio SQLite per account (`getDb(userId)`), al posto del file unico `koollector.db`. `syncOnce` riceve la sessione e ne usa sia l'archivio sia il token, anche se nel frattempo si cambia account.
+
+---
+
+## Aggiornamento 2026-12-23 — Sincronizzazione nell'API online
+
+- `/graphql` è esposto anche online, solo con una sessione valida: il controllo avviene prima di leggere il corpo della richiesta. Limiti: 1 MB, 500 eventi, 300 token per query; niente introspezione, errori interni non mostrati.
+- `scripts/prod-002-sync.sql` crea le tabelle nello schema privato. `public-app.test.ts` usa gli script online e il ruolo limitato, quindi un permesso mancante fa fallire i test.
