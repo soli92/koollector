@@ -110,7 +110,7 @@ Crea un client Android per ogni impronta SHA-1 usata (debug, release, Play Store
 
 ### Collezione
 
-`app/index.tsx` è la schermata principale: elenco delle carte possedute, ricerca per nome su [Scryfall](https://scryfall.com/docs/api) (anche in italiano) e quantità. Toccando una carta si apre `app/editions.tsx`, con le stampe in ogni lingua e le loro immagini. La logica è in `src/collection/`.
+`app/index.tsx` è la schermata principale: elenco delle carte possedute, ricerca per nome su [Scryfall](https://scryfall.com/docs/api) (anche in italiano) e quantità. Toccando una carta posseduta si apre `app/card.tsx`: immagine, retro, costo, testo e copie per edizione, leggibili anche senza rete. Da lì, o toccando una carta nuova, si arriva a `app/editions.tsx`, con le stampe in ogni lingua e le loro immagini. La logica è in `src/collection/`.
 
 - Ogni utente ha una collezione personale, con lo stesso ID dell'utente, creata sul server alla prima sincronizzazione.
 - Le modifiche si salvano subito sul telefono, anche senza rete. L'app sincronizza all'apertura, quando ci torni e con il pulsante delle due frecce.

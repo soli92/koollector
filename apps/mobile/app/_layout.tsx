@@ -67,6 +67,7 @@ function RootStack() {
           name="settings"
           options={{ title: "Impostazioni", headerBackButtonDisplayMode: "minimal" }}
         />
+        <Stack.Screen name="card" options={{ headerBackButtonDisplayMode: "minimal" }} />
         <Stack.Screen name="editions" options={{ headerBackButtonDisplayMode: "minimal" }} />
       </Stack.Protected>
       <Stack.Protected guard={session === null}>

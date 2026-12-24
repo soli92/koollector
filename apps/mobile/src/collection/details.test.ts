@@ -20,7 +20,7 @@ mock.module("expo-sqlite", {
 
 const image = (side: string) => ({ small: `https://cards.scryfall.io/small/${side}/a/b/x.jpg` });
 const known: Record<string, object> = {
-  bolt: { name: "Lightning Bolt", mana_cost: "{R}", type_line: "Instant", oracle_text: "3 danni", colors: ["R"], image_uris: image("front") },
+  bolt: { id: "stampa", oracle_id: "bolt", name: "Lightning Bolt", mana_cost: "{R}", type_line: "Instant", oracle_text: "3 danni", colors: ["R"], image_uris: image("front") },
   delver: {
     name: "Delver of Secrets // Insectile Aberration",
     type_line: "Creature — Human Wizard // Creature — Human Insect",
@@ -79,6 +79,7 @@ test("costo, testo e valori restano sul telefono, anche per due facce o due lati
     typeLine: "Instant",
     faces: [{ name: "Lightning Bolt", manaCost: "{R}", typeLine: "Instant", text: "3 danni", stats: "" }],
     twoSided: false,
+    imageUrl: image("front").small,
   });
   const delver = all.get("delver")!;
   assert.deepEqual([delver.twoSided, delver.faces!.map((f) => f.stats)], [true, ["1/1", "3/2"]]);
@@ -97,6 +98,14 @@ test("scarica anche carte non possedute; una sconosciuta a Scryfall si chiede un
   assert.deepEqual(asked, [["bolt", "delver", "ignota"]]);
   assert.deepEqual((await details.listDetails("bruno")).get("ignota")!.faces, []);
   assert.equal(await details.downloadDetails("bruno", signal, ["delver", "ignota"]), false);
+});
+
+test("una carta sola si scarica senza le altre", async () => {
+  assert.equal(await details.getDetails("carla", "teferi"), null);
+  own("carla", "bolt");
+  const teferi = await details.fetchDetails("carla", "teferi", signal);
+  assert.deepEqual(asked, [["teferi"]]);
+  assert.deepEqual(await details.getDetails("carla", "teferi"), teferi);
 });
 
 test("un archivio della 1.3.0 conserva colori e tipi e si completa da solo", async () => {

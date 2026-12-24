@@ -56,7 +56,15 @@ async function openDb(userId: string): Promise<SQLite.SQLiteDatabase> {
       colors TEXT NOT NULL,
       type_line TEXT NOT NULL,
       faces TEXT, -- NULL: riga scaricata prima della versione 1.4.0, da completare
-      two_sided INTEGER
+      two_sided INTEGER,
+      image_url TEXT
+    );
+
+    -- Importati dai pacchetti della factory: restano su questo telefono, non si sincronizzano.
+    CREATE TABLE IF NOT EXISTS decks (
+      id TEXT NOT NULL PRIMARY KEY,
+      data TEXT NOT NULL,
+      imported_at TEXT NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS outbox (
@@ -95,6 +103,7 @@ async function openDb(userId: string): Promise<SQLite.SQLiteDatabase> {
       BEGIN;
       ALTER TABLE card_details ADD COLUMN faces TEXT;
       ALTER TABLE card_details ADD COLUMN two_sided INTEGER;
+      ALTER TABLE card_details ADD COLUMN image_url TEXT;
       COMMIT;
     `);
   }

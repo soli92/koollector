@@ -4,9 +4,8 @@ Decisioni che guidano l'apertura dell'API ad altri applicativi e ad agenti (EP-0
 1.5.0). **Oggi niente di quanto è scritto qui sotto è attivo**, salvo la sezione «Punto di partenza»: le
 sole credenziali accettate sono quelle dell'app.
 
-Ogni decisione ha uno stato: **proposta**, se segue il valore predefinito di una domanda ancora aperta;
-**tecnica**, se è una scelta di progetto che non dipende da una risposta. Le domande stanno nella factory,
-in `management/questions.md`.
+Ogni decisione ha uno stato: **confermata**, se l'ha approvata il titolare del prodotto (2026-12-24, domande in
+`management/questions.md` della factory); **tecnica**, se è una scelta di progetto.
 
 ## Punto di partenza
 
@@ -27,19 +26,32 @@ in `management/questions.md`.
 |---|---|---|
 | Forma | 32 byte casuali in base64url, con prefisso `kl_`; nessuna informazione all'interno | tecnica |
 | Sul server | solo l'impronta SHA-256; il valore si vede una volta, alla creazione | tecnica |
-| Ambito | `read` oppure `write` (che comprende `read`), per una sola collezione | proposta, Q_033 |
-| Durata | 90 giorni | proposta, Q_033 |
-| Rinnovo | si crea una nuova credenziale con la stessa configurazione e si revoca la vecchia | proposta, Q_033 |
-| Revoca | dall'app, con effetto dalla richiesta successiva | proposta, Q_033 |
+| Ambito | `read` oppure `write` (che comprende `read`), per una sola collezione | confermata, Q_033 |
+| Durata | 90 giorni | confermata, Q_033 |
+| Rinnovo | si crea una nuova credenziale con la stessa configurazione e si revoca la vecchia | confermata, Q_033 |
+| Revoca | dall'app, con effetto dalla richiesta successiva | confermata, Q_033 |
 | Accesso effettivo | il minore tra l'ambito della credenziale e il ruolo attuale del titolare | tecnica |
-| Vietato a ogni credenziale | creare, rinnovare o revocare credenziali; creare collezioni; gestire membri | proposta, Q_033 |
-| Interfaccia MCP per agenti | nessuna per ora: gli agenti usano questa API | proposta, Q_037 |
+| Vietato a ogni credenziale | creare, rinnovare o revocare credenziali; creare collezioni; gestire membri | confermata, Q_033 |
+| Interfaccia MCP per agenti | nel piano, dopo il contratto; fino ad allora gli agenti usano questa API | confermata, Q_037 |
 
 SHA-256 senza sale basta perché il valore è casuale e lungo 256 bit: non si può indovinare per tentativi,
 come accadrebbe con una password. Una credenziale opaca, al contrario di un JWT, si può revocare subito.
 
 La credenziale viaggia nella stessa intestazione del JWT, `Authorization: Bearer kl_…`. Il prefisso
 distingue i due percorsi; quello del JWT non cambia, quindi le app installate non se ne accorgono.
+
+## Ognuno vede solo il suo
+
+Regola confermata, valida per app, applicativi e agenti, qualunque sia la strada (API o MCP):
+
+- senza credenziale non si legge nulla, a parte `health`;
+- una credenziale appartiene a un utente e apre solo la collezione indicata, se quell'utente vi ha ancora accesso;
+- **non esiste una credenziale che vede tutto**, nemmeno per la manutenzione;
+- chiedere la collezione di un altro dà `FORBIDDEN`, lo stesso errore di una che non esiste;
+- un futuro server MCP non avrà una credenziale propria: userà quella di chi si collega, e non leggerà il
+  database direttamente.
+
+Un test con due utenti lo dimostra prima del rilascio (TSK-453 per l'API, TSK-491 per MCP).
 
 ## Scritture
 
@@ -79,9 +91,9 @@ rispettano.
 
 | Limite | Valore | Stato |
 |---|---|---|
-| Frequenza | 60 richieste al minuto e 1000 al giorno per credenziale | proposta, Q_034 |
+| Frequenza | 60 richieste al minuto e 1000 al giorno per credenziale | confermata, Q_034 |
 | Oltre il limite | HTTP 429, codice `RATE_LIMITED`, intestazione `Retry-After` in secondi | tecnica |
-| Se Vercel si satura | si sospendono prima le credenziali di terzi, mai l'app | proposta, Q_034 |
+| Se Vercel si satura | si sospendono prima le credenziali di terzi, mai l'app | confermata, Q_034 |
 | Altri limiti | quelli del punto di partenza, uguali per app e credenziali | tecnica |
 
 Il conteggio non può stare solo in memoria: su Vercel ogni istanza ha la propria. Come tenerlo si decide

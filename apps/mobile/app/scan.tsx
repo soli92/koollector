@@ -178,7 +178,7 @@ function Found(props: {
   return (
     <>
       <View style={styles.found}>
-        <CardImage card={card} width={90} />
+        <CardImage imageUrl={card.imageUrl} width={90} />
         <View style={styles.details} accessibilityLiveRegion="polite">
           <ThemedText type="defaultSemiBold">{card.name}</ThemedText>
           {card.printedName && card.printedName !== card.name && (

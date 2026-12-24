@@ -1,0 +1,128 @@
+import { getDb } from "../db/db";
+
+/**
+ * Formato del pacchetto della factory, versione 1. Le parti con «?» mancano se il report non le ha.
+ * I nomi dei campi sono quelli del file.
+ */
+export type DeckCard = {
+  nome: string;
+  /** null: la factory non ha riconosciuto la carta. */
+  oracleId: string | null;
+  tipo: string;
+  costo: string;
+  mv: number;
+  colori: string[];
+  produce: string[];
+  gc: boolean;
+  img: string;
+  dueLati: boolean;
+};
+
+export type DeckLine = { nome: string; quantita: number; sezione: string; cardId: string };
+
+export type Deck = {
+  id: string;
+  nome: string;
+  data: string;
+  commander: { nome: string; cardId: string };
+  ci: string[];
+  tinta: { h: number; k: number; s: number };
+  tot: number;
+  terre: number;
+  creature: number;
+  media: number;
+  lista: DeckLine[];
+  gc?: string[];
+  bracket?: { valore: string; nota: string };
+  ventaglio?: string[];
+  intro?: string;
+  pro?: string[];
+  contro?: string[];
+  rubrica?: { codice: string; voce: string; giudizio: string; nota: string }[];
+  lavori?: { priorita: string; titolo: string; testo: string }[];
+  scambi?: { esce: string; entra: string; fiducia: string; motivo: string }[];
+  effetto?: { voce: string; prima: string; dopo: string }[];
+  pari?: string[];
+  scartate?: string[];
+  desideri?: { nome: string; motivo: string; voce: string }[];
+  confronto?: { titolo: string; testo: string }[];
+  fonti?: { percorso: string; descrizione: string }[];
+  limiti?: string;
+  /** Dal nome alla stampa, per aprire le carte citate nei testi. */
+  ix: Record<string, string>;
+};
+
+/** Ogni mazzo salvato porta con se' le sue carte: si apre senza rete e senza gli altri. */
+export type SavedDeck = Deck & { carte: Record<string, DeckCard> };
+
+export type DeckSummary = Pick<Deck, "id" | "nome" | "data" | "ci" | "tinta" | "tot"> & {
+  img: string | null;
+  importedAt: string;
+};
+
+/**
+ * Un mazzo con lo stesso `id` viene sostituito, gli altri restano. Una sola istruzione: entrano
+ * tutti o nessuno.
+ */
+export async function saveDecks(userId: string, decks: SavedDeck[]): Promise<void> {
+  const db = await getDb(userId);
+  await db.runAsync(
+    `INSERT OR REPLACE INTO decks(id, data, imported_at)
+     SELECT value ->> 'id', value, ? FROM json_each(?)`,
+    [new Date().toISOString(), JSON.stringify(decks)]
+  );
+}
+
+export async function listDecks(userId: string): Promise<DeckSummary[]> {
+  const rows = await readDecks(userId);
+  return rows
+    .map(({ deck, importedAt }) => {
+      const { id, nome, data, ci, tinta, tot, commander, carte } = deck;
+      return {
+        id,
+        nome,
+        data,
+        ci,
+        tinta,
+        tot,
+        img: carte[commander.cardId]?.img ?? null,
+        importedAt,
+      };
+    })
+    .sort((a, b) => a.nome.localeCompare(b.nome, "it"));
+}
+
+export async function getDeck(userId: string, id: string): Promise<SavedDeck | null> {
+  const db = await getDb(userId);
+  const [row] = await db.getAllAsync<{ data: string }>("SELECT data FROM decks WHERE id = ?", [id]);
+  return row ? JSON.parse(row.data) : null;
+}
+
+export async function deleteDeck(userId: string, id: string): Promise<void> {
+  const db = await getDb(userId);
+  await db.runAsync("DELETE FROM decks WHERE id = ?", [id]);
+}
+
+/** Mazzi che contengono la carta, in qualunque stampa, con il numero di copie. */
+export async function decksContaining(userId: string, oracleId: string) {
+  const rows = await readDecks(userId);
+  return rows
+    .map(({ deck }) => ({
+      id: deck.id,
+      nome: deck.nome,
+      quantita: deck.lista
+        .filter((l) => deck.carte[l.cardId]?.oracleId === oracleId)
+        .reduce((sum, l) => sum + l.quantita, 0),
+    }))
+    .filter((d) => d.quantita > 0)
+    .sort((a, b) => a.nome.localeCompare(b.nome, "it"));
+}
+
+async function readDecks(userId: string): Promise<{ deck: SavedDeck; importedAt: string }[]> {
+  const db = await getDb(userId);
+  const rows = await db.getAllAsync<{ data: string; importedAt: string }>(
+    "SELECT data, imported_at AS importedAt FROM decks",
+    []
+  );
+  return rows.map((r) => ({ deck: JSON.parse(r.data), importedAt: r.importedAt }));
+}

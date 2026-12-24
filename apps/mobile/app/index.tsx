@@ -1,10 +1,11 @@
 import AntDesign from "@expo/vector-icons/AntDesign";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, AppState, Pressable, SectionList, StyleSheet, TextInput, View } from "react-native";
+import { AppState, Pressable, SectionList, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { MainButton, TextButton } from "@/components/buttons";
+import { changeCopies } from "@/components/change-copies";
 import { CardImage, IconButton, Quantity } from "@/components/card";
 import { FiltersModal } from "@/components/filters";
 import { Mark } from "@/components/logo";
@@ -13,7 +14,6 @@ import { ThemedView } from "@/components/themed-view";
 import textReader from "@/modules/text-reader";
 import { SessionExpiredError, useAuth } from "@/src/auth/AuthContext";
 import {
-  changeQuantity,
   countPending,
   hasEdition,
   listCards,
@@ -60,31 +60,11 @@ function Collection({ userId }: { userId: string }) {
   const isEmpty = cards?.length === 0 && !wanted;
   const found = countCopies(matching);
 
-  function change(card: OwnedCard, delta: number) {
-    const apply = () =>
-      changeQuantity(userId, card, delta)
-        .then(reload)
-        .catch((e) => {
-          console.warn("changeQuantity", e);
-          Alert.alert("Modifica non salvata", "Riprova.");
-        });
-    if (card.quantity + delta > 0) return void apply();
-    Alert.alert("Togliere la carta?", `${card.name}\n${editionLabel(card)}`, [
-      { text: "Annulla", style: "cancel" },
-      { text: "Togli", style: "destructive", onPress: () => void apply() },
-    ]);
-  }
-
-  const openEditions = (card: OwnedCard) =>
-    router.push({
-      pathname: "/editions",
-      // Per una carta posseduta si parte dalla sua lingua, per una nuova dall'ultima scelta.
-      params: {
-        oracleId: card.oracleId,
-        name: card.name,
-        ...(card.quantity > 0 && card.lang && { lang: card.lang }),
-      },
-    });
+  // Una carta nuova si aggiunge scegliendo l'edizione; una posseduta si guarda.
+  const open = ({ oracleId, cardId, name, quantity }: OwnedCard) =>
+    quantity > 0
+      ? router.push({ pathname: "/card", params: { oracleId, cardId, name } })
+      : router.push({ pathname: "/editions", params: { oracleId, name } });
 
   return (
     <ThemedView style={[styles.screen, { paddingTop: insets.top + 12 }]}>
@@ -146,7 +126,13 @@ function Collection({ userId }: { userId: string }) {
         keyExtractor={(c) => c.cardId}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: insets.bottom + 96 }}
-        renderItem={({ item }) => <CardRow card={item} onChange={change} onOpen={openEditions} />}
+        renderItem={({ item }) => (
+          <CardRow
+            card={item}
+            onChange={(card, delta) => changeCopies(userId, card, delta, reload)}
+            onOpen={open}
+          />
+        )}
         renderSectionHeader={({ section }) =>
           section.title ? (
             <ThemedText type="defaultSemiBold" accessibilityRole="header" style={styles.section}>
@@ -216,11 +202,11 @@ function CardRow({
   return (
     <View style={[styles.row, styles.card, { borderColor: divider }]}>
       <Pressable
-        accessibilityHint="Mostra le edizioni"
+        accessibilityHint={isOwned ? "Mostra la carta" : "Mostra le edizioni"}
         accessibilityRole="button"
         onPress={() => onOpen(card)}
         style={({ pressed }) => [styles.row, styles.open, pressed && styles.dimmed]}>
-        <CardImage card={card} width={46} />
+        <CardImage imageUrl={card.imageUrl} width={46} />
         <View style={styles.grow}>
           <ThemedText type="defaultSemiBold">{card.name}</ThemedText>
           {details.map((d) => (

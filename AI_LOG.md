@@ -135,3 +135,11 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - Le facce non sono i lati: avventure e carte divise hanno due facce e un'immagine sola (`twoSided`).
 - `docs/api/credenziali-e-contratto.md`: decisioni per aprire l'API ad altri. Prima di accettare scritture da terzi il server deve controllare il contenuto degli eventi: oggi una carta senza nome fermerebbe la sincronizzazione su tutti i telefoni.
 - `scripts/verify-personal-collections.sql`: conta le collezioni personali che non sono del loro titolare.
+
+## Aggiornamento 2026-12-24 — Dettaglio della carta e archivio dei mazzi
+
+- Toccare una carta posseduta apre il dettaglio; una carta nuova porta ancora alle edizioni, perché lì si aggiunge.
+- Senza edizione si mostra una stampa scelta da Scryfall, con la scritta «Una stampa di esempio»: più di metà della collezione non ha edizione e resterebbe senza immagine. L'edizione salvata non cambia.
+- 63 simboli di mana in PNG (64 px, da Scryfall). Esclusi quelli senza fondo, invisibili sui temi scuri.
+- Mazzi: una tabella sola, con il mazzo in JSON. Una seconda tabella per le carte avrebbe richiesto due scritture da tenere insieme. Mancano ancora importazione ed elenco.
+- Regola confermata: ogni credenziale vede solo le collezioni del suo titolare, anche con il futuro server MCP.

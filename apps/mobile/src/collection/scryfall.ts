@@ -81,7 +81,10 @@ function toCard(c: ScryfallCard): Card | null {
   const front = c.card_faces?.[0];
   const oracleId = c.oracle_id ?? front?.oracle_id;
   if (!oracleId) return null;
-  const faces = c.card_faces?.map((f) => f.printed_name).filter(Boolean).join(" // ");
+  const faces = c.card_faces
+    ?.map((f) => f.printed_name)
+    .filter(Boolean)
+    .join(" // ");
   // «placeholder» e' un cartello di Scryfall, non la carta.
   const hasImage = c.image_status !== "placeholder" && c.image_status !== "missing";
   return {
@@ -155,13 +158,17 @@ async function getCollection(ids: Identifier[], signal?: AbortSignal) {
 
 /** Colori, tipo e testo di ogni faccia, al massimo 75 carte alla volta. Vuoti per una carta che Scryfall non conosce. */
 export async function findDetails(oracleIds: string[], signal?: AbortSignal): Promise<Details[]> {
-  const cards = await getCollection(oracleIds.map((oracle_id) => ({ oracle_id })), signal);
+  const cards = await getCollection(
+    oracleIds.map((oracle_id) => ({ oracle_id })),
+    signal
+  );
   return cards.map((card, i) => ({
     oracleId: oracleIds[i],
     colors: (card?.colors ?? card?.card_faces?.[0].colors ?? []).join(""),
     typeLine: card?.type_line ?? "",
     faces: card ? (card.card_faces ?? [card]).map(toFace) : [],
     twoSided: !!card?.card_faces?.[1]?.image_uris,
+    imageUrl: (card && toCard(card)?.imageUrl) ?? null,
   }));
 }
 

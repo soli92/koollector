@@ -90,7 +90,7 @@ function Editions(props: { userId: string; oracleId: string; initialLang: string
         onEndReached={more}
         renderItem={({ item }) => (
           <View style={[styles.edition, { borderColor: divider }]}>
-            <CardImage card={item} width={130} />
+            <CardImage imageUrl={item.imageUrl} width={130} />
             <View style={styles.details}>
               <ThemedText type="defaultSemiBold">{item.setName}</ThemedText>
               <ThemedText style={[styles.small, { color: muted }]}>
