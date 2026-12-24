@@ -45,8 +45,8 @@ function title(name: string): Font {
 }
 
 /** iOS vuole il nome scritto dentro il carattere (Inter-Regular), Android quello del file. */
-function file(name: string): string {
-  return process.env.EXPO_OS === "ios" ? name.replace(/_\d+/, "-") : name;
+export function file(name: string, os = process.env.EXPO_OS): string {
+  return os === "ios" ? name.replace(/_\d+/, "-") : name;
 }
 
 /** Il primo carattere dell'elenco CSS: «'Inter', ui-sans-serif, …». */
