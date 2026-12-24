@@ -16,12 +16,11 @@ import { forbidden, isUuid, requireCollectionAccess } from "./access.js";
 
 export type GqlContext = { pool: Pool; actorUserId: string | null };
 
+const unauthenticated = () =>
+  new GraphQLError("Unauthenticated", { extensions: { code: "UNAUTHENTICATED" } });
+
 function requireAuth(ctx: GqlContext): string {
-  if (!ctx.actorUserId) {
-    throw new GraphQLError("Unauthenticated", {
-      extensions: { code: "UNAUTHENTICATED" },
-    });
-  }
+  if (!ctx.actorUserId) throw unauthenticated();
   return ctx.actorUserId;
 }
 
@@ -142,6 +141,12 @@ export const resolvers = {
     endDeckShare: (_: unknown, args: { id: string }, ctx: GqlContext) =>
       endDeckShare(ctx.pool, requireAuth(ctx), args.id),
 
+    deleteAccount: async (_: unknown, __: unknown, ctx: GqlContext) => {
+      // Ripetere la richiesta dopo una risposta persa non e' un errore: l'account non c'e' piu'.
+      await ctx.pool.query("SELECT delete_account($1::uuid)", [requireAuth(ctx)]);
+      return true;
+    },
+
     /** L'ID lo genera l'app, che lavora anche senza rete: ripetere la richiesta non crea doppioni. */
     createCollection: async (
       _: unknown,
@@ -164,6 +169,8 @@ export const resolvers = {
            INSERT INTO collections (id, name, created_by_user_id)
            SELECT $1::uuid, $2, $3::uuid
            WHERE NOT EXISTS (SELECT 1 FROM users WHERE id = $1::uuid AND id <> $3::uuid)
+             -- Un dispositivo rimasto connesso non deve ricreare i dati di un account eliminato.
+             AND EXISTS (SELECT 1 FROM users WHERE id = $3::uuid FOR KEY SHARE)
            ON CONFLICT (id) DO NOTHING
            RETURNING id, name, created_by_user_id
          ), m AS (
@@ -182,8 +189,9 @@ export const resolvers = {
          WHERE c.id = $1::uuid AND m.role = 'owner'`,
         [id, actorUserId]
       );
-      if (!existing.rows[0]) throw forbidden([id]);
-      return existing.rows[0];
+      if (existing.rows[0]) return existing.rows[0];
+      const user = await ctx.pool.query("SELECT 1 FROM users WHERE id = $1::uuid", [actorUserId]);
+      throw user.rowCount ? forbidden([id]) : unauthenticated();
     },
 
     pushEvents: async (

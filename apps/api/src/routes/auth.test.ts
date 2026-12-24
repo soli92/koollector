@@ -135,3 +135,10 @@ test("richieste incomplete o provider sconosciuto: 400", async () => {
   assert.equal((await exchange({ provider: "google", idToken: { a: 1 } })).status, 400);
   assert.equal((await exchange({ provider: "constructor", idToken: "x" })).status, 400);
 });
+
+test("il rinnovo non ricrea un account eliminato", async () => {
+  const idToken = googleToken({ sub: "eliminato" });
+  assert.equal((await exchange({ provider: "google", idToken, renew: true })).status, 404);
+  assert.equal((await exchange({ provider: "google", idToken })).body.created, true);
+  assert.equal((await exchange({ provider: "google", idToken, renew: true })).body.created, false);
+});

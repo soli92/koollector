@@ -27,10 +27,20 @@ let base: string;
 
 before(async () => {
   process.env.JWT_SECRET = "test-secret";
-  for (const f of ["prod-setup.sql", "prod-002-sync.sql"]) {
+  for (const f of [
+    "prod-setup.sql",
+    "prod-002-sync.sql",
+    "prod-003-decks.sql",
+    "prod-004-deck-shares.sql",
+    "prod-005-delete-account.sql",
+  ]) {
     const sql = readFileSync(new URL(`../../../scripts/${f}`, import.meta.url), "utf8");
     await admin.query(sql.replaceAll("koollector", SCHEMA));
   }
+  await admin.query(`INSERT INTO ${SCHEMA}.users (id, display_name) VALUES ($1, 'Anna'), ($2, 'Bruno')`, [
+    ANNA,
+    BRUNO,
+  ]);
   await new Promise<void>((resolve) => {
     server = createPublicApp(pool).listen(0, "127.0.0.1", () => resolve());
   });
@@ -146,4 +156,65 @@ test("la pagina dell'invito si apre senza accesso e non contiene segreti", async
   assert.equal(page.status, 200);
   assert.match(page.headers.get("content-security-policy") ?? "", /default-src 'none'/);
   assert.match(await page.text(), /koollector:\/\/invite\?token=/);
+});
+
+test("privacy ed eliminazione: spente senza titolare e contatto, poi nella lingua di chi legge", async () => {
+  const open = async (path: string, lang: string) => {
+    const res = await fetch(base + path, { headers: { "accept-language": lang } });
+    return { status: res.status, text: await res.text() };
+  };
+  delete process.env.PUBLISHER_NAME;
+  delete process.env.CONTACT_EMAIL;
+  assert.equal((await open("/privacy", "it")).status, 503);
+  assert.equal((await open("/elimina-account", "it")).status, 503);
+
+  process.env.PUBLISHER_NAME = "Prova <b>";
+  process.env.CONTACT_EMAIL = "prova@example.com";
+  assert.match((await open("/privacy", "it-IT,it;q=0.9")).text, /Titolare: Prova &#60;b&#62;/);
+  assert.match((await open("/privacy", "en-US")).text, /Data controller/);
+  assert.match((await open("/elimina-account", "fr")).text, /Delete your Koollector account/);
+  assert.match((await open("/invito", "en")).text, /A deck shared with you/);
+  assert.match((await open("/invito", "it")).text, /Un mazzo condiviso con te/);
+});
+
+// Ultimo: elimina Anna.
+test("eliminare l'account cancella tutti i suoi dati e nessuno di altri", async () => {
+  const shared = randomUUID();
+  const deviceId = randomUUID();
+  await gql(BRUNO, CREATE, { id: BRUNO, name: "Di Bruno" });
+  await gql(BRUNO, PUSH, { deviceId, events: [event(BRUNO)] });
+  await gql(ANNA, CREATE, { id: ANNA, name: "Di Anna" });
+  await gql(ANNA, PUSH, { deviceId, events: [event(ANNA)] });
+  await gql(BRUNO, CREATE, { id: shared, name: "In comune" });
+  const db = (sql: string) => admin.query(sql.replaceAll("k.", `${SCHEMA}.`));
+  await db(`INSERT INTO k.collection_members VALUES ('${shared}', '${ANNA}', 'member')`);
+  await gql(ANNA, PUSH, { deviceId, events: [event(shared)] });
+  await db(`INSERT INTO k.decks (owner_id, id, data, updated_at)
+            VALUES ('${ANNA}', 'a', '{}', now()), ('${BRUNO}', 'b', '{}', now())`);
+  await db(`INSERT INTO k.deck_shares (owner_id, deck_id, token_hash, expires_at, member_id)
+            VALUES ('${ANNA}', 'a', 'x', now(), '${BRUNO}'), ('${BRUNO}', 'b', 'y', now(), '${ANNA}'),
+                   ('${BRUNO}', 'b', 'z', now(), null)`);
+
+  const DELETE = "mutation { deleteAccount }";
+  assert.equal((await gql(null, DELETE)).status, 401);
+  assert.equal((await gql(ANNA, DELETE)).body.data.deleteAccount, true);
+  assert.equal((await gql(ANNA, DELETE)).body.data.deleteAccount, true); // risposta persa, si riprova
+
+  // Il suo ID non compare piu' in nessuna tabella.
+  const tables = "users collections collection_members sync_events changes decks deck_shares".split(" ");
+  for (const t of tables) {
+    const { rows } = await db(`SELECT 1 FROM k.${t} AS r WHERE r::text LIKE '%${ANNA}%'`);
+    assert.equal(rows.length, 0, t);
+  }
+  const { rows } = await db(`SELECT
+    (SELECT count(*)::int FROM k.changes WHERE collection_id = '${BRUNO}') AS own,
+    (SELECT count(*)::int FROM k.changes WHERE collection_id = '${shared}') AS shared,
+    (SELECT count(*)::int FROM k.decks) AS decks,
+    (SELECT count(*)::int FROM k.deck_shares) AS shares`);
+  assert.deepEqual(rows[0], { own: 1, shared: 1, decks: 1, shares: 1 });
+
+  // Un altro telefono ancora connesso non ricrea nulla.
+  const again = await gql(ANNA, CREATE, { id: ANNA, name: "Di Anna" });
+  assert.equal(again.body.errors[0].extensions.code, "UNAUTHENTICATED");
+  assert.equal((await db(`SELECT 1 FROM k.collections WHERE id = '${ANNA}'`)).rowCount, 0);
 });
