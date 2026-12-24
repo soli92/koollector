@@ -58,7 +58,7 @@ Allineato a `apps/mobile/src/graphql/sync.gql.ts`:
 
 - **`Query.health`** — verifica che l’API risponda e il DB sia raggiungibile
 - **`Query.pullChanges`** — legge `changes` dopo `sinceCursor` per le `collectionIds` richieste
-- **`Mutation.createCollection`** — crea la collezione e registra chi la crea come `owner`; ripetibile con lo stesso ID
+- **`Mutation.createCollection`** — crea la collezione e registra chi la crea come `owner`; ripetibile con lo stesso ID. L'ID di un altro utente è rifiutato con `FORBIDDEN`: è quello della sua collezione personale
 - **`Mutation.pushEvents`** — registra `sync_events` (idempotente su `event_id`) e appende righe in `changes`. `ACKED` = salvato; `FAILED` = solo quell'evento non è valido, gli altri restano
 - **`Subscription.ping`** — heartbeat ogni ~2s (utile per provare il link WS dal client)
 

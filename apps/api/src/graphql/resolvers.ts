@@ -126,10 +126,12 @@ export const resolvers = {
       }
 
       // Una sola istruzione: la collezione non puo' esistere senza il suo proprietario.
+      // La collezione personale ha l'ID del suo utente: nessun altro puo' crearla al suo posto.
       const created = await ctx.pool.query<{ id: string; name: string }>(
         `WITH c AS (
            INSERT INTO collections (id, name, created_by_user_id)
-           VALUES ($1::uuid, $2, $3::uuid)
+           SELECT $1::uuid, $2, $3::uuid
+           WHERE NOT EXISTS (SELECT 1 FROM users WHERE id = $1::uuid AND id <> $3::uuid)
            ON CONFLICT (id) DO NOTHING
            RETURNING id, name, created_by_user_id
          ), m AS (
