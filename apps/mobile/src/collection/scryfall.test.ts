@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 
-import { buildQuery, editionLabel, editionsUrl, imageAt, listEditions, searchCards } from "./scryfall";
+import { backOf, buildQuery, editionLabel, editionsUrl, imageAt, listEditions, searchCards } from "./scryfall";
 
 let reply = new Response();
 const fetched = mock.method(globalThis, "fetch", async () => reply);
@@ -49,4 +49,10 @@ test("edizioni: pagina successiva, immagini mancanti, etichetta", async () => {
   assert.equal(editionLabel(editions[0]), "Magic 2010 · n. 146 · Italiano");
   assert.equal(imageAt(small, "normal"), "https://cards.scryfall.io/normal/front/a/b/x.jpg?1");
   assert.equal(imageAt("https://altro.example/small/x.jpg", "small"), null);
+});
+
+test("il retro e' la stessa stampa dall'altro lato", () => {
+  const front = "https://cards.scryfall.io/small/front/6/9/6904.jpg?1";
+  assert.equal(imageAt(backOf(front), "normal"), "https://cards.scryfall.io/normal/back/6/9/6904.jpg?1");
+  assert.equal(backOf(null), null);
 });

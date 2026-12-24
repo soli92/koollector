@@ -128,3 +128,43 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 ## Aggiornamento 2026-12-24 — Collezione personale non occupabile da altri
 
 - `createCollection` accettava l'ID di un altro utente, cioè quello della sua collezione personale: chi lo conosceva poteva crearla per primo, leggerla e bloccarne il titolare. Ora risponde `FORBIDDEN`. Nessuna modifica al database né all'app.
+
+## Aggiornamento 2026-12-24 — Dati delle carte senza rete, contratto dell'API
+
+- `card_details` conserva anche nome, costo, testo e valori di ogni faccia: servono al dettaglio della carta e ai mazzi. Gli archivi della 1.3.0 si completano da soli al primo avvio con la rete; intanto i filtri continuano a funzionare.
+- Le facce non sono i lati: avventure e carte divise hanno due facce e un'immagine sola (`twoSided`).
+- `docs/api/credenziali-e-contratto.md`: decisioni per aprire l'API ad altri. Prima di accettare scritture da terzi il server deve controllare il contenuto degli eventi: oggi una carta senza nome fermerebbe la sincronizzazione su tutti i telefoni.
+- `scripts/verify-personal-collections.sql`: conta le collezioni personali che non sono del loro titolare.
+
+## Aggiornamento 2026-12-24 — Dettaglio della carta e archivio dei mazzi
+
+- Toccare una carta posseduta apre il dettaglio; una carta nuova porta ancora alle edizioni, perché lì si aggiunge.
+- Senza edizione si mostra una stampa scelta da Scryfall, con la scritta «Una stampa di esempio»: più di metà della collezione non ha edizione e resterebbe senza immagine. L'edizione salvata non cambia.
+- 63 simboli di mana in PNG (64 px, da Scryfall). Esclusi quelli senza fondo, invisibili sui temi scuri.
+- Mazzi: una tabella sola, con il mazzo in JSON. Una seconda tabella per le carte avrebbe richiesto due scritture da tenere insieme. Mancano ancora importazione ed elenco.
+- Regola confermata: ogni credenziale vede solo le collezioni del suo titolare, anche con il futuro server MCP.
+
+## Aggiornamento 2026-12-24 — Mazzi: importazione, elenco e pagina (1.4.0)
+
+- Elenco con la carta intera del comandante, non il ritaglio dell'illustrazione: il ritaglio chiede di citare l'artista, che il pacchetto non riporta.
+- Tinte da OKLCH a esadecimale, con contrasto di almeno 4,5:1 verificato in ogni tema.
+- «Condividi la lista» usa il pannello di sistema, senza una nuova dipendenza per copiare.
+- Il dettaglio della carta elenca i mazzi che la usano. Mancano le altre sezioni dei report: carte per tipo, fonti di mana, giudizi, scambi.
+
+## Aggiornamento 2026-12-24 — Navigazione per telefono, tablet e desktop
+
+- Quattro sezioni sempre raggiungibili. Il menu laterale sta accanto a tutte le schermate, anche a quelle aperte sopra le sezioni; la barra in basso solo nelle sezioni.
+- I pulsanti − e + sono nel dettaglio della carta, non più nell'elenco. Le modifiche partono da sole dopo tre secondi, insieme.
+- `expo-screen-orientation` tiene in verticale i soli telefoni: `app.json` non distingue i tablet.
+- Il ventaglio dei mazzi è diventato un arco sotto il comandante, per la regola di Scryfall su artista e copyright.
+- Le carte senza edizione mostrano la stampa di esempio anche nell'elenco e nella griglia.
+- Da fare con la versione web: nel browser «indietro», dopo il passaggio da una carta a un'altra sezione, esce dall'app.
+
+## Aggiornamento 2026-12-24 — Mazzi online e inserimento a mano
+
+- I mazzi hanno una tabella propria, non il registro `changes`: quello conserva ogni modifica, e un mazzo pesa circa 50 kB. Qui resta solo l'ultima versione.
+- La colonna è `json`, non `jsonb`, che riordina i campi e farebbe sembrare diverso un mazzo identico.
+- Il server controlla ID, nome, dimensione (500 kB) e numero (300 per utente). Il contenuto completo lo controlla l'app quando lo riceve, con le stesse regole del pacchetto.
+- I mazzi già salvati salgono da soli al primo avvio.
+- L'API va pubblicata prima di distribuire l'app: senza `saveDeck` la sincronizzazione risulta non riuscita.
+- «Aggiungi» accanto a «Scansiona»: l'inserimento a mano esisteva solo dentro la ricerca della collezione, e non si trovava.

@@ -1,16 +1,35 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from "@react-navigation/native";
 import { Stack } from "expo-router";
+import * as ScreenOrientation from "expo-screen-orientation";
 import { StatusBar } from "expo-status-bar";
 import "react-native-reanimated";
 
-import React from "react";
+import React, { useEffect } from "react";
+import { Dimensions, Platform, StyleSheet, View } from "react-native";
 
 import { ApolloProvider } from "@apollo/client/react";
 import { apolloClient } from "@/src/graphql/client";
+import { SideBar } from "@/components/navigation";
 import { AuthProvider, useAuth } from "@/src/auth/AuthContext";
+import { sizeClass } from "@/src/layout/sizeClass";
 import { AppThemeProvider, useTheme } from "@/src/theme/ThemeContext";
 
+/** Anche aprendo direttamente una carta o un mazzo, sotto ci sono le sezioni. */
+export const unstable_settings = { anchor: "(tabs)" };
+
+/** I telefoni restano in verticale; tablet e finestre seguono l'orientamento. */
+function useUprightPhone() {
+  useEffect(() => {
+    const { width, height } = Dimensions.get("screen");
+    if (Platform.OS === "web" || sizeClass(Math.min(width, height)) !== "compact") return;
+    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch((e) =>
+      console.warn("orientation", e)
+    );
+  }, []);
+}
+
 export default function RootLayout() {
+  useUprightPhone();
   return (
     <ApolloProvider client={apolloClient}>
       <AppThemeProvider>
@@ -52,26 +71,45 @@ function RootStack() {
   if (isLoading) return null;
 
   return (
-    <Stack>
-      <Stack.Protected guard={session !== null}>
-        <Stack.Screen name="index" options={{ headerShown: false, title: "La mia collezione" }} />
-        <Stack.Screen
-          name="import"
-          options={{ title: "Importa carte", headerBackButtonDisplayMode: "minimal" }}
-        />
-        <Stack.Screen
-          name="scan"
-          options={{ title: "Scansiona carte", headerBackButtonDisplayMode: "minimal" }}
-        />
-        <Stack.Screen
-          name="settings"
-          options={{ title: "Impostazioni", headerBackButtonDisplayMode: "minimal" }}
-        />
-        <Stack.Screen name="editions" options={{ headerBackButtonDisplayMode: "minimal" }} />
-      </Stack.Protected>
-      <Stack.Protected guard={session === null}>
-        <Stack.Screen name="login" options={{ headerShown: false }} />
-      </Stack.Protected>
-    </Stack>
+    <View style={styles.window}>
+      {session && <SideBar />}
+      <View style={styles.page}>
+        <Stack>
+          <Stack.Protected guard={session !== null}>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "Koollector" }} />
+            <Stack.Screen
+              name="add"
+              options={{ title: "Aggiungi carte", headerBackButtonDisplayMode: "minimal" }}
+            />
+            <Stack.Screen
+              name="import"
+              options={{ title: "Importa carte", headerBackButtonDisplayMode: "minimal" }}
+            />
+            <Stack.Screen
+              name="import-decks"
+              options={{ title: "Importa mazzi", headerBackButtonDisplayMode: "minimal" }}
+            />
+            <Stack.Screen
+              name="deck"
+              options={{ title: "Mazzo", headerBackButtonDisplayMode: "minimal" }}
+            />
+            <Stack.Screen
+              name="scan"
+              options={{ title: "Scansiona carte", headerBackButtonDisplayMode: "minimal" }}
+            />
+            <Stack.Screen name="card" options={{ headerBackButtonDisplayMode: "minimal" }} />
+            <Stack.Screen name="editions" options={{ headerBackButtonDisplayMode: "minimal" }} />
+          </Stack.Protected>
+          <Stack.Protected guard={session === null}>
+            <Stack.Screen name="login" options={{ headerShown: false }} />
+          </Stack.Protected>
+        </Stack>
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  window: { flex: 1, flexDirection: "row" },
+  page: { flex: 1 },
+});

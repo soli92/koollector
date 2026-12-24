@@ -20,7 +20,7 @@ const CARDS = [
 const DETAILS = new Map<string, Details>(
   [["1", "", "Creature — Eldrazi"], ["2", "", "Artifact"], ["3", "W", "Enchantment"],
     ["4", "G", "Land Creature — Forest Dryad"], ["5", "RU", "Legendary Creature — Dragon"]]
-    .map(([oracleId, colors, typeLine]) => [oracleId, { oracleId, colors, typeLine }])
+    .map(([oracleId, colors, typeLine]) => [oracleId, { oracleId, colors, typeLine, faces: [], twoSided: false, imageUrl: null }])
 );
 const find = (text: string, filters: Partial<Filters> = {}) =>
   filterCards(CARDS, DETAILS, text, { ...NO_FILTERS, ...filters }).map((c) => c.oracleId).join("");

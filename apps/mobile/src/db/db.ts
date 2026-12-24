@@ -50,11 +50,24 @@ async function openDb(userId: string): Promise<SQLite.SQLiteDatabase> {
       PRIMARY KEY (collection_id, card_id)
     );
 
-    -- Dati di Scryfall per i filtri: si possono riscaricare, non si sincronizzano.
+    -- Dati di Scryfall sulle carte: si possono riscaricare, non si sincronizzano.
     CREATE TABLE IF NOT EXISTS card_details (
       oracle_id TEXT PRIMARY KEY,
       colors TEXT NOT NULL,
-      type_line TEXT NOT NULL
+      type_line TEXT NOT NULL,
+      faces TEXT, -- NULL: riga scaricata prima della versione 1.4.0, da completare
+      two_sided INTEGER,
+      image_url TEXT
+    );
+
+    -- imported_at: quando il mazzo e' cambiato, qui o su un altro dispositivo.
+    -- deleted: rimosso qui; la riga resta finche' il server non lo sa.
+    CREATE TABLE IF NOT EXISTS decks (
+      id TEXT NOT NULL PRIMARY KEY,
+      data TEXT NOT NULL,
+      imported_at TEXT NOT NULL,
+      pending INTEGER NOT NULL DEFAULT 1,
+      deleted INTEGER NOT NULL DEFAULT 0
     );
 
     CREATE TABLE IF NOT EXISTS outbox (
@@ -82,6 +95,29 @@ async function openDb(userId: string): Promise<SQLite.SQLiteDatabase> {
       ALTER TABLE owned_cards ADD COLUMN collector_number TEXT;
       ALTER TABLE owned_cards ADD COLUMN lang TEXT;
       ALTER TABLE owned_cards ADD COLUMN image_url TEXT;
+      COMMIT;
+    `);
+  }
+
+  // Fino alla versione 1.3.0 si salvavano solo colori e tipo.
+  const details = await db.getAllAsync<{ name: string }>("PRAGMA table_info(card_details)", []);
+  if (!details.some((c) => c.name === "faces")) {
+    await db.execAsync(`
+      BEGIN;
+      ALTER TABLE card_details ADD COLUMN faces TEXT;
+      ALTER TABLE card_details ADD COLUMN two_sided INTEGER;
+      ALTER TABLE card_details ADD COLUMN image_url TEXT;
+      COMMIT;
+    `);
+  }
+
+  // Fino alla compilazione 13 i mazzi restavano sul dispositivo: quelli salvati sono da inviare.
+  const decks = await db.getAllAsync<{ name: string }>("PRAGMA table_info(decks)", []);
+  if (!decks.some((c) => c.name === "pending")) {
+    await db.execAsync(`
+      BEGIN;
+      ALTER TABLE decks ADD COLUMN pending INTEGER NOT NULL DEFAULT 1;
+      ALTER TABLE decks ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0;
       COMMIT;
     `);
   }

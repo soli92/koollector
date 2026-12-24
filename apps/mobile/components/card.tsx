@@ -1,20 +1,31 @@
 import AntDesign from "@expo/vector-icons/AntDesign";
 import { Image } from "expo-image";
+import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import type { IconName } from "@/components/buttons";
 import { ThemedText } from "@/components/themed-text";
-import type { Card } from "@/src/collection/collection";
 import { imageAt } from "@/src/collection/scryfall";
 import { useColors } from "@/src/theme/ThemeContext";
 
 /** Carta intera, senza ritagli: Scryfall chiede che artista e copyright restino visibili. */
-export function CardImage({ card, width }: { card: Card; width: number }) {
+export function CardImage({ imageUrl, width }: { imageUrl: string | null; width: number }) {
   const { muted, outline } = useColors();
-  const uri = imageAt(card.imageUrl, width > 100 ? "normal" : "small");
+  const [failed, setFailed] = useState<string>(); // per esempio senza rete
+  const uri = imageAt(imageUrl, width > 100 ? "normal" : "small");
   const size = { width, height: Math.round((width * 680) / 488), borderRadius: width / 20 };
   // Il nome e' sempre scritto accanto: per un lettore di schermo l'immagine sarebbe un doppione.
-  if (uri) return <Image source={{ uri }} style={size} contentFit="contain" accessible={false} />;
+  if (uri && uri !== failed) {
+    return (
+      <Image
+        source={{ uri }}
+        style={size}
+        contentFit="contain"
+        accessible={false}
+        onError={() => setFailed(uri)}
+      />
+    );
+  }
   return (
     <View style={[size, styles.noImage, { borderColor: outline }]}>
       <ThemedText accessible={false} style={[styles.small, { color: muted }]}>

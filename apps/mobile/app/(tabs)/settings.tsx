@@ -3,28 +3,30 @@ import Constants from "expo-constants";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { TextButton, type IconName } from "@/components/buttons";
+import type { IconName } from "@/components/buttons";
 import { Logo } from "@/components/logo";
+import { ScreenTitle } from "@/components/screen-title";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useAuth } from "@/src/auth/AuthContext";
+import { FAN_CONTENT } from "@/src/fanContent";
 import { useColors, useThemeChoice } from "@/src/theme/ThemeContext";
 import { THEME_IDS, THEMES, type Theme } from "@/src/theme/themes";
 
 export default function SettingsScreen() {
-  const { session, signOut } = useAuth();
+  const { session } = useAuth();
   const { theme, choice, choose } = useThemeChoice();
   const insets = useSafeAreaInsets();
   if (!session) return null;
-  const { displayName, email } = session.user;
 
   return (
     <ThemedView style={styles.screen}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 12 }]}>
+        <ScreenTitle title="Impostazioni" />
         <Title icon="bg-colors" text="Tema" />
         <View accessibilityRole="radiogroup" style={styles.themes}>
           <ThemeOption
-            label="Come il telefono"
+            label="Come il dispositivo"
             theme={theme}
             selected={choice === null}
             onPress={() => choose(null)}
@@ -40,27 +42,13 @@ export default function SettingsScreen() {
           ))}
         </View>
 
-        <Title icon="user" text="Account" />
-        <ThemedText>{[displayName, email].filter(Boolean).join(" · ")}</ThemedText>
-        <View style={styles.signOut}>
-          <TextButton
-            icon="logout"
-            label="Esci"
-            onPress={() => void signOut().catch((e) => console.warn("signOut", e))}
-          />
-        </View>
-
         <View style={styles.about}>
           <Logo />
           <ThemedText style={{ color: theme.colors.muted }}>
             Versione {Constants.expoConfig?.version} ({Constants.expoConfig?.android?.versionCode})
           </ThemedText>
         </View>
-        <ThemedText style={[styles.legal, { color: theme.colors.muted }]}>
-          Koollector è un contenuto non ufficiale dei fan, consentito dalla Fan Content Policy. Non
-          è approvato né sostenuto da Wizards. Immagini delle carte e simboli di mana sono di
-          proprietà di Wizards of the Coast. ©Wizards of the Coast LLC.
-        </ThemedText>
+        <ThemedText style={[styles.legal, { color: theme.colors.muted }]}>{FAN_CONTENT}</ThemedText>
       </ScrollView>
     </ThemedView>
   );
@@ -133,5 +121,4 @@ const styles = StyleSheet.create({
   legal: { fontSize: 13, lineHeight: 18 },
   title: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 8 },
   about: { alignItems: "center", gap: 12, paddingVertical: 24 },
-  signOut: { marginLeft: -8, alignItems: "flex-start" },
 });

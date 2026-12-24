@@ -67,6 +67,8 @@ function createTheme(id: ThemeId) {
       outline: role.outline,
       /** Riga che separa gli elementi di un elenco. */
       divider: role["outline-variant"],
+      /** Fondo della barra di navigazione. */
+      container: role["surface-container"],
     },
     /** undefined: carattere di sistema. */
     body: FONTS[firstFamily(font.body)] as Font | undefined,
