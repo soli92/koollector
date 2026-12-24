@@ -1,0 +1,10 @@
+{
+  "cli": { "appVersionSource": "local" },
+  "build": {
+    "production": {
+      "node": "22.21.1",
+      "env": { "EXPO_PUBLIC_API_URL": "https://koollector-api.vercel.app" }
+    }
+  },
+  "submit": { "production": {} }
+}

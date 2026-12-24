@@ -40,3 +40,12 @@ test("i caratteri dei temi sono inclusi nell'app o di sistema", () => {
   const used = Object.values(THEMES).flatMap(({ body, heading }) => [body?.regular, body?.bold, heading?.bold]);
   assert.deepEqual([...new Set(used.filter(Boolean))].sort(), names.sort());
 });
+
+test("su iOS i caratteri hanno il nome scritto nel file", async () => {
+  process.env.EXPO_OS = "ios";
+  const ios: typeof import("./themes") = await import(["./themes", "ios"].join("?"));
+  delete process.env.EXPO_OS;
+  assert.equal(THEMES.light.body?.regular, "Inter_400Regular");
+  assert.equal(ios.THEMES.light.body?.regular, "Inter-Regular");
+  assert.equal(ios.THEMES.light.body?.bold, "Inter-SemiBold");
+});
