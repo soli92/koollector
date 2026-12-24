@@ -51,7 +51,7 @@ Regola confermata, valida per app, applicativi e agenti, qualunque sia la strada
 - un futuro server MCP non avrà una credenziale propria: userà quella di chi si collega, e non leggerà il
   database direttamente.
 
-Un test con due utenti lo dimostra prima del rilascio (TSK-453 per l'API, TSK-491 per MCP).
+Un test con due utenti lo dimostra prima del rilascio (TSK-653 per l'API, TSK-691 per MCP).
 
 ## Scritture
 
@@ -64,7 +64,7 @@ Un test con due utenti lo dimostra prima del rilascio (TSK-453 per l'API, TSK-49
 
 ### Controllo del contenuto: condizione per aprire le scritture
 
-**Decisione tecnica, obbligatoria prima di accettare la prima credenziale `write` (TSK-453).** Oggi il
+**Decisione tecnica, obbligatoria prima di accettare la prima credenziale `write` (TSK-653).** Oggi il
 server non controlla il `payload`: finora lo scriveva solo l'app. Con altri applicativi non basta più.
 Una carta senza `name` verrebbe accettata e registrata, ma sul telefono l'archivio la rifiuta
 (`NOT NULL`), la pagina non si applica e il cursore non avanza: **la sincronizzazione di quella
@@ -97,7 +97,7 @@ rispettano.
 | Altri limiti | quelli del punto di partenza, uguali per app e credenziali | tecnica |
 
 Il conteggio non può stare solo in memoria: su Vercel ogni istanza ha la propria. Come tenerlo si decide
-in TSK-457. La lettura dello stato corrente della collezione si decide in TSK-455.
+in TSK-657. La lettura dello stato corrente della collezione si decide in TSK-655.
 
 ## Dove tenere il segreto
 
@@ -122,6 +122,6 @@ altri esistono già. Un evento rifiutato non fa fallire gli altri: l'esito di ci
 
 ## Versioni
 
-Il contratto avrà un numero di versione restituito dall'API (TSK-462). Aggiungere campi o operazioni non lo
+Il contratto avrà un numero di versione restituito dall'API (TSK-662). Aggiungere campi o operazioni non lo
 cambia; togliere o cambiare significato sì, e la versione precedente resta servita. Proposta: per 180 giorni,
-da confermare. Le app già installate devono continuare a sincronizzare senza aggiornarsi (TSK-488).
+da confermare. Le app già installate devono continuare a sincronizzare senza aggiornarsi (TSK-688).
