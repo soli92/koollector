@@ -12,7 +12,7 @@ Verificato il 2026-12-24 sulle pagine ufficiali indicate in fondo. Le regole cam
 | 4 | **Firma di pubblicazione** e formato AAB | L'APK di prova usa la chiave di sviluppo, che è pubblica | sì | — |
 | 5 | **Impronta SHA-1 di Google Play** nel client OAuth Android | Google Play firma di nuovo l'app: senza la sua impronta l'accesso con Google fallisce | sì | — |
 | 6 | **Client OAuth iOS**, accesso con Apple provato | Il codice c'è, ma non è mai stato eseguito su un iPhone | — | sì |
-| 7 | **Ventaglio dei mazzi** | Le carte dietro coprono in parte artista e copyright; Scryfall chiede di non farlo | sì | sì |
+| 7 | **Ventaglio dei mazzi** | Fatto il 2026-12-24: nessuna carta ne copre più un'altra | – | – |
 | 8 | Descrizione, schermate, questionari su età e dati | Bozza qui sotto | sì | sì |
 
 Già a posto: Android 16 (API 36), richiesto alle app nuove; nessun pagamento e nessun prezzo; nota Fan Content Policy;
@@ -34,7 +34,7 @@ Su iPhone la scansione non c'è ancora: il lettore di testo è solo per Android.
 
 1. Nuova navigazione e versione web (EP-037), mazzi online e condivisione (EP-038): rendono l'account una funzione vera, ed è la motivazione da dare ad Apple.
 2. Eliminazione dell'account: comando nelle Impostazioni, API, permessi del database, pagina web.
-3. Privacy pubblicata, ventaglio corretto, permessi ripuliti.
+3. Privacy pubblicata, permessi ripuliti.
 4. AAB firmato e prova interna su Google Play; poi prova chiusa, da avviare presto per i 14 giorni.
 5. Prima compilazione iOS e prova con TestFlight; correzioni; invio ad Apple.
 

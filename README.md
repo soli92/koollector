@@ -110,9 +110,20 @@ Crea un client Android per ogni impronta SHA-1 usata (debug, release, Play Store
 
 ### Collezione
 
-`app/index.tsx` è la schermata principale: elenco delle carte possedute, ricerca per nome su [Scryfall](https://scryfall.com/docs/api) (anche in italiano) e quantità. Toccando una carta posseduta si apre `app/card.tsx`: immagine, retro, costo, testo e copie per edizione, leggibili anche senza rete. Da lì, o toccando una carta nuova, si arriva a `app/editions.tsx`, con le stampe in ogni lingua e le loro immagini. La logica è in `src/collection/`.
+La navigazione ha quattro sezioni, in `app/(tabs)/`: Collezione, Mazzi, Profilo e Impostazioni. Conta la larghezza della finestra (`src/layout/sizeClass.ts`), non il dispositivo:
 
-«Mazzi» apre `app/decks.tsx`. I mazzi si importano dal pacchetto JSON della factory (`app/import-decks.tsx`, controllo in `src/decks/importPackage.ts`): il file entra intero o per niente, e reimportarlo aggiorna i mazzi. `app/deck.tsx` mostra ventaglio, numeri e lista con i colori dell'illustrazione, calcolati per il tema scelto (`src/decks/deckTint.ts`). I mazzi restano sul telefono e non cambiano la collezione.
+| Larghezza | Menu | Contenuto |
+|---|---|---|
+| meno di 600 | barra in basso | una schermata alla volta |
+| da 600 | barra laterale | una schermata alla volta |
+| da 840 | barra laterale | elenco e dettaglio affiancati |
+| da 1200 | menu con i nomi | carte a griglia (o elenco) e dettaglio |
+
+I telefoni restano in verticale, i tablet ruotano. La sincronizzazione sta in `src/sync/SyncContext.tsx`: parte all'apertura, al ritorno nell'app e pochi secondi dopo una modifica.
+
+`app/(tabs)/index.tsx` è la Collezione: elenco delle carte possedute, ricerca per nome su [Scryfall](https://scryfall.com/docs/api) (anche in italiano) e quantità. Toccando una carta posseduta si apre `app/card.tsx`: immagine, retro, costo, testo e copie per edizione, leggibili anche senza rete. Da lì, o toccando una carta nuova, si arriva a `app/editions.tsx`, con le stampe in ogni lingua e le loro immagini. La logica è in `src/collection/`.
+
+I mazzi sono in `app/(tabs)/decks.tsx`. I mazzi si importano dal pacchetto JSON della factory (`app/import-decks.tsx`, controllo in `src/decks/importPackage.ts`): il file entra intero o per niente, e reimportarlo aggiorna i mazzi. `app/deck.tsx` mostra ventaglio, numeri e lista con i colori dell'illustrazione, calcolati per il tema scelto (`src/decks/deckTint.ts`). I mazzi restano sul telefono e non cambiano la collezione.
 
 - Ogni utente ha una collezione personale, con lo stesso ID dell'utente, creata sul server alla prima sincronizzazione.
 - Le modifiche si salvano subito sul telefono, anche senza rete. L'app sincronizza all'apertura, quando ci torni e con il pulsante delle due frecce.
@@ -142,7 +153,7 @@ Colori e tipi non fanno parte della collezione. `src/collection/details.ts` li s
 
 ### Aspetto
 
-I temi sono quelli di [SoliDS](https://github.com/soli92/solids) (`@soli92/solids/tokens`): colori, caratteri e raggi. Si scelgono in `app/settings.tsx`; «Come il telefono» alterna Chiaro e Scuro.
+I temi sono quelli di [SoliDS](https://github.com/soli92/solids) (`@soli92/solids/tokens`): colori, caratteri e raggi. Si scelgono in `app/(tabs)/settings.tsx`; «Come il dispositivo» alterna Chiaro e Scuro.
 
 - `src/theme/themes.ts` traduce i token per React Native, `src/theme/ThemeContext.tsx` conserva la scelta. La scelta resta sul telefono e vale per tutti gli account.
 - Le schermate prendono i colori da `useColors()`: nessun colore scritto a mano, tranne nel pulsante di Google e sopra la fotocamera.

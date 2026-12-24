@@ -150,3 +150,12 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - Tinte da OKLCH a esadecimale, con contrasto di almeno 4,5:1 verificato in ogni tema.
 - «Condividi la lista» usa il pannello di sistema, senza una nuova dipendenza per copiare.
 - Il dettaglio della carta elenca i mazzi che la usano. Mancano le altre sezioni dei report: carte per tipo, fonti di mana, giudizi, scambi.
+
+## Aggiornamento 2026-12-24 — Navigazione per telefono, tablet e desktop
+
+- Quattro sezioni sempre raggiungibili. Il menu laterale sta accanto a tutte le schermate, anche a quelle aperte sopra le sezioni; la barra in basso solo nelle sezioni.
+- I pulsanti − e + sono nel dettaglio della carta, non più nell'elenco. Le modifiche partono da sole dopo tre secondi, insieme.
+- `expo-screen-orientation` tiene in verticale i soli telefoni: `app.json` non distingue i tablet.
+- Il ventaglio dei mazzi è diventato un arco sotto il comandante, per la regola di Scryfall su artista e copyright.
+- Le carte senza edizione mostrano la stampa di esempio anche nell'elenco e nella griglia.
+- Da fare con la versione web: nel browser «indietro», dopo il passaggio da una carta a un'altra sezione, esce dall'app.

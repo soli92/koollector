@@ -19,7 +19,8 @@ test("ci sono tutti i temi di SoliDS", () => {
 test("contrasto WCAG AA in ogni tema", () => {
   for (const { id, colors: c } of Object.values(THEMES)) {
     const texts = [[c.text, c.background], [c.muted, c.background], [c.primary, c.background],
-      [c.error, c.background], [c.onPrimary, c.primary], [c.onSelected, c.selected]];
+      [c.error, c.background], [c.onPrimary, c.primary], [c.onSelected, c.selected],
+      [c.text, c.container], [c.muted, c.container]];
     for (const [a, b] of texts) assert.ok(contrast(a, b) >= 4.5, `${id}: ${a} su ${b}`);
     assert.ok(contrast(c.outline, c.background) >= 3, `${id}: bordo`);
   }
