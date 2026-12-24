@@ -4,11 +4,13 @@ export const typeDefs = `#graphql
   type Query {
     health: String!
     pullChanges(input: PullChangesInput!): PullChangesResult!
+    pullDecks(since: String!): PullDecksResult!
   }
 
   type Mutation {
     createCollection(input: CreateCollectionInput!): Collection!
     pushEvents(input: PushEventsInput!): PushEventsResult!
+    saveDeck(input: SaveDeckInput!): SaveDeckResult!
   }
 
   type Subscription {
@@ -71,5 +73,30 @@ export const typeDefs = `#graphql
   type PullChangesResult {
     nextCursor: String!
     changes: [PulledChange!]!
+  }
+
+  "Un mazzo dell'utente. Senza data: rimosso."
+  type Deck {
+    id: String!
+    data: JSON
+    updatedAt: String!
+  }
+
+  input SaveDeckInput {
+    id: String!
+    "Assente o null: rimuove il mazzo."
+    data: JSON
+    updatedAt: String!
+  }
+
+  type SaveDeckResult {
+    saved: Boolean!
+    "La versione del server, se era piu' recente di quella inviata."
+    current: Deck
+  }
+
+  type PullDecksResult {
+    next: String!
+    decks: [Deck!]!
   }
 `;

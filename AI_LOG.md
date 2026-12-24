@@ -159,3 +159,12 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - Il ventaglio dei mazzi è diventato un arco sotto il comandante, per la regola di Scryfall su artista e copyright.
 - Le carte senza edizione mostrano la stampa di esempio anche nell'elenco e nella griglia.
 - Da fare con la versione web: nel browser «indietro», dopo il passaggio da una carta a un'altra sezione, esce dall'app.
+
+## Aggiornamento 2026-12-24 — Mazzi online e inserimento a mano
+
+- I mazzi hanno una tabella propria, non il registro `changes`: quello conserva ogni modifica, e un mazzo pesa circa 50 kB. Qui resta solo l'ultima versione.
+- La colonna è `json`, non `jsonb`, che riordina i campi e farebbe sembrare diverso un mazzo identico.
+- Il server controlla ID, nome, dimensione (500 kB) e numero (300 per utente). Il contenuto completo lo controlla l'app quando lo riceve, con le stesse regole del pacchetto.
+- I mazzi già salvati salgono da soli al primo avvio.
+- L'API va pubblicata prima di distribuire l'app: senza `saveDeck` la sincronizzazione risulta non riuscita.
+- «Aggiungi» accanto a «Scansiona»: l'inserimento a mano esisteva solo dentro la ricerca della collezione, e non si trovava.

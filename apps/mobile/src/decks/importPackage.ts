@@ -118,6 +118,18 @@ const OPTIONAL: Record<string, (v: unknown) => boolean> = {
   limiti: isText,
 };
 
+/** Un mazzo arrivato dal server ha gia' le sue carte: si controlla come quelli di un pacchetto. */
+export function isSavedDeck(value: unknown): value is SavedDeck {
+  try {
+    check(isObject(value) && isObject(value.carte), "Mancano le carte.");
+    readDeck(value, value.carte);
+    return true;
+  } catch (e) {
+    if (e instanceof PackageError) return false;
+    throw e;
+  }
+}
+
 export type DeckChange = {
   deck: SavedDeck;
   status: "new" | "updated" | "same";

@@ -60,11 +60,14 @@ async function openDb(userId: string): Promise<SQLite.SQLiteDatabase> {
       image_url TEXT
     );
 
-    -- Importati dai pacchetti della factory: restano su questo telefono, non si sincronizzano.
+    -- imported_at: quando il mazzo e' cambiato, qui o su un altro dispositivo.
+    -- deleted: rimosso qui; la riga resta finche' il server non lo sa.
     CREATE TABLE IF NOT EXISTS decks (
       id TEXT NOT NULL PRIMARY KEY,
       data TEXT NOT NULL,
-      imported_at TEXT NOT NULL
+      imported_at TEXT NOT NULL,
+      pending INTEGER NOT NULL DEFAULT 1,
+      deleted INTEGER NOT NULL DEFAULT 0
     );
 
     CREATE TABLE IF NOT EXISTS outbox (
@@ -104,6 +107,17 @@ async function openDb(userId: string): Promise<SQLite.SQLiteDatabase> {
       ALTER TABLE card_details ADD COLUMN faces TEXT;
       ALTER TABLE card_details ADD COLUMN two_sided INTEGER;
       ALTER TABLE card_details ADD COLUMN image_url TEXT;
+      COMMIT;
+    `);
+  }
+
+  // Fino alla compilazione 13 i mazzi restavano sul dispositivo: quelli salvati sono da inviare.
+  const decks = await db.getAllAsync<{ name: string }>("PRAGMA table_info(decks)", []);
+  if (!decks.some((c) => c.name === "pending")) {
+    await db.execAsync(`
+      BEGIN;
+      ALTER TABLE decks ADD COLUMN pending INTEGER NOT NULL DEFAULT 1;
+      ALTER TABLE decks ADD COLUMN deleted INTEGER NOT NULL DEFAULT 0;
       COMMIT;
     `);
   }

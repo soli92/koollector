@@ -12,7 +12,10 @@ import { AppState } from "react-native";
 
 import { SessionExpiredError, useAuth } from "@/src/auth/AuthContext";
 import { countPending } from "@/src/collection/collection";
+import { countPendingDecks } from "@/src/decks/store";
+import { downloadTexts } from "@/src/decks/texts";
 
+import { syncDecks } from "./syncDecks";
 import { syncPersonal } from "./syncService";
 
 type SyncState = "idle" | "running" | "done" | "failed" | "expired";
@@ -21,10 +24,10 @@ type Sync = {
   state: SyncState;
   /** Modifiche ancora da inviare. */
   pending: number;
-  /** Cresce alla fine di ogni tentativo: chi mostra le carte le rilegge. */
+  /** Cresce alla fine di ogni tentativo: chi mostra carte e mazzi li rilegge. */
   finished: number;
   run: () => Promise<void>;
-  /** Da chiamare quando le carte possono essere cambiate: le invia dopo una breve pausa. */
+  /** Da chiamare quando carte o mazzi possono essere cambiati: li invia dopo una breve pausa. */
   noteChanges: () => Promise<void>;
 };
 
@@ -49,7 +52,8 @@ export function SyncProvider({ userId, children }: { userId: string; children: R
   const known = useRef(0);
 
   const readPending = useCallback(async () => {
-    const count = await countPending(userId);
+    const [cards, decks] = await Promise.all([countPending(userId), countPendingDecks(userId)]);
+    const count = cards + decks;
     setPending(count);
     return count;
   }, [userId]);
@@ -63,6 +67,7 @@ export function SyncProvider({ userId, children }: { userId: string; children: R
       const session = await freshSession();
       if (session.user.id !== userId) return;
       await syncPersonal(session);
+      downloadTexts(userId, await syncDecks(session));
       setState("done");
     } catch (e) {
       console.warn("sync", e);

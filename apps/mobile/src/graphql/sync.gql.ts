@@ -34,3 +34,29 @@ export const PULL_CHANGES = gql`
     }
   }
 `;
+
+export const SAVE_DECK = gql`
+  mutation SaveDeck($input: SaveDeckInput!) {
+    saveDeck(input: $input) {
+      saved
+      current {
+        id
+        data
+        updatedAt
+      }
+    }
+  }
+`;
+
+export const PULL_DECKS = gql`
+  query PullDecks($since: String!) {
+    pullDecks(since: $since) {
+      next
+      decks {
+        id
+        data
+        updatedAt
+      }
+    }
+  }
+`;

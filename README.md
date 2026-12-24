@@ -27,9 +27,10 @@ Al **primo** avvio del volume, Postgres esegue in ordine:
 1. `scripts/db-init.sql` — tabelle `users`, `collections`, `collection_members`, `sync_events`, `changes`
 2. `scripts/migrate-001-auth.sql` — colonne per l'accesso federato
 3. `scripts/migrate-002-collection-roles.sql` — ruoli ammessi nelle collezioni
-4. `scripts/seed-dev.sql` — due utenti e due collezioni demo con UUID fissi (utili per test manuali)
+4. `scripts/migrate-003-decks.sql` — mazzi
+5. `scripts/seed-dev.sql` — due utenti e due collezioni demo con UUID fissi (utili per test manuali)
 
-Su un database locale già esistente: `docker compose exec -T postgres psql -U koollector koollector < scripts/migrate-002-collection-roles.sql`
+Su un database locale già esistente: `docker compose exec -T postgres psql -U koollector koollector < scripts/migrate-002-collection-roles.sql` (e lo stesso per `migrate-003-decks.sql`)
 
 Connection string (default):
 
@@ -79,7 +80,7 @@ Se anche una sola collezione della richiesta non è accessibile, l'intera richie
 - `/health` e `/auth/exchange`, senza accesso;
 - `/graphql`, solo con una sessione valida (altrimenti 401), fino a 1 MB per richiesta e 500 eventi per `pushEvents`. Non ci sono subscription: su Vercel il WebSocket non è disponibile.
 
-Il database è su Supabase, nello schema privato `koollector`. Gli script sono `scripts/prod-setup.sql` e `scripts/prod-002-sync.sql`; l'API usa il ruolo `koollector_api`, che non può cancellare né riscrivere le modifiche. Una nuova tabella va aggiunta sia lì sia negli script locali. `scripts/verify-personal-collections.sql` controlla, con soli conteggi, che ogni collezione personale sia del suo titolare.
+Il database è su Supabase, nello schema privato `koollector`. Gli script sono `scripts/prod-setup.sql`, `scripts/prod-002-sync.sql` e `scripts/prod-003-decks.sql`; l'API usa il ruolo `koollector_api`, che non può cancellare né riscrivere le modifiche. Una nuova tabella va aggiunta sia lì sia negli script locali. `scripts/verify-personal-collections.sql` controlla, con soli conteggi, che ogni collezione personale sia del suo titolare.
 
 Come si aprirà l'API ad altri applicativi: `docs/api/credenziali-e-contratto.md` (decisioni, non ancora attive).
 
@@ -123,7 +124,9 @@ I telefoni restano in verticale, i tablet ruotano. La sincronizzazione sta in `s
 
 `app/(tabs)/index.tsx` è la Collezione: elenco delle carte possedute, ricerca per nome su [Scryfall](https://scryfall.com/docs/api) (anche in italiano) e quantità. Toccando una carta posseduta si apre `app/card.tsx`: immagine, retro, costo, testo e copie per edizione, leggibili anche senza rete. Da lì, o toccando una carta nuova, si arriva a `app/editions.tsx`, con le stampe in ogni lingua e le loro immagini. La logica è in `src/collection/`.
 
-I mazzi sono in `app/(tabs)/decks.tsx`. I mazzi si importano dal pacchetto JSON della factory (`app/import-decks.tsx`, controllo in `src/decks/importPackage.ts`): il file entra intero o per niente, e reimportarlo aggiorna i mazzi. `app/deck.tsx` mostra ventaglio, numeri e lista con i colori dell'illustrazione, calcolati per il tema scelto (`src/decks/deckTint.ts`). I mazzi restano sul telefono e non cambiano la collezione.
+I mazzi sono in `app/(tabs)/decks.tsx`. I mazzi si importano dal pacchetto JSON della factory (`app/import-decks.tsx`, controllo in `src/decks/importPackage.ts`): il file entra intero o per niente, e reimportarlo aggiorna i mazzi. `app/deck.tsx` mostra ventaglio, numeri e lista con i colori dell'illustrazione, calcolati per il tema scelto (`src/decks/deckTint.ts`). I mazzi non cambiano la collezione e seguono l'account: `src/sync/syncDecks.ts` li manda e li riceve con `saveDeck` e `pullDecks`. Se due dispositivi cambiano lo stesso mazzo vince l'ultimo; una rimozione arriva ovunque.
+
+«Aggiungi» apre `app/add.tsx`, l'inserimento a mano: nome, carta, edizione.
 
 - Ogni utente ha una collezione personale, con lo stesso ID dell'utente, creata sul server alla prima sincronizzazione.
 - Le modifiche si salvano subito sul telefono, anche senza rete. L'app sincronizza all'apertura, quando ci torni e con il pulsante delle due frecce.

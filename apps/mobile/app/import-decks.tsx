@@ -9,13 +9,13 @@ import { pickText } from "@/components/pick-text";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useAuth } from "@/src/auth/AuthContext";
-import { downloadDetails } from "@/src/collection/details";
 import {
   compareDecks,
   parsePackage,
   unknownCards,
   type DeckChange,
 } from "@/src/decks/importPackage";
+import { downloadTexts } from "@/src/decks/texts";
 import { getDeck, saveDecks } from "@/src/decks/store";
 import { useColors } from "@/src/theme/ThemeContext";
 
@@ -61,10 +61,7 @@ function ImportDecks({ userId }: { userId: string }) {
       const decks = changes.map((c) => c.deck);
       await saveDecks(userId, decks);
       setStep({ name: "done", saved: decks.length });
-      downloadTexts(
-        userId,
-        decks.flatMap((d) => Object.values(d.carte))
-      );
+      downloadTexts(userId, decks);
     } catch (e) {
       console.warn("saveDecks", e);
       setStep({ name: "start", error: "Importazione non riuscita: i mazzi sono come prima." });
@@ -105,8 +102,8 @@ function ImportDecks({ userId }: { userId: string }) {
             <Mark size={96} />
             <ThemedText type="subtitle">Importazione completata</ThemedText>
             <ThemedText>
-              {step.saved === 1 ? "1 mazzo salvato" : `${step.saved} mazzi salvati`} su questo
-              telefono, leggibili anche senza rete.
+              {step.saved === 1 ? "1 mazzo salvato" : `${step.saved} mazzi salvati`} nel tuo
+              account. Li ritrovi sugli altri dispositivi e si leggono anche senza rete.
             </ThemedText>
             <MainButton
               icon="switcher"
@@ -161,14 +158,6 @@ function Review(props: { changes: DeckChange[]; onSave: (changed: DeckChange[]) 
         <ThemedText type="defaultSemiBold">Hai già questi mazzi: non c’è nulla da fare.</ThemedText>
       )}
     </>
-  );
-}
-
-/** Continua anche se si cambia schermata. Se manca la rete, ogni carta si scarica quando si apre. */
-function downloadTexts(userId: string, cards: { oracleId: string | null }[]) {
-  const ids = [...new Set(cards.flatMap((c) => c.oracleId ?? []))];
-  downloadDetails(userId, new AbortController().signal, ids).catch((e) =>
-    console.warn("deck details", e)
   );
 }
 

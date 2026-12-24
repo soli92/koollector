@@ -78,6 +78,10 @@ function RootStack() {
           <Stack.Protected guard={session !== null}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "Koollector" }} />
             <Stack.Screen
+              name="add"
+              options={{ title: "Aggiungi carte", headerBackButtonDisplayMode: "minimal" }}
+            />
+            <Stack.Screen
               name="import"
               options={{ title: "Importa carte", headerBackButtonDisplayMode: "minimal" }}
             />

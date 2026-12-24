@@ -16,6 +16,7 @@ import { deckTint } from "@/src/decks/deckTint";
 import { listDecks, type DeckSummary } from "@/src/decks/store";
 import { hasPanel, PANEL_WIDTH } from "@/src/layout/sizeClass";
 import { useSizeClass } from "@/src/layout/useSizeClass";
+import { useSync } from "@/src/sync/SyncContext";
 import { useColors, useTheme } from "@/src/theme/ThemeContext";
 
 export default function DecksScreen() {
@@ -28,19 +29,23 @@ function Decks({ userId }: { userId: string }) {
   const insets = useSafeAreaInsets();
   const colors = useColors();
   const [decks, setDecks] = useState<DeckSummary[]>();
+  const { finished, noteChanges } = useSync();
+  const reload = useCallback(async () => {
+    setDecks(await listDecks(userId));
+    await noteChanges();
+  }, [userId, noteChanges]);
   useFocusEffect(
     useCallback(() => {
-      listDecks(userId)
-        .then(setDecks)
-        .catch((e) => console.warn("listDecks", e));
-    }, [userId])
+      reload().catch((e) => console.warn("listDecks", e));
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- finished chiede solo di rileggere
+    }, [reload, finished])
   );
   const size = useSizeClass();
   const isSplit = hasPanel(size);
   const [chosen, setChosen] = useState<string>();
   if (!decks) return null;
 
-  const shown = decks.some((d) => d.id === chosen) ? chosen : decks[0]?.id;
+  const shown = decks.find((d) => d.id === chosen) ?? decks[0];
   const openImport = () => router.push("/import-decks");
   return (
     <ThemedView style={[styles.screen, { paddingTop: insets.top }]}>
@@ -55,7 +60,7 @@ function Decks({ userId }: { userId: string }) {
         renderItem={({ item }) => (
           <DeckTile
             deck={item}
-            selected={isSplit && item.id === shown}
+            selected={isSplit && item.id === shown?.id}
             onOpen={() =>
               isSplit
                 ? setChosen(item.id)
@@ -80,7 +85,12 @@ function Decks({ userId }: { userId: string }) {
       />
       {isSplit && shown && (
         <View style={[styles.panel, { borderColor: colors.divider }]}>
-          <DeckDetails key={shown} userId={userId} id={shown} />
+          <DeckDetails
+            key={shown.id + shown.importedAt}
+            userId={userId}
+            id={shown.id}
+            onRemoved={() => void reload().catch((e) => console.warn("listDecks", e))}
+          />
         </View>
       )}
     </ThemedView>

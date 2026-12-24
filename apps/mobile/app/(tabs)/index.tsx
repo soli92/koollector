@@ -1,14 +1,6 @@
-import AntDesign from "@expo/vector-icons/AntDesign";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import {
-  Pressable,
-  SectionList,
-  StyleSheet,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { Pressable, SectionList, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { MainButton, TextButton } from "@/components/buttons";
@@ -17,6 +9,7 @@ import { CardDetails } from "@/components/card-details";
 import { FiltersModal } from "@/components/filters";
 import { Mark } from "@/components/logo";
 import { ScreenTitle } from "@/components/screen-title";
+import { SearchField } from "@/components/search-field";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import textReader from "@/modules/text-reader";
@@ -24,11 +17,12 @@ import { useAuth } from "@/src/auth/AuthContext";
 import { hasEdition, listCards, type Card, type OwnedCard } from "@/src/collection/collection";
 import { downloadDetails, listDetails, type Details } from "@/src/collection/details";
 import { countFilters, filterCards, NO_FILTERS, type Filters } from "@/src/collection/filters";
-import { editionLabel, searchCards } from "@/src/collection/scryfall";
+import { editionLabel } from "@/src/collection/scryfall";
+import { searchLabel, useCardSearch } from "@/src/collection/useCardSearch";
 import { columnsFor, hasPanel, inRows, navWidth, PANEL_WIDTH } from "@/src/layout/sizeClass";
 import { useSizeClass } from "@/src/layout/useSizeClass";
 import { syncLabel, useSync } from "@/src/sync/SyncContext";
-import { useColors, useTheme } from "@/src/theme/ThemeContext";
+import { useColors } from "@/src/theme/ThemeContext";
 
 export default function CollectionScreen() {
   const { session } = useAuth();
@@ -39,7 +33,7 @@ export default function CollectionScreen() {
 function Collection({ userId }: { userId: string }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { colors, body, radius } = useTheme();
+  const colors = useColors();
   const { muted } = colors;
 
   const size = useSizeClass();
@@ -117,26 +111,9 @@ function Collection({ userId }: { userId: string }) {
           )}
         </View>
 
-        <View style={styles.row}>
-          <View style={[styles.search, { borderColor: colors.outline, borderRadius: radius }]}>
-            <AntDesign name="search" size={18} color={muted} style={styles.lens} />
-            <TextInput
-              accessibilityLabel="Cerca una carta"
-              autoCapitalize="none"
-              autoCorrect={false}
-              onChangeText={setQuery}
-              placeholder="Cerca una carta"
-              placeholderTextColor={muted}
-              returnKeyType="search"
-              style={[styles.input, { color: colors.text, fontFamily: body?.regular }]}
-              value={query}
-            />
-            {query !== "" && (
-              <IconButton icon="close" label="Cancella la ricerca" onPress={() => setQuery("")} />
-            )}
-            <IconButton icon="filter" label="Filtri" onPress={() => setShowFilters(true)} />
-          </View>
-        </View>
+        <SearchField label="Cerca una carta" value={query} onChange={setQuery}>
+          <IconButton icon="filter" label="Filtri" onPress={() => setShowFilters(true)} />
+        </SearchField>
 
         <SectionList
           sections={sections}
@@ -191,11 +168,12 @@ function Collection({ userId }: { userId: string }) {
           }
         />
 
-        {textReader && (
-          <View style={[styles.scan, { bottom: bottom + 16 }]}>
+        <View style={[styles.add, { bottom: bottom + 16 }]}>
+          <MainButton label="Aggiungi" icon="plus" onPress={() => router.push("/add")} />
+          {textReader && (
             <MainButton label="Scansiona" icon="camera" onPress={() => router.push("/scan")} />
-          </View>
-        )}
+          )}
+        </View>
       </View>
 
       {isSplit && (
@@ -235,7 +213,7 @@ function Collection({ userId }: { userId: string }) {
   );
 }
 
-const EMPTY = "Non hai ancora nessuna carta. Cercane una per nome, in italiano o in inglese.";
+const EMPTY = "Non hai ancora nessuna carta. Tocca «Aggiungi» per cercarla per nome.";
 const NO_MATCH = "Nessuna carta della collezione rispetta questi filtri.";
 
 const countCopies = (cards: OwnedCard[]) => cards.reduce((sum, c) => sum + c.quantity, 0);
@@ -386,45 +364,6 @@ function useDetails(userId: string, cards: OwnedCard[] | null) {
   return { known, note };
 }
 
-type SearchState = "idle" | "loading" | "done" | "failed";
-const MIN_LENGTH = 2;
-
-function useCardSearch(query: string) {
-  const [found, setFound] = useState<{ query: string; results: Card[]; failed: boolean }>();
-  const wanted = query.trim();
-
-  useEffect(() => {
-    if (wanted.length < MIN_LENGTH) return;
-    const controller = new AbortController();
-    // Una pausa nella digitazione, per non mandare a Scryfall una richiesta per ogni lettera.
-    const timer = setTimeout(() => {
-      searchCards(wanted, controller.signal)
-        .then((results) => setFound({ query: wanted, results, failed: false }))
-        .catch((e) => {
-          if (controller.signal.aborted) return;
-          console.warn("searchCards", e);
-          setFound({ query: wanted, results: [], failed: true });
-        });
-    }, 400);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [wanted]);
-
-  const current = found?.query === wanted ? found : undefined;
-  const state: SearchState =
-    wanted.length < MIN_LENGTH ? "idle" : !current ? "loading" : current.failed ? "failed" : "done";
-  return { state, results: current?.results ?? [] };
-}
-
-function searchLabel(state: SearchState, shown: number): string {
-  if (state === "loading") return "Ricerca in corso…";
-  if (state === "failed") return "Ricerca non riuscita. Controlla la connessione e riprova.";
-  if (state === "done" && shown === 0) return "Nessuna carta trovata.";
-  return "";
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, flexDirection: "row" },
   list: { flex: 1, paddingHorizontal: 16, paddingTop: 12, gap: 8 },
@@ -437,16 +376,16 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   small: { fontSize: 14, lineHeight: 20 },
   section: { paddingTop: 16, paddingBottom: 4 },
-  scan: { position: "absolute", right: 16 },
-  search: {
-    flex: 1,
+  add: {
+    position: "absolute",
+    left: 16,
+    right: 16,
     flexDirection: "row",
-    alignItems: "center",
-    borderWidth: 1,
-    minHeight: 50,
+    flexWrap: "wrap",
+    justifyContent: "flex-end",
+    gap: 8,
+    pointerEvents: "box-none",
   },
-  input: { flex: 1, minWidth: 0, fontSize: 16, paddingHorizontal: 10, paddingVertical: 12 },
-  lens: { paddingLeft: 14 },
   card: { borderBottomWidth: StyleSheet.hairlineWidth, padding: 8, gap: 12 },
   dimmed: { opacity: 0.5 },
   footer: { alignItems: "center", gap: 16, paddingVertical: 24 },

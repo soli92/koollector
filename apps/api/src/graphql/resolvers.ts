@@ -2,6 +2,7 @@ import type { Pool } from "pg";
 import { GraphQLError } from "graphql";
 import GraphQLJSON from "graphql-type-json";
 
+import { pullDecks, saveDeck, type SaveDeckInput } from "./decks.js";
 import { forbidden, isUuid, requireCollectionAccess } from "./access.js";
 
 export type GqlContext = { pool: Pool; actorUserId: string | null };
@@ -42,6 +43,9 @@ export const resolvers = {
   JSON: GraphQLJSON,
 
   Query: {
+    pullDecks: (_: unknown, args: { since: string }, ctx: GqlContext) =>
+      pullDecks(ctx.pool, requireAuth(ctx), args.since),
+
     health: async (_: unknown, __: unknown, ctx: GqlContext) => {
       await ctx.pool.query("SELECT 1");
       return "ok";
@@ -110,6 +114,9 @@ export const resolvers = {
   },
 
   Mutation: {
+    saveDeck: (_: unknown, args: { input: SaveDeckInput }, ctx: GqlContext) =>
+      saveDeck(ctx.pool, requireAuth(ctx), args.input),
+
     /** L'ID lo genera l'app, che lavora anche senza rete: ripetere la richiesta non crea doppioni. */
     createCollection: async (
       _: unknown,

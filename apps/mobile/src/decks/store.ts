@@ -62,6 +62,8 @@ export type DeckSummary = Pick<Deck, "id" | "nome" | "data" | "ci" | "tinta" | "
   importedAt: string;
 };
 
+const now = () => new Date().toISOString();
+
 /**
  * Un mazzo con lo stesso `id` viene sostituito, gli altri restano. Una sola istruzione: entrano
  * tutti o nessuno.
@@ -71,7 +73,7 @@ export async function saveDecks(userId: string, decks: SavedDeck[]): Promise<voi
   await db.runAsync(
     `INSERT OR REPLACE INTO decks(id, data, imported_at)
      SELECT value ->> 'id', value, ? FROM json_each(?)`,
-    [new Date().toISOString(), JSON.stringify(decks)]
+    [now(), JSON.stringify(decks)]
   );
 }
 
@@ -97,13 +99,29 @@ export async function listDecks(userId: string): Promise<DeckSummary[]> {
 
 export async function getDeck(userId: string, id: string): Promise<SavedDeck | null> {
   const db = await getDb(userId);
-  const [row] = await db.getAllAsync<{ data: string }>("SELECT data FROM decks WHERE id = ?", [id]);
+  const [row] = await db.getAllAsync<{ data: string }>(
+    "SELECT data FROM decks WHERE id = ? AND deleted = 0",
+    [id]
+  );
   return row ? JSON.parse(row.data) : null;
 }
 
+/** Sparisce subito da qui e, alla prossima sincronizzazione, dagli altri dispositivi. */
 export async function deleteDeck(userId: string, id: string): Promise<void> {
   const db = await getDb(userId);
-  await db.runAsync("DELETE FROM decks WHERE id = ?", [id]);
+  await db.runAsync("UPDATE decks SET deleted = 1, pending = 1, imported_at = ? WHERE id = ?", [
+    now(),
+    id,
+  ]);
+}
+
+export async function countPendingDecks(userId: string): Promise<number> {
+  const db = await getDb(userId);
+  const [row] = await db.getAllAsync<{ n: number }>(
+    "SELECT COUNT(*) AS n FROM decks WHERE pending = 1",
+    []
+  );
+  return row.n;
 }
 
 /** Mazzi che contengono la carta, in qualunque stampa, con il numero di copie. */
@@ -124,7 +142,7 @@ export async function decksContaining(userId: string, oracleId: string) {
 async function readDecks(userId: string): Promise<{ deck: SavedDeck; importedAt: string }[]> {
   const db = await getDb(userId);
   const rows = await db.getAllAsync<{ data: string; importedAt: string }>(
-    "SELECT data, imported_at AS importedAt FROM decks",
+    "SELECT data, imported_at AS importedAt FROM decks WHERE deleted = 0",
     []
   );
   return rows.map((r) => ({ deck: JSON.parse(r.data), importedAt: r.importedAt }));

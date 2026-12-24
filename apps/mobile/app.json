@@ -22,7 +22,7 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.koollector.app",
       "blockedPermissions": ["android.permission.RECORD_AUDIO"],
-      "versionCode": 13
+      "versionCode": 14
     },
     "web": {
       "output": "static",

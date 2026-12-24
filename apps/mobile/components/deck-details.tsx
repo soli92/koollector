@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
+import { Alert, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { TextButton } from "@/components/buttons";
@@ -10,7 +10,7 @@ import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { deckTint } from "@/src/decks/deckTint";
 import { groupsOf, listAsText, sectionsOf, type SectionId } from "@/src/decks/deckView";
-import { getDeck, type SavedDeck } from "@/src/decks/store";
+import { deleteDeck, getDeck, type SavedDeck } from "@/src/decks/store";
 import { FAN_CONTENT } from "@/src/fanContent";
 import { useColors, useTheme } from "@/src/theme/ThemeContext";
 
@@ -21,7 +21,14 @@ const CONTENT: Record<SectionId, (props: SectionProps) => React.ReactNode> = {
   fonti: Sources,
 };
 
-export function DeckDetails({ userId, id }: { userId: string; id: string }) {
+type Props = {
+  userId: string;
+  id: string;
+  /** Chiamata dopo aver rimosso il mazzo. */
+  onRemoved: () => void;
+};
+
+export function DeckDetails({ userId, id, onRemoved }: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   /** null: il mazzo non c'e' o non si legge. */
@@ -40,11 +47,30 @@ export function DeckDetails({ userId, id }: { userId: string; id: string }) {
   if (deck === null) {
     return (
       <ThemedView style={[styles.screen, styles.padded]}>
-        <ThemedText>Questo mazzo non è più su questo dispositivo. Importalo di nuovo.</ThemedText>
+        <ThemedText>Questo mazzo non c’è più.</ThemedText>
       </ThemedView>
     );
   }
 
+  const remove = () =>
+    Alert.alert(
+      "Rimuovere il mazzo?",
+      `«${deck.nome}» sparirà da tutti i tuoi dispositivi. Le carte della collezione restano.`,
+      [
+        { text: "Annulla", style: "cancel" },
+        {
+          text: "Rimuovi",
+          style: "destructive",
+          onPress: () =>
+            void deleteDeck(userId, id)
+              .then(onRemoved)
+              .catch((e) => {
+                console.warn("deleteDeck", e);
+                Alert.alert("Mazzo non rimosso", "Riprova.");
+              }),
+        },
+      ]
+    );
   const openCard = (cardId: string) => {
     const { oracleId, nome } = deck.carte[cardId];
     if (oracleId) router.push({ pathname: "/card", params: { oracleId, name: nome } });
@@ -61,6 +87,9 @@ export function DeckDetails({ userId, id }: { userId: string; id: string }) {
             </DeckSection>
           );
         })}
+        <View style={styles.remove}>
+          <TextButton icon="delete" label="Rimuovi il mazzo" onPress={remove} />
+        </View>
       </ScrollView>
     </ThemedView>
   );
@@ -180,6 +209,7 @@ function longDate(iso: string): string {
 }
 
 const styles = StyleSheet.create({
+  remove: { padding: 8, alignItems: "flex-start" },
   screen: { flex: 1 },
   padded: { padding: 16 },
   grow: { flex: 1 },

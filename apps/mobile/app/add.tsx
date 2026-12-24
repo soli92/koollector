@@ -1,0 +1,119 @@
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
+import { FlatList, Pressable, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { CardImage } from "@/components/card";
+import { SearchField } from "@/components/search-field";
+import { ThemedText } from "@/components/themed-text";
+import { ThemedView } from "@/components/themed-view";
+import { useAuth } from "@/src/auth/AuthContext";
+import { listCards, type Card } from "@/src/collection/collection";
+import { searchLabel, useCardSearch } from "@/src/collection/useCardSearch";
+import { useColors } from "@/src/theme/ThemeContext";
+
+export default function AddScreen() {
+  const { session } = useAuth();
+  return session && <AddCards userId={session.user.id} />;
+}
+
+/** Inserimento a mano: si cerca il nome, poi si sceglie l'edizione. */
+function AddCards({ userId }: { userId: string }) {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { muted } = useColors();
+  const [query, setQuery] = useState("");
+  const { state, results } = useCardSearch(query);
+  const owned = useOwnedCopies(userId);
+
+  return (
+    <ThemedView style={styles.screen}>
+      <SearchField
+        autoFocus
+        label="Nome della carta, in italiano o in inglese"
+        value={query}
+        onChange={setQuery}
+      />
+      <FlatList
+        data={results}
+        keyExtractor={(c) => c.oracleId}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        renderItem={({ item }) => (
+          <Result
+            card={item}
+            owned={owned.get(item.oracleId) ?? 0}
+            onOpen={() =>
+              router.push({
+                pathname: "/editions",
+                params: { oracleId: item.oracleId, name: item.name },
+              })
+            }
+          />
+        )}
+        ListFooterComponent={
+          <ThemedText accessibilityLiveRegion="polite" style={[styles.message, { color: muted }]}>
+            {state === "idle"
+              ? "Scrivi il nome, scegli la carta e poi l’edizione che hai in mano."
+              : searchLabel(state, results.length)}
+          </ThemedText>
+        }
+      />
+    </ThemedView>
+  );
+}
+
+function Result({ card, owned, onOpen }: { card: Card; owned: number; onOpen: () => void }) {
+  const { muted, divider } = useColors();
+  const copies = owned === 0 ? "" : owned === 1 ? "Ne hai 1 copia" : `Ne hai ${owned} copie`;
+  return (
+    <Pressable
+      accessibilityHint="Mostra le edizioni"
+      accessibilityRole="button"
+      onPress={onOpen}
+      style={({ pressed }) => [
+        styles.result,
+        { borderColor: divider },
+        pressed && { opacity: 0.5 },
+      ]}>
+      <CardImage imageUrl={card.imageUrl} width={46} />
+      <View style={styles.name}>
+        <ThemedText type="defaultSemiBold">{card.name}</ThemedText>
+        {card.printedName && card.printedName !== card.name && (
+          <ThemedText style={{ color: muted }}>{card.printedName}</ThemedText>
+        )}
+        {copies !== "" && <ThemedText style={{ color: muted }}>{copies}</ThemedText>}
+      </View>
+    </Pressable>
+  );
+}
+
+/** Copie possedute di ogni carta, in tutte le edizioni; rilette al ritorno dalle edizioni. */
+function useOwnedCopies(userId: string) {
+  const [owned, setOwned] = useState(new Map<string, number>());
+  useFocusEffect(
+    useCallback(() => {
+      listCards(userId)
+        .then((cards) => {
+          const copies = new Map<string, number>();
+          for (const c of cards) copies.set(c.oracleId, (copies.get(c.oracleId) ?? 0) + c.quantity);
+          setOwned(copies);
+        })
+        .catch((e) => console.warn("listCards", e));
+    }, [userId])
+  );
+  return owned;
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, padding: 16, paddingBottom: 0, gap: 8 },
+  result: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  name: { flex: 1 },
+  message: { textAlign: "center", paddingVertical: 24 },
+});

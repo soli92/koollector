@@ -44,8 +44,7 @@ export default function ProfileScreen() {
             {syncLabel(sync) || "In attesa"}
           </ThemedText>
           <ThemedText style={{ color: colors.muted }}>
-            La collezione si salva online da sola e segue il tuo account. I mazzi, per ora, restano
-            sul dispositivo su cui li importi.
+            Collezione e mazzi si salvano online da soli e seguono il tuo account.
           </ThemedText>
           <View style={styles.action}>
             <TextButton
