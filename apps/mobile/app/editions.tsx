@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Chip, TextButton } from "@/components/buttons";
 import { CardImage, Quantity } from "@/components/card";
+import { Loading } from "@/components/loading";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useAuth } from "@/src/auth/AuthContext";
@@ -108,8 +109,8 @@ function Editions(props: { userId: string; oracleId: string; initialLang: string
         )}
         ListFooterComponent={
           <View style={styles.footer}>
+            {state === "loading" && <Loading inline label="Cerco le edizioni…" />}
             <ThemedText accessibilityLiveRegion="polite" style={{ color: muted, textAlign: "center" }}>
-              {state === "loading" && "Caricamento delle edizioni…"}
               {state === "failed" && "Edizioni non caricate. Controlla la connessione."}
               {state === "done" && !editions.length && "Nessuna edizione in questa lingua. Provane un’altra."}
             </ThemedText>

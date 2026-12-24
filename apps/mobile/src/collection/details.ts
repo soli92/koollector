@@ -16,6 +16,9 @@ export type Details = {
   oracleId: string;
   /** Le lettere di Scryfall, per esempio «WU»; vuoto se la carta e' incolore. */
   colors: string;
+  /** Identita' di colore, nell'ordine WUBRG. null, come `manaValue`: da riscaricare. */
+  identity: string | null;
+  manaValue: number | null;
   typeLine: string;
   /** Vuoto se Scryfall non conosce la carta; null se manca ancora, dopo un aggiornamento dell'app. */
   faces: Face[] | null;
@@ -30,7 +33,7 @@ type DetailsRow = Omit<Details, "faces" | "twoSided"> & {
   twoSided: number | null;
 };
 const COLUMNS =
-  "oracle_id AS oracleId, colors, type_line AS typeLine, faces, two_sided AS twoSided, image_url AS imageUrl";
+  "oracle_id AS oracleId, colors, identity, mana_value AS manaValue, type_line AS typeLine, faces, two_sided AS twoSided, image_url AS imageUrl";
 const fromRow = (d: DetailsRow): Details => ({
   ...d,
   faces: d.faces === null ? null : JSON.parse(d.faces),
@@ -82,7 +85,7 @@ export async function downloadDetails(
     `SELECT id FROM (
        SELECT COALESCE(oracle_id, card_id) AS id FROM owned_cards WHERE quantity > 0
        UNION SELECT value FROM json_each(?)
-     ) WHERE id NOT IN (SELECT oracle_id FROM card_details WHERE faces IS NOT NULL)`,
+     ) WHERE id NOT IN (SELECT oracle_id FROM card_details WHERE identity IS NOT NULL)`,
     [JSON.stringify(others)]
   );
   const run = throttled(signal);
@@ -102,8 +105,8 @@ export async function downloadDetails(
 
 async function saveDetails(db: SQLiteDatabase, details: Details[]) {
   await db.runAsync(
-    `INSERT OR REPLACE INTO card_details(oracle_id, colors, type_line, faces, two_sided, image_url)
-     SELECT value ->> 'oracleId', value ->> 'colors', value ->> 'typeLine', value ->> 'faces',
+    `INSERT OR REPLACE INTO card_details(oracle_id, colors, identity, mana_value, type_line, faces, two_sided, image_url)
+     SELECT value ->> 'oracleId', value ->> 'colors', value ->> 'identity', value ->> 'manaValue', value ->> 'typeLine', value ->> 'faces',
        value ->> 'twoSided', value ->> 'imageUrl'
      FROM json_each(?)`,
     [JSON.stringify(details)]

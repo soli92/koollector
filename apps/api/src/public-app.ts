@@ -7,6 +7,7 @@ import { authMiddleware } from "./auth/middleware.js";
 import type { GqlContext } from "./graphql/resolvers.js";
 import { resolvers } from "./graphql/resolvers.js";
 import { typeDefs } from "./graphql/typeDefs.js";
+import { invitePage } from "./invite-page.js";
 import { buildAuthRouter } from "./routes/auth.js";
 
 const requireSession: RequestHandler = (req, res, next) => {
@@ -30,6 +31,8 @@ export function createPublicApp(pool: Pool): Express {
       res.status(503).json({ status: "database unavailable" });
     }
   });
+
+  app.get("/invito", invitePage);
 
   app.use("/auth", express.json({ limit: "16kb" }), buildAuthRouter(pool));
 

@@ -65,6 +65,14 @@ export async function saveDeck(pool: Pool, userId: string, input: SaveDeckInput)
          WHERE decks.updated_at <= excluded.updated_at`,
       [userId, id, json, changed]
     );
+    // Se il mazzo tornera', chi lo vedeva non deve ritrovarlo senza un nuovo invito.
+    if (saved.rowCount && !json) {
+      await client.query(
+        `UPDATE deck_shares SET revoked_at = now()
+         WHERE owner_id = $1::uuid AND deck_id = $2 AND revoked_at IS NULL`,
+        [userId, id]
+      );
+    }
     const newer = saved.rowCount
       ? null
       : await client.query<DeckRow>(

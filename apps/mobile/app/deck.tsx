@@ -5,7 +5,7 @@ import { useAuth } from "@/src/auth/AuthContext";
 
 export default function DeckScreen() {
   const { session } = useAuth();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, shared } = useLocalSearchParams<{ id: string; shared?: string }>();
   const router = useRouter();
   if (!session) return null;
   return (
@@ -13,6 +13,7 @@ export default function DeckScreen() {
       key={id}
       userId={session.user.id}
       id={id}
+      shared={shared === "1"}
       onRemoved={() => (router.canGoBack() ? router.back() : router.replace("/decks"))}
     />
   );

@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { MainButton } from "@/components/buttons";
+import { Loading } from "@/components/loading";
 import { Mark } from "@/components/logo";
 import { pickText } from "@/components/pick-text";
 import { ThemedText } from "@/components/themed-text";
@@ -90,7 +91,7 @@ function ImportDecks({ userId }: { userId: string }) {
         )}
 
         {step.name === "busy" && (
-          <ThemedText accessibilityLiveRegion="polite">Un momento…</ThemedText>
+          <Loading />
         )}
 
         {step.name === "review" && (

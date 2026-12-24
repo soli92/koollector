@@ -3,6 +3,15 @@ import { GraphQLError } from "graphql";
 import GraphQLJSON from "graphql-type-json";
 
 import { pullDecks, saveDeck, type SaveDeckInput } from "./decks.js";
+import {
+  acceptDeckInvite,
+  createDeckInvite,
+  deckInvite,
+  deckShares,
+  endDeckShare,
+  sharedDeck,
+  sharedDecks,
+} from "./shares.js";
 import { forbidden, isUuid, requireCollectionAccess } from "./access.js";
 
 export type GqlContext = { pool: Pool; actorUserId: string | null };
@@ -45,6 +54,15 @@ export const resolvers = {
   Query: {
     pullDecks: (_: unknown, args: { since: string }, ctx: GqlContext) =>
       pullDecks(ctx.pool, requireAuth(ctx), args.since),
+
+    deckInvite: (_: unknown, args: { token: string }, ctx: GqlContext) =>
+      deckInvite(ctx.pool, requireAuth(ctx), args.token),
+    deckShares: (_: unknown, args: { deckId: string }, ctx: GqlContext) =>
+      deckShares(ctx.pool, requireAuth(ctx), args.deckId),
+    sharedDecks: (_: unknown, __: unknown, ctx: GqlContext) =>
+      sharedDecks(ctx.pool, requireAuth(ctx)),
+    sharedDeck: (_: unknown, args: { id: string }, ctx: GqlContext) =>
+      sharedDeck(ctx.pool, requireAuth(ctx), args.id),
 
     health: async (_: unknown, __: unknown, ctx: GqlContext) => {
       await ctx.pool.query("SELECT 1");
@@ -116,6 +134,13 @@ export const resolvers = {
   Mutation: {
     saveDeck: (_: unknown, args: { input: SaveDeckInput }, ctx: GqlContext) =>
       saveDeck(ctx.pool, requireAuth(ctx), args.input),
+
+    createDeckInvite: (_: unknown, args: { deckId: string }, ctx: GqlContext) =>
+      createDeckInvite(ctx.pool, requireAuth(ctx), args.deckId),
+    acceptDeckInvite: (_: unknown, args: { token: string }, ctx: GqlContext) =>
+      acceptDeckInvite(ctx.pool, requireAuth(ctx), args.token),
+    endDeckShare: (_: unknown, args: { id: string }, ctx: GqlContext) =>
+      endDeckShare(ctx.pool, requireAuth(ctx), args.id),
 
     /** L'ID lo genera l'app, che lavora anche senza rete: ripetere la richiesta non crea doppioni. */
     createCollection: async (

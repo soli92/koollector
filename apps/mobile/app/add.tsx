@@ -4,6 +4,7 @@ import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CardImage } from "@/components/card";
+import { Loading } from "@/components/loading";
 import { SearchField } from "@/components/search-field";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -52,11 +53,15 @@ function AddCards({ userId }: { userId: string }) {
           />
         )}
         ListFooterComponent={
-          <ThemedText accessibilityLiveRegion="polite" style={[styles.message, { color: muted }]}>
-            {state === "idle"
-              ? "Scrivi il nome, scegli la carta e poi l’edizione che hai in mano."
-              : searchLabel(state, results.length)}
-          </ThemedText>
+          state === "loading" ? (
+            <Loading inline label="Cerco la carta…" />
+          ) : (
+            <ThemedText accessibilityLiveRegion="polite" style={[styles.message, { color: muted }]}>
+              {state === "idle"
+                ? "Scrivi il nome, scegli la carta e poi l’edizione che hai in mano."
+                : searchLabel(state, results.length)}
+            </ThemedText>
+          )
         }
       />
     </ThemedView>

@@ -5,12 +5,25 @@ export const typeDefs = `#graphql
     health: String!
     pullChanges(input: PullChangesInput!): PullChangesResult!
     pullDecks(since: String!): PullDecksResult!
+    "Che cosa propone un invito, prima di accettarlo."
+    deckInvite(token: String!): DeckInvite!
+    "Chi vede un mazzo dell'utente, e gli inviti ancora aperti."
+    deckShares(deckId: String!): [DeckShare!]!
+    "I mazzi altrui che l'utente puo' vedere."
+    sharedDecks: [SharedDeck!]!
+    "null: non condiviso con l'utente, o non piu'."
+    sharedDeck(id: String!): SharedDeckContent
   }
 
   type Mutation {
     createCollection(input: CreateCollectionInput!): Collection!
     pushEvents(input: PushEventsInput!): PushEventsResult!
     saveDeck(input: SaveDeckInput!): SaveDeckResult!
+    createDeckInvite(deckId: String!): NewDeckInvite!
+    "Restituisce l'ID con cui il mazzo compare in sharedDecks."
+    acceptDeckInvite(token: String!): String!
+    "Toglie l'accesso o annulla l'invito. Lo puo' fare il proprietario o chi e' invitato."
+    endDeckShare(id: String!): Boolean!
   }
 
   type Subscription {
@@ -98,5 +111,36 @@ export const typeDefs = `#graphql
   type PullDecksResult {
     next: String!
     decks: [Deck!]!
+  }
+
+  "Il segreto si puo' leggere solo qui, alla creazione."
+  type NewDeckInvite {
+    token: String!
+    expiresAt: String!
+  }
+
+  "Nei tipi qui sotto un nome null e' una persona che non ha un nome da mostrare."
+  type DeckInvite {
+    deckName: String!
+    ownerName: String
+  }
+
+  type DeckShare {
+    id: String!
+    accepted: Boolean!
+    memberName: String
+    "Entro quando si puo' accettare."
+    expiresAt: String!
+  }
+
+  type SharedDeck {
+    id: String!
+    ownerName: String
+    version: String!
+  }
+
+  type SharedDeckContent {
+    version: String!
+    data: JSON!
   }
 `;

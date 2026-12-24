@@ -140,3 +140,10 @@ test("gli errori del database non arrivano all'app", async () => {
   assert.equal(body.errors[0].message, "Internal error");
   assert.doesNotMatch(JSON.stringify(body), /bigint|stacktrace/);
 });
+
+test("la pagina dell'invito si apre senza accesso e non contiene segreti", async () => {
+  const page = await fetch(`${base}/invito`);
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get("content-security-policy") ?? "", /default-src 'none'/);
+  assert.match(await page.text(), /koollector:\/\/invite\?token=/);
+});

@@ -8,6 +8,8 @@ type Face = {
   printed_name?: string;
   image_uris?: Images;
   colors?: string[];
+  color_identity?: string[];
+  cmc?: number;
   mana_cost?: string;
   type_line?: string;
   oracle_text?: string;
@@ -165,6 +167,8 @@ export async function findDetails(oracleIds: string[], signal?: AbortSignal): Pr
   return cards.map((card, i) => ({
     oracleId: oracleIds[i],
     colors: (card?.colors ?? card?.card_faces?.[0].colors ?? []).join(""),
+    identity: [..."WUBRG"].filter((c) => card?.color_identity?.includes(c)).join(""),
+    manaValue: card?.cmc ?? 0,
     typeLine: card?.type_line ?? "",
     faces: card ? (card.card_faces ?? [card]).map(toFace) : [],
     twoSided: !!card?.card_faces?.[1]?.image_uris,

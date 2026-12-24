@@ -57,7 +57,9 @@ async function openDb(userId: string): Promise<SQLite.SQLiteDatabase> {
       type_line TEXT NOT NULL,
       faces TEXT, -- NULL: riga scaricata prima della versione 1.4.0, da completare
       two_sided INTEGER,
-      image_url TEXT
+      image_url TEXT,
+      identity TEXT, -- NULL: riga scaricata prima della versione 1.5.0, da completare
+      mana_value REAL
     );
 
     -- imported_at: quando il mazzo e' cambiato, qui o su un altro dispositivo.
@@ -68,6 +70,14 @@ async function openDb(userId: string): Promise<SQLite.SQLiteDatabase> {
       imported_at TEXT NOT NULL,
       pending INTEGER NOT NULL DEFAULT 1,
       deleted INTEGER NOT NULL DEFAULT 0
+    );
+    -- Mazzi di altri, in sola lettura: una copia di quelli sul server, da leggere senza rete.
+    -- id: quello dell'accesso, non del mazzo.
+    CREATE TABLE IF NOT EXISTS shared_decks (
+      id TEXT NOT NULL PRIMARY KEY,
+      owner_name TEXT,
+      version TEXT NOT NULL,
+      data TEXT NOT NULL
     );
 
     CREATE TABLE IF NOT EXISTS outbox (
@@ -107,6 +117,15 @@ async function openDb(userId: string): Promise<SQLite.SQLiteDatabase> {
       ALTER TABLE card_details ADD COLUMN faces TEXT;
       ALTER TABLE card_details ADD COLUMN two_sided INTEGER;
       ALTER TABLE card_details ADD COLUMN image_url TEXT;
+      COMMIT;
+    `);
+  }
+
+  if (!details.some((c) => c.name === "identity")) {
+    await db.execAsync(`
+      BEGIN;
+      ALTER TABLE card_details ADD COLUMN identity TEXT;
+      ALTER TABLE card_details ADD COLUMN mana_value REAL;
       COMMIT;
     `);
   }

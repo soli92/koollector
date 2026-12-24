@@ -1,16 +1,19 @@
-import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import { Alert, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { TextButton } from "@/components/buttons";
+import { MainButton, TextButton } from "@/components/buttons";
 import { DeckFan, DeckSection } from "@/components/deck-parts";
+import { Loading } from "@/components/loading";
 import { ManaCost, ManaText } from "@/components/mana";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
+import { useAuth } from "@/src/auth/AuthContext";
 import { deckTint } from "@/src/decks/deckTint";
 import { groupsOf, listAsText, sectionsOf, type SectionId } from "@/src/decks/deckView";
-import { deleteDeck, getDeck, type SavedDeck } from "@/src/decks/store";
+import { leaveShared, sharingError } from "@/src/decks/sharing";
+import { deleteDeck, getDeck, getShared, type SavedDeck } from "@/src/decks/store";
 import { FAN_CONTENT } from "@/src/fanContent";
 import { useColors, useTheme } from "@/src/theme/ThemeContext";
 
@@ -24,26 +27,43 @@ const CONTENT: Record<SectionId, (props: SectionProps) => React.ReactNode> = {
 type Props = {
   userId: string;
   id: string;
-  /** Chiamata dopo aver rimosso il mazzo. */
+  /** Mazzo di un'altra persona: si legge soltanto, e `id` e' quello dell'accesso. */
+  shared?: boolean;
+  /** Chiamata dopo aver rimosso il mazzo, o rinunciato a uno condiviso. */
   onRemoved: () => void;
 };
 
-export function DeckDetails({ userId, id, onRemoved }: Props) {
+export function DeckDetails({ userId, id, shared = false, onRemoved }: Props) {
+  const { freshSession } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { muted } = useColors();
   /** null: il mazzo non c'e' o non si legge. */
   const [deck, setDeck] = useState<SavedDeck | null>();
+  const [ownerName, setOwnerName] = useState<string | null>(null);
 
-  useEffect(() => {
-    getDeck(userId, id)
-      .then(setDeck)
-      .catch((e) => {
-        console.warn("getDeck", e);
-        setDeck(null);
-      });
-  }, [userId, id]);
+  // Si rilegge a ogni ritorno: le carte si cambiano in un'altra schermata.
+  const reload = useCallback(() => {
+    const load = async () => {
+      if (!shared) return setDeck(await getDeck(userId, id));
+      const found = await getShared(userId, id);
+      setOwnerName(found?.ownerName ?? null);
+      setDeck(found?.deck ?? null);
+    };
+    load().catch((e) => {
+      console.warn("getDeck", e);
+      setDeck(null);
+    });
+  }, [userId, id, shared]);
+  useFocusEffect(reload);
 
-  if (deck === undefined) return null;
+  if (deck === undefined) {
+    return (
+      <ThemedView style={styles.screen}>
+        <Loading label="Apro il mazzo…" />
+      </ThemedView>
+    );
+  }
   if (deck === null) {
     return (
       <ThemedView style={[styles.screen, styles.padded]}>
@@ -55,7 +75,7 @@ export function DeckDetails({ userId, id, onRemoved }: Props) {
   const remove = () =>
     Alert.alert(
       "Rimuovere il mazzo?",
-      `«${deck.nome}» sparirà da tutti i tuoi dispositivi. Le carte della collezione restano.`,
+      `«${deck.nome}» sparirà da tutti i tuoi dispositivi, e chi lo vedeva su invito non lo vedrà più. Le carte della collezione restano.`,
       [
         { text: "Annulla", style: "cancel" },
         {
@@ -71,6 +91,26 @@ export function DeckDetails({ userId, id, onRemoved }: Props) {
         },
       ]
     );
+  const leave = () =>
+    Alert.alert(
+      "Togliere il mazzo condiviso?",
+      `Non vedrai più «${deck.nome}». Per riaverlo servirà un nuovo invito.`,
+      [
+        { text: "Annulla", style: "cancel" },
+        {
+          text: "Togli",
+          style: "destructive",
+          onPress: () =>
+            void freshSession()
+              .then((session) => leaveShared(session, id))
+              .then(onRemoved)
+              .catch((e) => {
+                console.warn("leaveShared", e);
+                Alert.alert("Mazzo non tolto", sharingError(e));
+              }),
+        },
+      ]
+    );
   const openCard = (cardId: string) => {
     const { oracleId, nome } = deck.carte[cardId];
     if (oracleId) router.push({ pathname: "/card", params: { oracleId, name: nome } });
@@ -79,6 +119,28 @@ export function DeckDetails({ userId, id, onRemoved }: Props) {
     <ThemedView style={styles.screen}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
         <Opening deck={deck} onOpen={openCard} />
+        <View style={styles.access}>
+          {shared ? (
+            <ThemedText style={{ color: muted }}>
+              Condiviso da {ownerName ?? "un altro utente"} · sola lettura
+            </ThemedText>
+          ) : (
+            <>
+              {deck.origine === "app" && (
+                <TextButton
+                  icon="edit"
+                  label="Modifica le carte"
+                  onPress={() => router.push({ pathname: "/build", params: { id } })}
+                />
+              )}
+              <MainButton
+                icon="user-add"
+                label="Condividi il mazzo"
+                onPress={() => router.push({ pathname: "/share", params: { id, name: deck.nome } })}
+              />
+            </>
+          )}
+        </View>
         {sectionsOf(deck).map(({ id, title }) => {
           const Content = CONTENT[id];
           return (
@@ -88,7 +150,11 @@ export function DeckDetails({ userId, id, onRemoved }: Props) {
           );
         })}
         <View style={styles.remove}>
-          <TextButton icon="delete" label="Rimuovi il mazzo" onPress={remove} />
+          {shared ? (
+            <TextButton icon="close" label="Togli dai miei mazzi" onPress={leave} />
+          ) : (
+            <TextButton icon="delete" label="Rimuovi il mazzo" onPress={remove} />
+          )}
         </View>
       </ScrollView>
     </ThemedView>
@@ -142,7 +208,7 @@ function CardList({ deck, onOpen }: SectionProps) {
     <>
       <TextButton
         icon="share-alt"
-        label="Condividi la lista"
+        label="Invia la lista come testo"
         onPress={() => {
           Share.share({ message: listAsText(deck) }).catch((e) => console.warn("share", e));
         }}
@@ -183,7 +249,10 @@ function Sources({ deck }: SectionProps) {
   const { muted } = useColors();
   return (
     <View style={styles.sources}>
-      <ThemedText>Lista e giudizi al {longDate(deck.data)}.</ThemedText>
+      <ThemedText>
+        {deck.origine === "app" ? "Composto nell’app. Ultima modifica:" : "Lista e giudizi al"}{" "}
+        {longDate(deck.data)}.
+      </ThemedText>
       {!!deck.limiti && <ThemedText>{deck.limiti}</ThemedText>}
       {deck.fonti?.map((f) => (
         <ThemedText key={f.percorso} style={[styles.small, { color: muted }]}>
@@ -209,6 +278,7 @@ function longDate(iso: string): string {
 }
 
 const styles = StyleSheet.create({
+  access: { padding: 16, gap: 8 },
   remove: { padding: 8, alignItems: "flex-start" },
   screen: { flex: 1 },
   padded: { padding: 16 },
