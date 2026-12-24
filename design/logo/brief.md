@@ -1,6 +1,6 @@
 # Brief: marchio di Koollector
 
-**Stato: bozza, da approvare (gate G1).** Finché non è approvata non si disegna nulla.
+**Stato: approvato (gate G1, 2026-12-24), strada B.**
 Procedura: `logo-creation-protocol` di [SoliDS](https://github.com/soli92/solids), fasi F0-F7.
 
 ## La decisione che viene prima
@@ -10,11 +10,11 @@ La procedura riguarda il marchio personale «Soli» e non prevede loghi di prodo
 | | A. Marchio Soli | B. Segno proprio, firmato Soli |
 |---|---|---|
 | Icona sul telefono | Ṡ, uguale per tutte le app Soli | un segno di Koollector |
-| Nella schermata di accesso | «Soli Koollector» | segno, «Koollector» e la firma «di Soli» |
+| Nella schermata di accesso | «Soli Koollector» | segno, «Koollector» e la firma «powered by Soli» |
 | Pro | marchio già pronto, nessuna eccezione | si riconosce tra le altre app |
 | Contro | due app Soli hanno la stessa icona | va disegnato e provato; è un'eccezione alla regola |
 
-**Proposta: B.** Un'app si cerca con gli occhi tra le icone. Il resto del brief vale solo per B.
+**Scelta: B.** Un'app si cerca con gli occhi tra le icone. Il resto del brief vale solo per B.
 
 ## Risposte proposte
 
@@ -45,4 +45,4 @@ La procedura riguarda il marchio personale «Soli» e non prevede loghi di prodo
 
 ---
 
-**Approvazione G1:** ☐ da approvare
+**Approvazione G1:** ☑ 2026-12-24, con la scelta della strada B
