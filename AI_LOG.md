@@ -109,3 +109,8 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 
 - Icona, schermata di avvio, favicon e schermata di accesso con il logo di Koollector al posto delle immagini di esempio di Expo.
 - Il logo di accesso è in due PNG a un solo colore, uno per il punto: così segue il tema senza una libreria per gli SVG.
+
+## Aggiornamento 2026-12-24 — Nuovo segno (app 1.7.1)
+
+- «Nove tasche» abbandonata: Kollect, app per carte sull'App Store, ha un'icona con la stessa idea. Il nuovo segno è un drago arrotolato a spirale attorno a una carta, scelto dall'utente al quarto giro.
+- Prima di disegnare si guardano le icone del settore: `design/logo/tests/anteriorita.md`.

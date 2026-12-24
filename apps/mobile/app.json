@@ -2,7 +2,7 @@
   "expo": {
     "name": "Koollector",
     "slug": "koollector",
-    "version": "1.7.0",
+    "version": "1.7.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "koollector",
@@ -22,7 +22,7 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.koollector.app",
       "blockedPermissions": ["android.permission.RECORD_AUDIO"],
-      "versionCode": 8
+      "versionCode": 9
     },
     "web": {
       "output": "static",

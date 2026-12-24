@@ -1,19 +1,20 @@
-# F3: master «Nove tasche»
+# F3: master «Drago con la cresta»
 
-`costruisci.py` genera i file in `svg/`. Disegno fatto da un agente, non a mano come chiede la procedura: la prova del contributo umano è più debole, se un giorno il marchio va registrato.
+Un drago arrotolato a spirale attorno alla carta che custodisce. `costruisci.py` genera i file in `svg/`. Disegno fatto da un agente, non a mano come chiede la procedura: la prova del contributo umano è più debole, se un giorno il marchio va registrato.
 
-| Misura | Valore (u = 1/24 del lato) |
+| Misura | Valore (griglia da 100 unità, poi portata a 24) |
 |---|---|
-| Tasca | 5 × 7 u, raggio 0,8 u |
-| Luce fra le tasche | 1 u |
-| Inclinazione delle due carte di destra | 3 u |
-| Punto | diametro 3,2 u |
-| Area di rispetto | 4 u per il segno, 5 u con la scritta (scelta, non misurata) |
+| Corpo | 13, angoli 14 fuori e 4 dentro |
+| Stacchi | da 4,5 a 5,5 |
+| Carta | 19 × 21, raggio 3,5 |
+| Cresta | tre punte da 7,5, passo 14 |
+| Area di rispetto | 1/6 del lato (scelta, non misurata) |
 
-- **Perché inclinate:** con le tasche dritte il segno si leggeva «H» (`varianti.png`, V0).
-- **Sotto i 40 px** si usano `mark-32`, `mark-24` e `mark-16`, ridisegnate su pixel interi. A 16 px il punto non c'è.
-- **Firma:** «Soli» non scende sotto i 20 px di altezza, come vuole il marchio Soli. Il logo orizzontale con firma va quindi usato da 93 px di altezza in su; sul telefono si usa quello verticale, da 240 px.
+- **Perché guarda a sinistra:** rivolto a destra si leggeva «G» o «6».
+- **Sotto i 40 px** si usano `mark-32`, `mark-24` e `mark-16`. A 24 px sparisce l'occhio, a 16 px anche cresta e coda.
+- **Colori:** il drago usa `currentColor`, la carta `--koollector-dot`; se manca, prende il colore del drago.
+- **Firma:** «Soli» non scende sotto i 20 px di altezza, come vuole il marchio Soli. Il logo orizzontale con firma va usato da 93 px di altezza in su, quello verticale da 240 px.
 - **Caratteri:** DM Sans Bold per il nome, Inter SemiBold per «powered by», entrambi OFL e convertiti in tracciati.
 - **Licenza:** i loghi non rientrano nella licenza MIT del codice.
 
-Prove tecniche in `prove-g3.png`. Revisione separata in `revisione-g3.md`: conditional.
+Il segno precedente, «Nove tasche», è in `../archivio-nove-tasche/`.

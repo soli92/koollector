@@ -19,11 +19,11 @@ const layer = (file, w, color, dot) => ({
 });
 
 const files = [
-  square("icon.png", 1024, 0.61, { bg: BG }),
+  square("icon.png", 1024, 0.64, { bg: BG }),
   // Android ritaglia l'icona: si vedono 72 dp su 108, e il cerchio sempre visibile e' di 66.
-  square("android-icon-foreground.png", 1024, 0.43),
-  square("android-icon-monochrome.png", 1024, 0.43, { mark: "#fff", dot: "#fff" }),
-  square("splash-icon.png", 1024, 0.61),
+  square("android-icon-foreground.png", 1024, 0.48),
+  square("android-icon-monochrome.png", 1024, 0.48, { mark: "#fff", dot: "#fff" }),
+  square("splash-icon.png", 1024, 0.6),
   { file: "favicon.png", w: 48, h: 48, html: `<div style="width:48px;height:48px;border-radius:10px;background:${BG};color:${MARK};--koollector-dot:${DOT};display:grid;place-items:center"><div style="width:32px;height:32px">${svg("mark-32")}</div></div>` },
   layer("logo.png", 936, "#000", "transparent"),
   layer("logo-dot.png", 936, "transparent", "#000"),

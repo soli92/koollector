@@ -29,3 +29,10 @@ Nessun uso identico di «Koollector» trovato su App Store, Google Play, npm e n
 - **TMview** ha rifiutato la ricerca automatica e il sito EUIPO non rispondeva: **i registri ufficiali non sono stati consultati**. Da cercare a mano su https://www.tmdn.org/tmview/ «koollector», «kollector», «coollector», «kollect», classi 9 e 42.
 - Ricerca per immagine nei registri: non eseguita.
 - Icone confrontate a occhio: 36 app dell'App Store USA. Su Google Play solo i nomi.
+
+## Drago con la cresta (scelto il 2026-12-24)
+
+- Tra circa 600 icone dell'App Store, guardate a occhio, nessuna ha un drago a spirale.
+- **Dragon Shield** (accessori e app per carte) ha il drago nel nome: stesso settore. Il suo logo sull'App Store è una scritta dentro uno scudo.
+- Da guardare a mano: marchi USA 88911178, 98532106, 90144666, 79353276, 79272552. Il sito blocca le letture automatiche.
+- TMview ed EUIPO: ancora da consultare.

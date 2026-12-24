@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 
 import { useColors } from "@/src/theme/ThemeContext";
 
-/** Logo con «powered by Soli»: il segno ha il colore del testo, il punto quello del tema. */
+/** Logo con «powered by Soli»: il drago ha il colore del testo, la carta quello del tema. */
 export function Logo() {
   const { text, primary } = useColors();
   return (

@@ -1,6 +1,6 @@
 """F3: master del marchio Koollector. Solo tracciati pieni, colore con currentColor e --koollector-dot.
 Uso: python3 costruisci.py <SoliDS>/design/logo/consegna/logo-wordmark-mono.svg   (servono fonttools e uharfbuzz)"""
-import math, os, re, sys
+import os, re, sys
 import uharfbuzz as hb
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
@@ -11,32 +11,33 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FONTS = os.path.join(HERE, "../../../node_modules/@expo-google-fonts")
 f = lambda v: f"{v:.3f}".rstrip("0").rstrip(".") if abs(v) > .0005 else "0"
 
-def shape(pts, r):
-    """Poligono con angoli raccordati ad arco di raggio r."""
-    d = ""
-    for i, (x, y) in enumerate(pts):
-        (ax, ay), (bx, by) = pts[i-1], pts[(i+1) % len(pts)]
-        a, b = math.hypot(ax-x, ay-y), math.hypot(bx-x, by-y)
-        u, v = ((ax-x)/a, (ay-y)/a), ((bx-x)/b, (by-y)/b)
-        t = r / math.tan(math.acos(u[0]*v[0]+u[1]*v[1]) / 2)
-        d += f"{'L' if d else 'M'}{f(x+u[0]*t)} {f(y+u[1]*t)}" + (f"A{f(r)} {f(r)} 0 0 1 {f(x+v[0]*t)} {f(y+v[1]*t)}" if r else "")
-    return d + "Z"
-box = lambda x, y, w, h: [(x, y), (x+w, y), (x+w, y+h), (x, y+h)]
+def place(d, k=1, dx=0, dy=0):
+    """Sposta e scala un tracciato con sole coordinate assolute (M L H V Q A Z)."""
+    out = ""
+    for c, args in re.findall(r"([MLHVQAZ])([^MLHVQAZ]*)", d):
+        n = [float(v) for v in args.split()]
+        if c == "H": n = [(n[0]+dx)*k]
+        elif c == "V": n = [(n[0]+dy)*k]
+        elif c == "A": n = [n[0]*k, n[1]*k, *n[2:5], (n[5]+dx)*k, (n[6]+dy)*k]
+        else: n = [(v+(dy if q % 2 else dx))*k for q, v in enumerate(n)]
+        out += c + " ".join(f(v) for v in n)
+    return out
+def mark(body, card, k=1, dx=0, dy=0):
+    """body: il drago, un solo contorno piu' l'occhio (foro). card: x, y, larghezza, altezza, raggio della carta."""
+    x, y, w, h, r = card
+    c = f"M{x+r} {y}H{x+w-r}A{r} {r} 0 0 1 {x+w} {y+r}V{y+h-r}A{r} {r} 0 0 1 {x+w-r} {y+h}H{x+r}A{r} {r} 0 0 1 {x} {y+h-r}V{y+r}A{r} {r} 0 0 1 {x+r} {y}Z"
+    return f'<path fill="currentColor" fill-rule="evenodd" d="{place(body, k, dx, dy)}"/><path fill="var(--koollector-dot, currentColor)" d="{place(c, k, dx, dy)}"/>'
 
-def mark(X, Y, w, h, slant, arm, r, dot=None, size=24):
-    """X, Y: angoli delle colonne e delle righe. slant: quanto si inclinano le due carte. arm: x della loro base."""
-    top = [(arm+slant, Y[0]), (arm+slant+w, Y[0]), (arm+w, Y[0]+h), (arm, Y[0]+h)]
-    low = [(arm, Y[2]), (arm+w, Y[2]), (arm+slant+w, Y[2]+h), (arm+slant, Y[2]+h)]
-    d = "".join(shape(s, r) for s in [box(X[0], y, w, h) for y in Y] + [box(X[1], Y[1], w, h), top, low])
-    c = f'<circle cx="{f(dot[0])}" cy="{f(dot[1])}" r="{f(dot[2])}" fill="var(--koollector-dot, currentColor)"/>' if dot else ""
-    return f'<path fill="currentColor" d="{d}"/>{c}'
-
-# u = 1/24 del lato. Tasca 5 x 7 u, luce 1 u, raggio 0,8 u, inclinazione 3 u, punto 3,2 u.
-MASTER = mark((2.5, 8.5), (.5, 8.5, 16.5), 5, 7, 3, 13.5, .8, (18.2, 12, 1.6))
-SMALL = {  # ridisegnate: coordinate intere, raggi minimi; a 16 px il punto sparirebbe e si toglie
-    32: mark((3, 11), (2, 12, 22), 6, 8, 5, 18, 1, (25, 16, 2.5)),
-    24: mark((2, 8), (2, 9, 16), 5, 6, 3, 14, .5, (19, 12, 1.75)),
-    16: mark((1, 6), (1, 6, 11), 4, 4, 2, 9, 0),
+# Disegnato su una griglia di 100 unita' (corpo 13, stacchi 4,5-5,5, angoli 14 fuori e 4 dentro), poi portato a 24.
+BODY = ("M73.5 15A14 14 0 0 1 87.5 29V34L95 43.5L87.5 47V48L95 57.5L87.5 61V62L95 71.5L87.5 75V80.5A14 14 0 0 1 73.5 94.5H26.5A14 14 0 0 1 12.5 80.5V52.5"  # schiena, cresta, pancia
+        "A14 14 0 0 1 26.5 38.5H53.5A14 14 0 0 1 67.5 52.5Q67 63 63.5 72Q61 77 58.5 72Q55.5 64 54.5 55.5A4 4 0 0 0 50.5 51.5H29.5A4 4 0 0 0 25.5 55.5V77.5"  # coda
+        "A4 4 0 0 0 29.5 81.5H70.5A4 4 0 0 0 74.5 77.5V32A4 4 0 0 0 70.5 28H45Q39.5 31 33 32.6Q23 34 18 27.5L7 26.5Q2 25.7 2 22L3 17.5Q5 13.5 8.5 16"  # interno, mascella, muso
+        "L17.5 10.5Q21 -2.5 36 -4.5Q30.5 1.5 28.5 8L31 7Q39 -2 52.5 0Q43.5 6 38.5 12.2Q41 15 45 15ZM31 13L19.5 18L28.5 22Z")  # corna, occhio
+MASTER = mark(BODY, (30.5, 56, 19, 21, 3.5), .24, 1.5, 5.1)
+SMALL = {  # ridisegnate su pixel interi: a 24 px restano un corno e due punte, a 16 px sparisce la cresta
+    32: mark("M24 6A4 4 0 0 1 28 10V12L31 15L28 16V17L31 20L28 21V22L31 25L28 26V28A4 4 0 0 1 24 32H8A4 4 0 0 1 4 28V16A4 4 0 0 1 8 12H18Q22 12 22 17Q22 21 20.5 25H20Q19 21 19 18Q19 16 17 16H9Q8 16 8 17V27Q8 28 9 28H23Q24 28 24 27V11Q24 10 23 10H14Q12 11.3 9 11L6 9.5L2 9Q0.5 9 0.5 7.5L1 5.5L3 5L6 3.5Q7.5 0 12 0Q10 2 9.5 3Q13 0.5 17 1Q14 3 12 5L14 6ZM10 5L6.5 6L9 8Z", (10, 18, 7, 8, 1)),
+    24: mark("M18 5Q21 5 21 8V10L23 13L21 14V15L23 18L21 19V21Q21 24 18 24H6Q3 24 3 21V13Q3 10 6 10H13Q17 10 17 14L16 19H15L14 14Q14 13 13 13H6V21H18V8H10L8 9L6 8L1 8L0 6L1 4L4 3Q6 0 12 0Q10 2 10 4L11 5Z", (8, 15, 4, 4, .5)),
+    16: mark("M12 4Q14 4 14 6V14Q14 16 12 16H4Q2 16 2 14V10Q2 8 4 8H10V10H4V14H12V6H6L4 6.5L0 6V4L3 3Q4 0 8 0Q6 1.5 6 3L7 4Z", (6, 11, 4, 2, 0)),
 }
 
 class Word:
@@ -70,9 +71,9 @@ def build(path):
     o = {"mark": svg(MASTER, 24, 24)}
     for z, b in SMALL.items(): o[f"mark-{z}"] = svg(b, z, z)
     w, r = DM.draw("Koollector", 0, 17.4, 17); o["wordmark"] = svg(w, r, 17.8)
-    w, r = DM.draw("Koollector", 27, 20.5, 17); o["logo"] = svg(MASTER+w, r, 24)
+    w, r = DM.draw("Koollector", 29, 20.5, 17); o["logo"] = svg(MASTER+w, r, 24)
     # con la firma: la scritta parte dal bordo alto del segno, «Soli» poggia sul bordo basso
-    w, r = DM.draw("Koollector", 27, 15, 14.5); s, _ = signed(path, 27.2, 23.5, 5.4); o["logo-soli"] = svg(MASTER+w+s, r, 25)
+    w, r = DM.draw("Koollector", 29, 15, 14.5); s, _ = signed(path, 29.2, 23.5, 5.4); o["logo-soli"] = svg(MASTER+w+s, r, 25)
     w, r = DM.draw("Koollector", 0, 50, 12); s, q = signed(path, 0, 62, 5.4)
     o["logo-soli-verticale"] = svg(move(MASTER, r/2-16, 0, 32/24)+w+move(s, (r-q)/2, 0), r, 64)
     return o

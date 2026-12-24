@@ -148,7 +148,7 @@ I temi sono quelli di [SoliDS](https://github.com/soli92/solids) (`@soli92/solid
 
 ### Marchio
 
-Logo «Nove tasche», colore Vinaccia (`#6A1B3F`, segno `#FFF1F5`, punto `#FF9A6B`). Master, decisioni e regole d'uso sono in `design/logo/`. Le immagini in `apps/mobile/assets/images` si rigenerano con `node design/logo/consegna/esporta.cjs`: non modificarle a mano. Nella schermata di accesso il logo prende i colori del tema (`components/logo.tsx`). I marchi Koollector e Soli non rientrano nella licenza MIT del codice.
+Il logo è un drago arrotolato attorno alla sua carta, colore Vinaccia (fondo `#6A1B3F`, drago `#FFF1F5`, carta `#FF9A6B`). Master, decisioni e regole d'uso sono in `design/logo/`. Le immagini in `apps/mobile/assets/images` si rigenerano con `node design/logo/consegna/esporta.cjs`: non modificarle a mano. Nella schermata di accesso il logo prende i colori del tema (`components/logo.tsx`). I marchi Koollector e Soli non rientrano nella licenza MIT del codice.
 
 ### Scansione
 

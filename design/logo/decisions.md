@@ -17,3 +17,5 @@
 | 2026-12-24 | F2 | «Nove tasche» abbandonata. Seconda esplorazione senza K né doppia «o»: tre finaliste in `esplorazione-2/` | autore, agente |
 | 2026-12-24 | F2 | chiocciola «c’entra poco», occhiali «troppo scherzosa». Terzo giro: scrigno, drago custode, carta a spirale | autore, agente |
 | 2026-12-24 | F2 | quarto giro: drago e spirale diventano un segno solo, tre versioni | autore, agente |
+| 2026-12-24 | F2 | scelto il **drago con la cresta** (H3); master in `master/`, «Nove tasche» in `archivio-nove-tasche/` | autore |
+| 2026-12-24 | G3 | revisione separata del drago: **conditional**; correzioni applicate, elenco in `master/revisione-g3.md` | revisore separato, agente |
