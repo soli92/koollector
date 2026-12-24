@@ -1,4 +1,5 @@
 import type { Deck, DeckCard, SavedDeck } from "./store";
+import { t } from "../i18n/t";
 
 export const FORMAT_VERSION = 1;
 
@@ -36,28 +37,28 @@ function read(text: string): SavedDeck[] {
   }
   check(
     isObject(file) && "formatVersion" in file,
-    "Questo file non è un pacchetto di mazzi. Serve il file JSON preparato dalla factory."
+    t`Questo file non è un pacchetto di mazzi. Serve il file JSON preparato dalla factory.`
   );
   check(
     file.formatVersion === FORMAT_VERSION,
-    "Il pacchetto ha un formato che questa versione dell’app non conosce. Aggiorna l’app e riprova."
+    t`Il pacchetto ha un formato che questa versione dell’app non conosce. Aggiorna l’app e riprova.`
   );
   const { decks, carte } = file;
-  check(Array.isArray(decks) && decks.length > 0, "Nel pacchetto non c’è nessun mazzo.");
-  check(isObject(carte), "Nel pacchetto mancano i dati delle carte.");
+  check(Array.isArray(decks) && decks.length > 0, t`Nel pacchetto non c’è nessun mazzo.`);
+  check(isObject(carte), t`Nel pacchetto mancano i dati delle carte.`);
   const read = decks.map((d) => readDeck(d, carte));
-  check(new Set(read.map((d) => d.id)).size === read.length, "Lo stesso mazzo compare due volte.");
+  check(new Set(read.map((d) => d.id)).size === read.length, t`Lo stesso mazzo compare due volte.`);
   return read;
 }
 
 function readDeck(deck: unknown, carte: Shape): SavedDeck {
   check(
     isObject(deck) && isText(deck.id) && deck.id && isText(deck.nome) && deck.nome,
-    "Un mazzo del pacchetto è senza nome."
+    t`Un mazzo del pacchetto è senza nome.`
   );
   const { nome, commander, tinta, lista, ix } = deck;
   const valid = (condition: unknown) =>
-    check(condition, `I dati del mazzo «${nome}» sono incompleti.`);
+    check(condition, t`I dati del mazzo «${nome}» sono incompleti.`);
   valid(isText(deck.data) && [deck.tot, deck.terre, deck.creature, deck.media].every(isNumber));
   valid(isObject(commander) && isText(commander.nome) && isText(commander.cardId));
   valid(isObject(tinta) && [tinta.h, tinta.k, tinta.s].every(isNumber));
@@ -69,7 +70,7 @@ function readDeck(deck: unknown, carte: Shape): SavedDeck {
 
   const { lista: lines, ix: names, commander: leader, tot } = deck as Deck;
   const count = lines.reduce((sum, l) => sum + l.quantita, 0);
-  check(count === tot, `Il mazzo «${nome}» dichiara ${tot} carte, ma la lista ne ha ${count}.`);
+  check(count === tot, t`Il mazzo «${nome}» dichiara ${tot} carte, ma la lista ne ha ${count}.`);
 
   const cards: Record<string, DeckCard> = {};
   for (const id of new Set([leader.cardId, ...lines.map((l) => l.cardId)])) {
@@ -121,7 +122,7 @@ const OPTIONAL: Record<string, (v: unknown) => boolean> = {
 /** Un mazzo arrivato dal server ha gia' le sue carte: si controlla come quelli di un pacchetto. */
 export function isSavedDeck(value: unknown): value is SavedDeck {
   try {
-    check(isObject(value) && isObject(value.carte), "Mancano le carte.");
+    check(isObject(value) && isObject(value.carte), t`Mancano le carte.`);
     readDeck(value, value.carte);
     return true;
   } catch (e) {

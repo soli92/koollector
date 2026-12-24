@@ -2,15 +2,22 @@
   "expo": {
     "name": "Koollector",
     "slug": "koollector",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "koollector",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
+    "locales": {
+      "it": "./assets/locales/it.json",
+      "en": "./assets/locales/en.json"
+    },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.koollector.app"
+      "bundleIdentifier": "com.koollector.app",
+      "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -21,8 +28,17 @@
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "package": "com.koollector.app",
-      "blockedPermissions": ["android.permission.RECORD_AUDIO"],
-      "versionCode": 15
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.VIBRATE",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
+      ],
+      "allowBackup": false,
+      "versionCode": 16
     },
     "web": {
       "output": "static",
@@ -42,7 +58,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Koollector usa la fotocamera per riconoscere le carte.",
+          "cameraPermission": "Koollector uses the camera to recognize your cards.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }

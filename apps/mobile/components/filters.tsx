@@ -17,6 +17,7 @@ import {
 } from "@/src/collection/filters";
 import { LANGUAGES } from "@/src/collection/scryfall";
 import { useColors } from "@/src/theme/ThemeContext";
+import { t } from "@/src/i18n/t";
 
 const SYMBOLS: Record<string, number> = {
   W: require("@/assets/images/mana/w.png"),
@@ -49,7 +50,7 @@ export function FiltersModal(props: {
   const sets = countBy(cards, (c) =>
     c.setCode
       ? { value: c.setCode, label: c.setName ?? c.setCode.toUpperCase() }
-      : { value: NO_EDITION, label: "Edizione da scegliere" }
+      : { value: NO_EDITION, label: t`Edizione da scegliere` }
   ).sort((a, b) => Number(b.value === NO_EDITION) - Number(a.value === NO_EDITION));
   const langs = countBy(cards, (c) =>
     c.lang ? { value: c.lang, label: LANGUAGES[c.lang] ?? c.lang.toUpperCase() } : null
@@ -95,17 +96,16 @@ export function FiltersModal(props: {
       visible={props.visible}>
       <ThemedView style={[styles.screen, { paddingTop: insets.top + 12 }]}>
         <View style={styles.header}>
-          <ThemedText type="subtitle" accessibilityRole="header" style={styles.title}>
-            Filtri
-          </ThemedText>
-          <TextButton icon="undo" label="Azzera" onPress={() => onChange(NO_FILTERS)} />
+          <ThemedText
+            type="subtitle"
+            accessibilityRole="header"
+            style={styles.title}>{t`Filtri`}</ThemedText>
+          <TextButton icon="undo" label={t`Azzera`} onPress={() => onChange(NO_FILTERS)} />
         </View>
         <ScrollView contentContainerStyle={styles.content}>
           {props.note !== "" && <ThemedText style={{ color: muted }}>{props.note}</ThemedText>}
           <View style={styles.group}>
-            <ThemedText type="defaultSemiBold" accessibilityRole="header">
-              Colore
-            </ThemedText>
+            <ThemedText type="defaultSemiBold" accessibilityRole="header">{t`Colore`}</ThemedText>
             <View style={styles.symbols}>
               {fixed(single).map(({ value, label }) => (
                 <SymbolChip
@@ -121,18 +121,18 @@ export function FiltersModal(props: {
             </View>
             <ThemedText style={[styles.hint, { color: muted }]}>
               {filters.colors.includes("multi")
-                ? "Carte di più colori, con tutti quelli scelti sopra."
-                : "Carte con almeno uno dei colori scelti."}
+                ? t`Carte di più colori, con tutti quelli scelti sopra.`
+                : t`Carte con almeno uno dei colori scelti.`}
             </ThemedText>
           </View>
-          {group("Tipo", "types", fixed(TYPES))}
-          {group("Lingua", "langs", withCount(langs))}
-          {group("Edizione", "sets", withCount(sets))}
+          {group(t`Tipo`, "types", fixed(TYPES))}
+          {group(t`Lingua`, "langs", withCount(langs))}
+          {group(t`Edizione`, "sets", withCount(sets))}
         </ScrollView>
         <View style={[styles.footer, { borderColor: divider, paddingBottom: insets.bottom + 12 }]}>
           <MainButton
             icon="check"
-            label={props.found === 1 ? "Mostra 1 carta" : `Mostra ${props.found} carte`}
+            label={props.found === 1 ? t`Mostra 1 carta` : t`Mostra ${props.found} carte`}
             onPress={props.onClose}
           />
         </View>

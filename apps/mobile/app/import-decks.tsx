@@ -19,6 +19,7 @@ import {
 import { downloadTexts } from "@/src/decks/texts";
 import { getDeck, saveDecks } from "@/src/decks/store";
 import { useColors } from "@/src/theme/ThemeContext";
+import { t } from "@/src/i18n/t";
 
 const MAX_FILE_BYTES = 2_000_000;
 
@@ -44,7 +45,7 @@ function ImportDecks({ userId }: { userId: string }) {
       const picked = await pickText(MAX_FILE_BYTES, () => setStep({ name: "busy" }));
       if (!picked) return;
       if (picked.text === null) {
-        return setStep({ name: "start", error: "Il file supera 2 MB: è troppo grande." });
+        return setStep({ name: "start", error: t`Il file supera 2 MB: è troppo grande.` });
       }
       const file = parsePackage(picked.text);
       if (!file.ok) return setStep({ name: "start", error: file.error });
@@ -52,7 +53,7 @@ function ImportDecks({ userId }: { userId: string }) {
       setStep({ name: "review", changes: compareDecks(saved, file.decks) });
     } catch (e) {
       console.warn("import-decks", e);
-      setStep({ name: "start", error: "Lettura del file non riuscita. Riprova." });
+      setStep({ name: "start", error: t`Lettura del file non riuscita. Riprova.` });
     }
   }
 
@@ -65,7 +66,7 @@ function ImportDecks({ userId }: { userId: string }) {
       downloadTexts(userId, decks);
     } catch (e) {
       console.warn("saveDecks", e);
-      setStep({ name: "start", error: "Importazione non riuscita: i mazzi sono come prima." });
+      setStep({ name: "start", error: t`Importazione non riuscita: i mazzi sono come prima.` });
     }
   }
 
@@ -74,25 +75,18 @@ function ImportDecks({ userId }: { userId: string }) {
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
         {step.name === "start" && (
           <>
-            <ThemedText>
-              Scegli il pacchetto dei mazzi preparato dalla factory: è un file JSON, per esempio
-              «koollector-mazzi-2026-12-24.json».
-            </ThemedText>
-            <ThemedText>
-              Prima di salvare vedrai un riepilogo. La tua collezione non cambia.
-            </ThemedText>
+            <ThemedText>{t`Scegli il pacchetto dei mazzi preparato dalla factory: è un file JSON, per esempio «koollector-mazzi-2026-12-24.json».`}</ThemedText>
+            <ThemedText>{t`Prima di salvare vedrai un riepilogo. La tua collezione non cambia.`}</ThemedText>
             {step.error && (
               <ThemedText accessibilityRole="alert" style={{ color: colors.error }}>
                 {step.error}
               </ThemedText>
             )}
-            <MainButton icon="folder-open" label="Scegli il file" onPress={() => void pick()} />
+            <MainButton icon="folder-open" label={t`Scegli il file`} onPress={() => void pick()} />
           </>
         )}
 
-        {step.name === "busy" && (
-          <Loading />
-        )}
+        {step.name === "busy" && <Loading />}
 
         {step.name === "review" && (
           <Review changes={step.changes} onSave={(changed) => void save(changed)} />
@@ -101,14 +95,11 @@ function ImportDecks({ userId }: { userId: string }) {
         {step.name === "done" && (
           <>
             <Mark size={96} />
-            <ThemedText type="subtitle">Importazione completata</ThemedText>
-            <ThemedText>
-              {step.saved === 1 ? "1 mazzo salvato" : `${step.saved} mazzi salvati`} nel tuo
-              account. Li ritrovi sugli altri dispositivi e si leggono anche senza rete.
-            </ThemedText>
+            <ThemedText type="subtitle">{t`Importazione completata`}</ThemedText>
+            <ThemedText>{t`${step.saved === 1 ? t`1 mazzo salvato` : t`${step.saved} mazzi salvati`}. Si leggono anche senza rete e, con un account, su ogni tuo dispositivo.`}</ThemedText>
             <MainButton
               icon="switcher"
-              label="Vai ai mazzi"
+              label={t`Vai ai mazzi`}
               onPress={() => router.dismissTo("/decks")}
             />
           </>
@@ -118,7 +109,7 @@ function ImportDecks({ userId }: { userId: string }) {
   );
 }
 
-const STATUS = { new: "nuovo", updated: "da aggiornare", same: "già salvato, identico" };
+const STATUS = { new: t`nuovo`, updated: t`da aggiornare`, same: t`già salvato, identico` };
 
 function Review(props: { changes: DeckChange[]; onSave: (changed: DeckChange[]) => void }) {
   const { muted, error } = useColors();
@@ -126,37 +117,38 @@ function Review(props: { changes: DeckChange[]; onSave: (changed: DeckChange[]) 
   const unknown = unknownCards(props.changes.map((c) => c.deck));
   return (
     <>
-      <ThemedText type="subtitle">Riepilogo</ThemedText>
+      <ThemedText type="subtitle">{t`Riepilogo`}</ThemedText>
       {props.changes.map(({ deck, status, isOlder }) => (
         <View key={deck.id}>
           <ThemedText type="defaultSemiBold">{deck.nome}</ThemedText>
-          <ThemedText style={{ color: muted }}>
-            {deck.tot} carte, {STATUS[status]}
-          </ThemedText>
+          <ThemedText
+            style={{ color: muted }}>{t`${deck.tot} carte, ${STATUS[status]}`}</ThemedText>
           {isOlder && (
-            <ThemedText style={{ color: error }}>
-              Il mazzo che hai già viene da un report più recente: importando torni indietro.
-            </ThemedText>
+            <ThemedText
+              style={{
+                color: error,
+              }}>{t`Il mazzo che hai già viene da un report più recente: importando torni indietro.`}</ThemedText>
           )}
         </View>
       ))}
       {unknown.length > 0 && (
         <View>
-          <ThemedText type="defaultSemiBold">Carte non riconosciute: {unknown.length}</ThemedText>
-          <ThemedText style={{ color: muted }}>
-            Restano nel mazzo, ma il loro dettaglio non si può aprire.
-          </ThemedText>
+          <ThemedText type="defaultSemiBold">{t`Carte non riconosciute: ${unknown.length}`}</ThemedText>
+          <ThemedText
+            style={{
+              color: muted,
+            }}>{t`Restano nel mazzo, ma il loro dettaglio non si può aprire.`}</ThemedText>
           <ThemedText>{unknown.join(", ")}</ThemedText>
         </View>
       )}
       {changed.length ? (
         <MainButton
           icon="import"
-          label={changed.length === 1 ? "Importa 1 mazzo" : `Importa ${changed.length} mazzi`}
+          label={changed.length === 1 ? t`Importa 1 mazzo` : t`Importa ${changed.length} mazzi`}
           onPress={() => props.onSave(changed)}
         />
       ) : (
-        <ThemedText type="defaultSemiBold">Hai già questi mazzi: non c’è nulla da fare.</ThemedText>
+        <ThemedText type="defaultSemiBold">{t`Hai già questi mazzi: non c’è nulla da fare.`}</ThemedText>
       )}
     </>
   );

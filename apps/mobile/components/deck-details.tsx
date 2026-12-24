@@ -16,6 +16,7 @@ import { leaveShared, sharingError } from "@/src/decks/sharing";
 import { deleteDeck, getDeck, getShared, type SavedDeck } from "@/src/decks/store";
 import { FAN_CONTENT } from "@/src/fanContent";
 import { useColors, useTheme } from "@/src/theme/ThemeContext";
+import { LANG, t, translate } from "@/src/i18n/t";
 
 type SectionProps = { deck: SavedDeck; onOpen: (cardId: string) => void };
 
@@ -60,45 +61,45 @@ export function DeckDetails({ userId, id, shared = false, onRemoved }: Props) {
   if (deck === undefined) {
     return (
       <ThemedView style={styles.screen}>
-        <Loading label="Apro il mazzo…" />
+        <Loading label={t`Apro il mazzo…`} />
       </ThemedView>
     );
   }
   if (deck === null) {
     return (
       <ThemedView style={[styles.screen, styles.padded]}>
-        <ThemedText>Questo mazzo non c’è più.</ThemedText>
+        <ThemedText>{t`Questo mazzo non c’è più.`}</ThemedText>
       </ThemedView>
     );
   }
 
   const remove = () =>
     Alert.alert(
-      "Rimuovere il mazzo?",
-      `«${deck.nome}» sparirà da tutti i tuoi dispositivi, e chi lo vedeva su invito non lo vedrà più. Le carte della collezione restano.`,
+      t`Rimuovere il mazzo?`,
+      t`«${deck.nome}» sparirà da tutti i tuoi dispositivi, e chi lo vedeva su invito non lo vedrà più. Le carte della collezione restano.`,
       [
-        { text: "Annulla", style: "cancel" },
+        { text: t`Annulla`, style: "cancel" },
         {
-          text: "Rimuovi",
+          text: t`Rimuovi`,
           style: "destructive",
           onPress: () =>
             void deleteDeck(userId, id)
               .then(onRemoved)
               .catch((e) => {
                 console.warn("deleteDeck", e);
-                Alert.alert("Mazzo non rimosso", "Riprova.");
+                Alert.alert(t`Mazzo non rimosso`, t`Riprova.`);
               }),
         },
       ]
     );
   const leave = () =>
     Alert.alert(
-      "Togliere il mazzo condiviso?",
-      `Non vedrai più «${deck.nome}». Per riaverlo servirà un nuovo invito.`,
+      t`Togliere il mazzo condiviso?`,
+      t`Non vedrai più «${deck.nome}». Per riaverlo servirà un nuovo invito.`,
       [
-        { text: "Annulla", style: "cancel" },
+        { text: t`Annulla`, style: "cancel" },
         {
-          text: "Togli",
+          text: t`Togli`,
           style: "destructive",
           onPress: () =>
             void freshSession()
@@ -106,7 +107,7 @@ export function DeckDetails({ userId, id, shared = false, onRemoved }: Props) {
               .then(onRemoved)
               .catch((e) => {
                 console.warn("leaveShared", e);
-                Alert.alert("Mazzo non tolto", sharingError(e));
+                Alert.alert(t`Mazzo non tolto`, sharingError(e));
               }),
         },
       ]
@@ -121,21 +122,22 @@ export function DeckDetails({ userId, id, shared = false, onRemoved }: Props) {
         <Opening deck={deck} onOpen={openCard} />
         <View style={styles.access}>
           {shared ? (
-            <ThemedText style={{ color: muted }}>
-              Condiviso da {ownerName ?? "un altro utente"} · sola lettura
-            </ThemedText>
+            <ThemedText
+              style={{
+                color: muted,
+              }}>{t`Condiviso da ${ownerName ?? t`un altro utente`} · sola lettura`}</ThemedText>
           ) : (
             <>
               {deck.origine === "app" && (
                 <TextButton
                   icon="edit"
-                  label="Modifica le carte"
+                  label={t`Modifica le carte`}
                   onPress={() => router.push({ pathname: "/build", params: { id } })}
                 />
               )}
               <MainButton
                 icon="user-add"
-                label="Condividi il mazzo"
+                label={t`Condividi il mazzo`}
                 onPress={() => router.push({ pathname: "/share", params: { id, name: deck.nome } })}
               />
             </>
@@ -151,9 +153,9 @@ export function DeckDetails({ userId, id, shared = false, onRemoved }: Props) {
         })}
         <View style={styles.remove}>
           {shared ? (
-            <TextButton icon="close" label="Togli dai miei mazzi" onPress={leave} />
+            <TextButton icon="close" label={t`Togli dai miei mazzi`} onPress={leave} />
           ) : (
-            <TextButton icon="delete" label="Rimuovi il mazzo" onPress={remove} />
+            <TextButton icon="delete" label={t`Rimuovi il mazzo`} onPress={remove} />
           )}
         </View>
       </ScrollView>
@@ -167,10 +169,10 @@ function Opening({ deck, onOpen }: SectionProps) {
   const { isDark } = useTheme();
   const tint = deckTint(deck.tinta, isDark);
   const figures = [
-    [String(deck.tot), "carte"],
-    [String(deck.terre), "terre"],
-    [String(deck.creature), "creature"],
-    [decimal(deck.media), "costo medio"],
+    [String(deck.tot), t`carte`],
+    [String(deck.terre), t`terre`],
+    [String(deck.creature), t`creature`],
+    [decimal(deck.media), t`costo medio`],
     ...(deck.bracket ? [[deck.bracket.valore, "Bracket"]] : []),
   ];
   return (
@@ -178,7 +180,7 @@ function Opening({ deck, onOpen }: SectionProps) {
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={[styles.opening, { backgroundColor: tint.background }]}>
       <DeckFan deck={deck} width={Math.max(width - 32, 0)} onOpen={onOpen} />
-      <ManaCost cost={deck.ci.map((c) => `{${c}}`).join("") || "{C}"} size={26} label="Colori" />
+      <ManaCost cost={deck.ci.map((c) => `{${c}}`).join("") || "{C}"} size={26} label={t`Colori`} />
       <View>
         <ThemedText type="title" accessibilityRole="header" style={{ color: tint.text }}>
           {deck.nome}
@@ -208,7 +210,7 @@ function CardList({ deck, onOpen }: SectionProps) {
     <>
       <TextButton
         icon="share-alt"
-        label="Invia la lista come testo"
+        label={t`Invia la lista come testo`}
         onPress={() => {
           Share.share({ message: listAsText(deck) }).catch((e) => console.warn("share", e));
         }}
@@ -216,14 +218,14 @@ function CardList({ deck, onOpen }: SectionProps) {
       {groupsOf(deck).map((group) => (
         <View key={group.name} style={styles.group}>
           <ThemedText type="defaultSemiBold" accessibilityRole="header">
-            {group.name} ({group.count})
+            {translate(group.name)} ({group.count})
           </ThemedText>
           {group.lines.map((line) => {
             const card = deck.carte[line.cardId];
             return (
               <Pressable
                 key={line.cardId}
-                accessibilityHint={card.oracleId ? "Mostra la carta" : undefined}
+                accessibilityHint={card.oracleId ? t`Mostra la carta` : undefined}
                 accessibilityRole="button"
                 disabled={!card.oracleId}
                 onPress={() => onOpen(line.cardId)}
@@ -250,7 +252,7 @@ function Sources({ deck }: SectionProps) {
   return (
     <View style={styles.sources}>
       <ThemedText>
-        {deck.origine === "app" ? "Composto nell’app. Ultima modifica:" : "Lista e giudizi al"}{" "}
+        {deck.origine === "app" ? t`Composto nell’app. Ultima modifica:` : t`Lista e giudizi al`}{" "}
         {longDate(deck.data)}.
       </ThemedText>
       {!!deck.limiti && <ThemedText>{deck.limiti}</ThemedText>}
@@ -259,17 +261,19 @@ function Sources({ deck }: SectionProps) {
           {f.descrizione}: {f.percorso}
         </ThemedText>
       ))}
-      <ThemedText style={[styles.small, { color: muted }]}>
-        Immagini e dati delle carte: Scryfall. {FAN_CONTENT}
-      </ThemedText>
+      <ThemedText
+        style={[
+          styles.small,
+          { color: muted },
+        ]}>{t`Immagini e dati delle carte: Scryfall. ${FAN_CONTENT}`}</ThemedText>
     </View>
   );
 }
 
 // Senza Intl: su Android dipende dalla versione del motore.
-const decimal = (n: number) => n.toFixed(2).replace(".", ",");
+const decimal = (n: number) => n.toFixed(2).replace(".", LANG === "it" ? "," : ".");
 const MONTHS =
-  "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre".split(
+  t`gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre`.split(
     " "
   );
 function longDate(iso: string): string {

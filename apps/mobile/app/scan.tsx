@@ -22,6 +22,7 @@ import {
 } from "@/src/collection/collection";
 import { editionLabel } from "@/src/collection/scryfall";
 import { identify, type Match } from "@/src/scan/identify";
+import { t } from "@/src/i18n/t";
 
 type State =
   | { name: "ready"; message: string }
@@ -29,7 +30,7 @@ type State =
   | { name: "saving" }
   | ({ name: "found"; owned: number; unassigned: number } & Match);
 
-const HINT = "Metti la carta intera nel riquadro, dritta e ben illuminata.";
+const HINT = t`Metti la carta intera nel riquadro, dritta e ben illuminata.`;
 
 export default function ScanScreen() {
   const { session } = useAuth();
@@ -39,13 +40,10 @@ export default function ScanScreen() {
   return (
     <ThemedView style={[styles.screen, styles.permission]}>
       <Mark size={96} />
-      <ThemedText>
-        Per riconoscere le carte serve la fotocamera. Le foto vengono lette su questo telefono e poi
-        cancellate: a Scryfall arriva solo il testo letto.
-      </ThemedText>
+      <ThemedText>{t`Per riconoscere le carte serve la fotocamera. Le foto vengono lette su questo telefono e poi cancellate: a Scryfall arriva solo il testo letto.`}</ThemedText>
       <MainButton
         icon={permission.canAskAgain ? "camera" : "setting"}
-        label={permission.canAskAgain ? "Consenti la fotocamera" : "Apri le impostazioni"}
+        label={permission.canAskAgain ? t`Consenti la fotocamera` : t`Apri le impostazioni`}
         onPress={() => void (permission.canAskAgain ? ask() : Linking.openSettings())}
       />
     </ThemedView>
@@ -75,7 +73,7 @@ function Scanner({ userId }: { userId: string }) {
       const lines = await textReader!.readLines(photo.uri).finally(() => forget(photo.uri));
       const match = await identify(lines, current.signal);
       if (current.signal.aborted) return;
-      if (!match) return ready("Carta non riconosciuta. Avvicinati, evita i riflessi e riprova.");
+      if (!match) return ready(t`Carta non riconosciuta. Avvicinati, evita i riflessi e riprova.`);
       const same = (await listCards(userId)).filter((c) => c.oracleId === match.card.oracleId);
       setState({
         name: "found",
@@ -86,7 +84,7 @@ function Scanner({ userId }: { userId: string }) {
     } catch (e) {
       if (current.signal.aborted) return;
       console.warn("scan", e);
-      ready("Riconoscimento non riuscito. Controlla la connessione e riprova.");
+      ready(t`Riconoscimento non riuscito. Controlla la connessione e riprova.`);
     }
   }
 
@@ -95,10 +93,10 @@ function Scanner({ userId }: { userId: string }) {
     try {
       await change();
       setAdded((n) => n + 1);
-      ready(`${done}: ${card.name}. Passa alla prossima.`);
+      ready(t`${done}: ${card.name}. Passa alla prossima.`);
     } catch (e) {
       console.warn("scan save", e);
-      ready("Carta non salvata. Riprova.");
+      ready(t`Carta non salvata. Riprova.`);
     }
   }
 
@@ -110,8 +108,8 @@ function Scanner({ userId }: { userId: string }) {
     });
   }
 
-  const add = (card: Card) => save(card, () => changeQuantity(userId, card, 1), "Aggiunta");
-  const assign = (card: Card) => save(card, () => addEdition(userId, card), "Edizione assegnata");
+  const add = (card: Card) => save(card, () => changeQuantity(userId, card, 1), t`Aggiunta`);
+  const assign = (card: Card) => save(card, () => addEdition(userId, card), t`Edizione assegnata`);
 
   return (
     <ThemedView style={styles.screen}>
@@ -142,11 +140,11 @@ function Scanner({ userId }: { userId: string }) {
         ) : (
           <>
             <ThemedText accessibilityLiveRegion="polite">
-              {state.name === "ready" ? state.message : "Lettura della carta…"}
+              {state.name === "ready" ? state.message : t`Lettura della carta…`}
             </ThemedText>
             <View style={styles.actions}>
               <MainButton
-                label="Scansiona"
+                label={t`Scansiona`}
                 disabled={state.name !== "ready" || !cameraReady}
                 icon="camera"
                 busy={state.name !== "ready"}
@@ -154,11 +152,11 @@ function Scanner({ userId }: { userId: string }) {
               />
               <TextButton
                 icon="bulb"
-                label={torch ? "Spegni la luce" : "Accendi la luce"}
+                label={torch ? t`Spegni la luce` : t`Accendi la luce`}
                 onPress={() => setTorch(!torch)}
               />
             </View>
-            {added > 0 && <ThemedText>Carte registrate ora: {added}</ThemedText>}
+            {added > 0 && <ThemedText>{t`Carte registrate ora: ${added}`}</ThemedText>}
           </>
         )}
       </ScrollView>
@@ -184,36 +182,35 @@ function Found(props: {
           {card.printedName && card.printedName !== card.name && (
             <ThemedText>{card.printedName}</ThemedText>
           )}
-          <ThemedText>{known ? editionLabel(card) : "Edizione non letta"}</ThemedText>
+          <ThemedText>{known ? editionLabel(card) : t`Edizione non letta`}</ThemedText>
           {owned > 0 && (
-            <ThemedText>
-              Ne hai già {owned}
-              {unassigned > 0 && `, di cui ${unassigned} senza edizione`}.
-            </ThemedText>
+            <ThemedText>{t`Ne hai già ${owned}${unassigned > 0 && t`, di cui ${unassigned} senza edizione`}.`}</ThemedText>
           )}
         </View>
       </View>
       {!sure && (
-        <ThemedText type="defaultSemiBold">
-          Il nome non si legge bene: controlla che sia la carta giusta.
-        </ThemedText>
+        <ThemedText type="defaultSemiBold">{t`Il nome non si legge bene: controlla che sia la carta giusta.`}</ThemedText>
       )}
       <View style={styles.actions}>
         {!known && (
-          <MainButton icon="picture" label="Scegli l’edizione" onPress={props.onEditions} />
+          <MainButton icon="picture" label={t`Scegli l’edizione`} onPress={props.onEditions} />
         )}
         {known && unassigned > 0 && (
-          <MainButton icon="check" label="È una che ho già" onPress={props.onAssign} />
+          <MainButton icon="check" label={t`È una che ho già`} onPress={props.onAssign} />
         )}
         <MainButton
           icon="plus"
-          label={!known ? "Aggiungi senza edizione" : unassigned ? "È una copia nuova" : "Aggiungi"}
+          label={
+            !known ? t`Aggiungi senza edizione` : unassigned ? t`È una copia nuova` : t`Aggiungi`
+          }
           onPress={props.onAdd}
         />
       </View>
       <View style={styles.actions}>
-        <TextButton icon="close" label="Non è questa" onPress={props.onDiscard} />
-        {known && <TextButton icon="picture" label="Altre edizioni" onPress={props.onEditions} />}
+        <TextButton icon="close" label={t`Non è questa`} onPress={props.onDiscard} />
+        {known && (
+          <TextButton icon="picture" label={t`Altre edizioni`} onPress={props.onEditions} />
+        )}
       </View>
     </>
   );

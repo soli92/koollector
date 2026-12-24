@@ -1,5 +1,6 @@
 import type { Card } from "./collection";
 import type { Details } from "./details";
+import { t } from "../i18n/t";
 
 type Images = { small?: string };
 type Face = {
@@ -31,17 +32,17 @@ type ScryfallCard = Face & {
 type Page = { data: ScryfallCard[]; next_page?: string; not_found?: object[] };
 
 export const LANGUAGES: Record<string, string> = {
-  it: "Italiano",
-  en: "Inglese",
-  fr: "Francese",
-  de: "Tedesco",
-  es: "Spagnolo",
-  pt: "Portoghese",
-  ja: "Giapponese",
-  ko: "Coreano",
-  ru: "Russo",
-  zhs: "Cinese semplificato",
-  zht: "Cinese tradizionale",
+  it: t`Italiano`,
+  en: t`Inglese`,
+  fr: t`Francese`,
+  de: t`Tedesco`,
+  es: t`Spagnolo`,
+  pt: t`Portoghese`,
+  ja: t`Giapponese`,
+  ko: t`Coreano`,
+  ru: t`Russo`,
+  zhs: t`Cinese semplificato`,
+  zht: t`Cinese tradizionale`,
 };
 
 const searchUrl = (query: string, options: string) =>
@@ -207,7 +208,7 @@ export const backOf = (url: string | null) => url?.replace("/front/", "/back/") 
 
 /** Per esempio «Magic 2010 · n. 146 · Italiano». */
 export function editionLabel(card: Card): string {
-  if (!card.setName) return "Edizione da scegliere";
+  if (!card.setName) return t`Edizione da scegliere`;
   const lang = card.lang && (LANGUAGES[card.lang] ?? card.lang.toUpperCase());
   return [card.setName, `n. ${card.collectorNumber}`, lang].filter(Boolean).join(" · ");
 }

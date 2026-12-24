@@ -8,18 +8,20 @@ import { Mark } from "@/components/logo";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useAuth } from "@/src/auth/AuthContext";
+import { isGuest } from "@/src/auth/storage";
 import { downloadTexts } from "@/src/decks/texts";
 import { acceptInvite, readInvite, sharingError, type DeckInvite } from "@/src/decks/sharing";
 import { syncShared } from "@/src/sync/syncShared";
 import { useColors } from "@/src/theme/ThemeContext";
 
 import LoginScreen from "./login";
+import { t } from "@/src/i18n/t";
 
 /** Si arriva dal link di un invito. Senza accesso lo chiede qui, cosi' l'invito non si perde. */
 export default function InviteScreen() {
   const { session } = useAuth();
   const { token } = useLocalSearchParams<{ token?: string }>();
-  if (!session) return <LoginScreen />;
+  if (!session || isGuest(session)) return <LoginScreen forInvite />;
   return <Invite key={token} token={token ?? ""} />;
 }
 
@@ -66,29 +68,29 @@ function Invite({ token }: { token: string }) {
           <ThemedText type="subtitle" accessibilityRole="header" style={styles.centered}>
             {invite.deckName}
           </ThemedText>
-          <ThemedText style={styles.centered}>
-            {invite.ownerName ?? "Un altro utente"} ti invita a vedere questo mazzo, in sola
-            lettura. Se accetti, vedrà il nome del tuo account.
-          </ThemedText>
+          <ThemedText
+            style={
+              styles.centered
+            }>{t`${invite.ownerName ?? t`Un altro utente`} ti invita a vedere questo mazzo, in sola lettura. Se accetti, vedrà il nome del tuo account.`}</ThemedText>
           <View>
             <MainButton
               busy={isBusy}
               disabled={isBusy}
               icon="check"
-              label="Accetta l’invito"
+              label={t`Accetta l’invito`}
               onPress={() => void accept()}
             />
           </View>
         </>
       )}
-      {!invite && !error && <Loading inline label="Apro l’invito…" />}
+      {!invite && !error && <Loading inline label={t`Apro l’invito…`} />}
       {error && (
         <ThemedText accessibilityRole="alert" style={[styles.centered, { color: errorColor }]}>
           {error}
         </ThemedText>
       )}
       <TextButton
-        label={invite ? "Non ora" : "Vai ai mazzi"}
+        label={invite ? t`Non ora` : t`Vai ai mazzi`}
         onPress={() => router.replace("/decks")}
       />
     </ThemedView>

@@ -4,6 +4,7 @@ import { StyleSheet, TextInput, View } from "react-native";
 
 import { IconButton } from "@/components/card";
 import { useTheme } from "@/src/theme/ThemeContext";
+import { t } from "@/src/i18n/t";
 
 /** Campo di ricerca; `children` sono altre azioni, in fondo al campo. */
 export function SearchField(props: {
@@ -30,7 +31,11 @@ export function SearchField(props: {
         value={props.value}
       />
       {props.value !== "" && (
-        <IconButton icon="close" label="Cancella la ricerca" onPress={() => props.onChange("")} />
+        <IconButton
+          icon="close"
+          label={t`Cancella la ricerca`}
+          onPress={() => props.onChange("")}
+        />
       )}
       {props.children}
     </View>

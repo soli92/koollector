@@ -11,6 +11,7 @@ import {
 import { AppState } from "react-native";
 
 import { SessionExpiredError, useAuth } from "@/src/auth/AuthContext";
+import { GUEST_ID } from "@/src/auth/storage";
 import { countPending } from "@/src/collection/collection";
 import { countPendingDecks } from "@/src/decks/store";
 import { downloadTexts } from "@/src/decks/texts";
@@ -18,8 +19,10 @@ import { downloadTexts } from "@/src/decks/texts";
 import { syncDecks } from "./syncDecks";
 import { syncPersonal } from "./syncService";
 import { syncShared } from "./syncShared";
+import { t } from "../i18n/t";
 
-type SyncState = "idle" | "running" | "done" | "failed" | "expired";
+/** «local»: uso senza account, non c'e' nulla da sincronizzare. */
+type SyncState = "idle" | "running" | "done" | "failed" | "expired" | "local";
 
 type Sync = {
   state: SyncState;
@@ -45,7 +48,7 @@ const PAUSE_MS = 3000;
 
 export function SyncProvider({ userId, children }: { userId: string; children: ReactNode }) {
   const { freshSession } = useAuth();
-  const [state, setState] = useState<SyncState>("idle");
+  const [state, setState] = useState<SyncState>(userId === GUEST_ID ? "local" : "idle");
   const [pending, setPending] = useState(0);
   const [finished, setFinished] = useState(0);
   const running = useRef(false);
@@ -53,6 +56,7 @@ export function SyncProvider({ userId, children }: { userId: string; children: R
   const known = useRef(0);
 
   const readPending = useCallback(async () => {
+    if (userId === GUEST_ID) return 0;
     const [cards, decks] = await Promise.all([countPending(userId), countPendingDecks(userId)]);
     const count = cards + decks;
     setPending(count);
@@ -60,7 +64,7 @@ export function SyncProvider({ userId, children }: { userId: string; children: R
   }, [userId]);
 
   const run = useCallback(async () => {
-    if (running.current) return;
+    if (running.current || userId === GUEST_ID) return;
     running.current = true;
     clearTimeout(timer.current);
     setState("running");
@@ -116,13 +120,14 @@ export function SyncProvider({ userId, children }: { userId: string; children: R
 }
 
 export function syncLabel({ state, pending }: Pick<Sync, "state" | "pending">): string {
-  const waiting = pending === 1 ? "1 modifica da inviare" : `${pending} modifiche da inviare`;
-  if (state === "running") return "Sincronizzazione in corso…";
-  if (state === "expired") return "Accesso scaduto: esci e rientra per sincronizzare";
+  const waiting = pending === 1 ? t`1 modifica da inviare` : t`${pending} modifiche da inviare`;
+  if (state === "local") return t`Solo su questo dispositivo`;
+  if (state === "running") return t`Sincronizzazione in corso…`;
+  if (state === "expired") return t`Accesso scaduto: esci e rientra per sincronizzare`;
   if (state === "failed")
     return pending
-      ? `Non sincronizzata. ${waiting}`
-      : "Non sincronizzata. Controlla la connessione";
+      ? t`Non sincronizzata. ${waiting}`
+      : t`Non sincronizzata. Controlla la connessione`;
   if (pending) return waiting;
-  return state === "done" ? "Sincronizzata" : "";
+  return state === "done" ? t`Sincronizzata` : "";
 }

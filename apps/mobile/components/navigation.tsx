@@ -9,14 +9,15 @@ import { ThemedText } from "@/components/themed-text";
 import { useSizeClass } from "@/src/layout/useSizeClass";
 import { navWidth } from "@/src/layout/sizeClass";
 import { useColors } from "@/src/theme/ThemeContext";
+import { t } from "@/src/i18n/t";
 
 type Section = { href: "/" | "/decks" | "/profile" | "/settings"; label: string; icon: IconName };
 
 const SECTIONS: Section[] = [
-  { href: "/", label: "Collezione", icon: "book" },
-  { href: "/decks", label: "Mazzi", icon: "switcher" },
-  { href: "/profile", label: "Profilo", icon: "user" },
-  { href: "/settings", label: "Impostazioni", icon: "setting" },
+  { href: "/", label: t`Collezione`, icon: "book" },
+  { href: "/decks", label: t`Mazzi`, icon: "switcher" },
+  { href: "/profile", label: t`Profilo`, icon: "user" },
+  { href: "/settings", label: t`Impostazioni`, icon: "setting" },
 ];
 
 /** La sezione a cui appartiene una schermata aperta sopra le altre. */

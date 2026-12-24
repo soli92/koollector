@@ -12,6 +12,7 @@ import { useAuth } from "@/src/auth/AuthContext";
 import { listCards, type Card } from "@/src/collection/collection";
 import { searchLabel, useCardSearch } from "@/src/collection/useCardSearch";
 import { useColors } from "@/src/theme/ThemeContext";
+import { t } from "@/src/i18n/t";
 
 export default function AddScreen() {
   const { session } = useAuth();
@@ -31,7 +32,7 @@ function AddCards({ userId }: { userId: string }) {
     <ThemedView style={styles.screen}>
       <SearchField
         autoFocus
-        label="Nome della carta, in italiano o in inglese"
+        label={t`Nome della carta, in italiano o in inglese`}
         value={query}
         onChange={setQuery}
       />
@@ -54,11 +55,11 @@ function AddCards({ userId }: { userId: string }) {
         )}
         ListFooterComponent={
           state === "loading" ? (
-            <Loading inline label="Cerco la carta…" />
+            <Loading inline label={t`Cerco la carta…`} />
           ) : (
             <ThemedText accessibilityLiveRegion="polite" style={[styles.message, { color: muted }]}>
               {state === "idle"
-                ? "Scrivi il nome, scegli la carta e poi l’edizione che hai in mano."
+                ? t`Scrivi il nome, scegli la carta e poi l’edizione che hai in mano.`
                 : searchLabel(state, results.length)}
             </ThemedText>
           )
@@ -70,10 +71,10 @@ function AddCards({ userId }: { userId: string }) {
 
 function Result({ card, owned, onOpen }: { card: Card; owned: number; onOpen: () => void }) {
   const { muted, divider } = useColors();
-  const copies = owned === 0 ? "" : owned === 1 ? "Ne hai 1 copia" : `Ne hai ${owned} copie`;
+  const copies = owned === 0 ? "" : owned === 1 ? t`Ne hai 1 copia` : t`Ne hai ${owned} copie`;
   return (
     <Pressable
-      accessibilityHint="Mostra le edizioni"
+      accessibilityHint={t`Mostra le edizioni`}
       accessibilityRole="button"
       onPress={onOpen}
       style={({ pressed }) => [

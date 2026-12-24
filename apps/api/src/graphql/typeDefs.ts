@@ -24,6 +24,8 @@ export const typeDefs = `#graphql
     acceptDeckInvite(token: String!): String!
     "Toglie l'accesso o annulla l'invito. Lo puo' fare il proprietario o chi e' invitato."
     endDeckShare(id: String!): Boolean!
+    "Elimina per sempre l'account e tutti i suoi dati."
+    deleteAccount: Boolean!
   }
 
   type Subscription {

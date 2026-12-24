@@ -7,6 +7,7 @@ import type { IconName } from "@/components/buttons";
 import { ThemedText } from "@/components/themed-text";
 import { imageAt } from "@/src/collection/scryfall";
 import { useColors } from "@/src/theme/ThemeContext";
+import { t } from "@/src/i18n/t";
 
 /** Carta intera, senza ritagli: Scryfall chiede che artista e copyright restino visibili. */
 export function CardImage({ imageUrl, width }: { imageUrl: string | null; width: number }) {
@@ -37,7 +38,7 @@ export function CardImage({ imageUrl, width }: { imageUrl: string | null; width:
   return (
     <View style={[size, styles.noImage, { borderColor: outline }]}>
       <ThemedText accessible={false} style={[styles.small, { color: muted }]}>
-        {width > 100 ? "Immagine non disponibile" : "?"}
+        {width > 100 ? t`Immagine non disponibile` : "?"}
       </ThemedText>
     </View>
   );
@@ -75,7 +76,7 @@ export function Quantity(props: {
         <>
           <IconButton
             icon="minus"
-            label={`Togli una copia di ${props.subject}`}
+            label={t`Togli una copia di ${props.subject}`}
             onPress={() => props.onChange(-1)}
           />
           <ThemedText accessibilityLabel={`${props.value} possedute`} style={styles.quantity}>
@@ -85,7 +86,7 @@ export function Quantity(props: {
       )}
       <IconButton
         icon="plus"
-        label={`Aggiungi una copia di ${props.subject}`}
+        label={t`Aggiungi una copia di ${props.subject}`}
         onPress={() => props.onChange(1)}
       />
     </View>

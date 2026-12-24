@@ -79,6 +79,16 @@ export async function saveDecks(userId: string, decks: SavedDeck[]): Promise<voi
   );
 }
 
+export const savedDecks = async (userId: string): Promise<SavedDeck[]> =>
+  (await readDecks(userId)).map(({ deck }) => deck);
+
+/** Aggiunge i mazzi. Se uno c'e' gia', resta il piu' recente. */
+export async function mergeDecks(userId: string, decks: SavedDeck[]): Promise<void> {
+  const dates = new Map((await savedDecks(userId)).map((d) => [d.id, d.data]));
+  const wanted = decks.filter((d) => d.data > (dates.get(d.id) ?? ""));
+  if (wanted.length) await saveDecks(userId, wanted);
+}
+
 export async function listDecks(userId: string): Promise<DeckSummary[]> {
   const rows = await readDecks(userId);
   return rows

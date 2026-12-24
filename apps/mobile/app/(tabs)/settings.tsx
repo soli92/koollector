@@ -12,6 +12,7 @@ import { useAuth } from "@/src/auth/AuthContext";
 import { FAN_CONTENT } from "@/src/fanContent";
 import { useColors, useThemeChoice } from "@/src/theme/ThemeContext";
 import { THEME_IDS, THEMES, type Theme } from "@/src/theme/themes";
+import { t } from "@/src/i18n/t";
 
 export default function SettingsScreen() {
   const { session } = useAuth();
@@ -22,11 +23,11 @@ export default function SettingsScreen() {
   return (
     <ThemedView style={styles.screen}>
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 12 }]}>
-        <ScreenTitle title="Impostazioni" />
-        <Title icon="bg-colors" text="Tema" />
+        <ScreenTitle title={t`Impostazioni`} />
+        <Title icon="bg-colors" text={t`Tema`} />
         <View accessibilityRole="radiogroup" style={styles.themes}>
           <ThemeOption
-            label="Come il dispositivo"
+            label={t`Come il dispositivo`}
             theme={theme}
             selected={choice === null}
             onPress={() => choose(null)}
@@ -44,9 +45,10 @@ export default function SettingsScreen() {
 
         <View style={styles.about}>
           <Logo />
-          <ThemedText style={{ color: theme.colors.muted }}>
-            Versione {Constants.expoConfig?.version} ({Constants.expoConfig?.android?.versionCode})
-          </ThemedText>
+          <ThemedText
+            style={{
+              color: theme.colors.muted,
+            }}>{t`Versione ${Constants.expoConfig?.version} (${Constants.expoConfig?.android?.versionCode})`}</ThemedText>
         </View>
         <ThemedText style={[styles.legal, { color: theme.colors.muted }]}>{FAN_CONTENT}</ThemedText>
       </ScrollView>

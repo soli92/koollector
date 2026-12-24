@@ -2,6 +2,7 @@ import { Alert } from "react-native";
 
 import { changeQuantity, type OwnedCard } from "@/src/collection/collection";
 import { editionLabel } from "@/src/collection/scryfall";
+import { t } from "@/src/i18n/t";
 
 /** Aggiunge o toglie copie; prima di togliere l'ultima chiede conferma. */
 export function changeCopies(
@@ -15,11 +16,11 @@ export function changeCopies(
       .then(onDone)
       .catch((e) => {
         console.warn("changeQuantity", e);
-        Alert.alert("Modifica non salvata", "Riprova.");
+        Alert.alert(t`Modifica non salvata`, t`Riprova.`);
       });
   if (card.quantity + delta > 0) return void apply();
-  Alert.alert("Togliere la carta?", `${card.name}\n${editionLabel(card)}`, [
-    { text: "Annulla", style: "cancel" },
-    { text: "Togli", style: "destructive", onPress: () => void apply() },
+  Alert.alert(t`Togliere la carta?`, `${card.name}\n${editionLabel(card)}`, [
+    { text: t`Annulla`, style: "cancel" },
+    { text: t`Togli`, style: "destructive", onPress: () => void apply() },
   ]);
 }

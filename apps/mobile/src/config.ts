@@ -14,3 +14,5 @@ export const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
 
 export const IS_GOOGLE_CONFIGURED =
   GOOGLE_WEB_CLIENT_ID !== "" && (Platform.OS !== "ios" || GOOGLE_IOS_CLIENT_ID !== "");
+
+export const PRIVACY_URL = `${API_URL}/privacy`;

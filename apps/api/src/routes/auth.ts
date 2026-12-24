@@ -18,12 +18,14 @@ type UserRow = { id: string; display_name: string; email: string; created: boole
 /**
  * Registrazione e accesso sono la stessa chiamata: il primo ingresso con un account
  * Google crea l'utente (`created: true`), i successivi ne aggiornano nome ed email.
+ * Con `renew` l'utente deve esistere gia': un telefono rimasto connesso rinnova la sessione da solo,
+ * e non deve ricreare un account eliminato altrove.
  */
 export function buildAuthRouter(pool: Pool): Router {
   const router = Router();
 
   router.post("/exchange", async (req, res) => {
-    const { provider, idToken } = (req.body ?? {}) as { provider?: unknown; idToken?: unknown };
+    const { provider, idToken, renew } = (req.body ?? {}) as Record<string, unknown>;
 
     if (typeof provider !== "string" || typeof idToken !== "string" || !provider || !idToken) {
       res.status(400).json({ error: "provider and idToken are required" });
@@ -50,6 +52,16 @@ export function buildAuthRouter(pool: Pool): Router {
     }
 
     try {
+      if (renew === true) {
+        const known = await pool.query(
+          "SELECT 1 FROM users WHERE provider = $1 AND provider_id = $2",
+          [provider, profile.providerId]
+        );
+        if (!known.rowCount) {
+          res.status(404).json({ error: "Account not found" });
+          return;
+        }
+      }
       // Il predicato WHERE serve a Postgres per riconoscere l'indice parziale idx_users_provider_id.
       // xmax = 0 solo sulle righe appena inserite: distingue la registrazione dall'accesso.
       const result = await pool.query<UserRow>(

@@ -1,38 +1,45 @@
-import type { RequestHandler } from "express";
+import { page } from "./page.js";
+
+const TEXT = {
+  it: {
+    title: "Un mazzo condiviso con te",
+    social: "Un mazzo condiviso con te su Koollector",
+    intro:
+      "Qualcuno ti ha invitato a vedere un suo mazzo su Koollector. Aprilo nell'app, accedi e accetta l'invito.",
+    open: "Apri in Koollector",
+    help: "Non succede nulla? Serve l'app Koollector sul telefono: chiedila a chi ti ha invitato, poi torna su questo link.",
+    bad: "Questo link non è completo. Chiedi a chi ti ha invitato di mandartelo di nuovo.",
+  },
+  en: {
+    title: "A deck shared with you",
+    social: "A deck shared with you on Koollector",
+    intro:
+      "Someone invited you to view one of their decks on Koollector. Open it in the app, sign in and accept the invite.",
+    open: "Open in Koollector",
+    help: "Nothing happens? You need the Koollector app on your phone: ask the person who invited you, then come back to this link.",
+    bad: "This link is incomplete. Ask the person who invited you to send it again.",
+  },
+};
 
 /**
  * Pagina del link d'invito. Le app di messaggistica rendono toccabili solo gli indirizzi https:
  * da qui il pulsante apre l'app. Il segreto sta dopo «#», che il browser non manda al server:
  * non finisce nei log ne' nelle anteprime dei messaggi.
  */
-const PAGE = `<!doctype html>
-<html lang="it">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<meta property="og:title" content="Un mazzo condiviso con te su Koollector">
-<title>Invito — Koollector</title>
-<style>
-  :root { color-scheme: light dark; }
-  body { font: 18px/1.5 system-ui, sans-serif; margin: 0; padding: 48px 24px; }
-  main { max-width: 480px; margin: 0 auto; }
-  h1 { font-size: 28px; line-height: 1.2; }
-  a { display: inline-block; margin: 8px 0 16px; padding: 14px 28px; border-radius: 28px;
-      background: #6a1b3f; color: #fff; font-weight: 600; text-decoration: none; }
-  [hidden] { display: none; }
-</style>
-</head>
-<body>
-<main>
-  <h1>Un mazzo condiviso con te</h1>
+export const invitePage = page({
+  title: { it: "Invito", en: "Invite" },
+  hasScript: true,
+  head: (lang) => `<meta name="robots" content="noindex">
+<meta property="og:title" content="${TEXT[lang].social}">`,
+  body: (lang) => {
+    const t = TEXT[lang];
+    return `  <h1>${t.title}</h1>
   <div id="ok" hidden>
-    <p>Qualcuno ti ha invitato a vedere un suo mazzo su Koollector. Aprilo nell'app, accedi e accetta l'invito.</p>
-    <a id="open" href="#">Apri in Koollector</a>
-    <p>Non succede nulla? Serve l'app Koollector sul telefono: chiedila a chi ti ha invitato, poi torna su questo link.</p>
+    <p>${t.intro}</p>
+    <a id="open" class="button" href="#">${t.open}</a>
+    <p>${t.help}</p>
   </div>
-  <p id="bad">Questo link non è completo. Chiedi a chi ti ha invitato di mandartelo di nuovo.</p>
-</main>
+  <p id="bad">${t.bad}</p>
 <script>
   function show() {
     var token = location.hash.slice(1), ok = /^[\\w-]{43}$/.test(token);
@@ -42,18 +49,6 @@ const PAGE = `<!doctype html>
   }
   show();
   addEventListener("hashchange", show);
-</script>
-</body>
-</html>`;
-
-export const invitePage: RequestHandler = (_req, res) => {
-  res
-    .set({
-      "Content-Security-Policy":
-        "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
-      "Referrer-Policy": "no-referrer",
-      "Cache-Control": "public, max-age=300",
-    })
-    .type("html")
-    .send(PAGE);
-};
+</script>`;
+  },
+});

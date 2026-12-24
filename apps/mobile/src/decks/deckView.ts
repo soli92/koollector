@@ -1,9 +1,10 @@
 import type { DeckCard, DeckLine, SavedDeck } from "./store";
+import { t } from "../i18n/t";
 
 /** Le sezioni della pagina, nell'ordine dei report. Una sezione senza dati non si mostra. */
 const SECTIONS = [
-  { id: "lista", title: "La lista", has: (d: SavedDeck) => d.lista.length > 0 },
-  { id: "fonti", title: "Fonti e data", has: () => true },
+  { id: "lista", title: t`La lista`, has: (d: SavedDeck) => d.lista.length > 0 },
+  { id: "fonti", title: t`Fonti e data`, has: () => true },
 ] as const;
 
 export type SectionId = (typeof SECTIONS)[number]["id"];

@@ -11,6 +11,7 @@ import {
   DECK_SHARES,
   END_DECK_SHARE,
 } from "../graphql/sync.gql";
+import { t } from "../i18n/t";
 
 export type DeckShare = {
   id: string;
@@ -80,14 +81,13 @@ export async function acceptInvite(session: Session, token: string): Promise<str
 }
 
 const MESSAGES: Record<string, string> = {
-  INVITE_NOT_VALID:
-    "Questo invito non vale più: può essere scaduto, annullato o già usato da un’altra persona. Chiedine uno nuovo a chi te lo ha mandato.",
-  OWN_DECK: "Questo mazzo è tuo: l’invito serve alle altre persone.",
-  DECK_NOT_FOUND: "Il mazzo non è ancora online. Aspetta la fine della sincronizzazione e riprova.",
-  TOO_MANY_SHARES: "Questo mazzo ha già 50 inviti. Annullane qualcuno e riprova.",
+  INVITE_NOT_VALID: t`Questo invito non vale più: può essere scaduto, annullato o già usato da un’altra persona. Chiedine uno nuovo a chi te lo ha mandato.`,
+  OWN_DECK: t`Questo mazzo è tuo: l’invito serve alle altre persone.`,
+  DECK_NOT_FOUND: t`Il mazzo non è ancora online. Aspetta la fine della sincronizzazione e riprova.`,
+  TOO_MANY_SHARES: t`Questo mazzo ha già 50 inviti. Annullane qualcuno e riprova.`,
 };
 
 export function sharingError(e: unknown): string {
   const code = CombinedGraphQLErrors.is(e) ? e.errors[0]?.extensions?.code : undefined;
-  return MESSAGES[String(code)] ?? "Operazione non riuscita. Controlla la connessione e riprova.";
+  return MESSAGES[String(code)] ?? t`Operazione non riuscita. Controlla la connessione e riprova.`;
 }

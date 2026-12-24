@@ -17,6 +17,7 @@ import { backOf, editionLabel } from "@/src/collection/scryfall";
 import { PANEL_WIDTH } from "@/src/layout/sizeClass";
 import { decksContaining } from "@/src/decks/store";
 import { useColors } from "@/src/theme/ThemeContext";
+import { t } from "@/src/i18n/t";
 
 type Props = {
   userId: string;
@@ -76,14 +77,16 @@ export function CardDetails(props: Props) {
           {canFlip && (
             <TextButton
               icon="swap"
-              label={isBack ? "Mostra il fronte" : "Mostra il retro"}
+              label={isBack ? t`Mostra il fronte` : t`Mostra il retro`}
               onPress={() => setIsBack(!isBack)}
             />
           )}
           {!hasPrint && front && (
-            <ThemedText style={[styles.small, { color: muted }]}>
-              Una stampa di esempio{total > 0 && ": l’edizione non è scelta"}.
-            </ThemedText>
+            <ThemedText
+              style={[
+                styles.small,
+                { color: muted },
+              ]}>{t`Una stampa di esempio${total > 0 && t`: l’edizione non è scelta`}.`}</ThemedText>
           )}
         </View>
 
@@ -91,32 +94,32 @@ export function CardDetails(props: Props) {
           <FaceText key={i} face={face} isFirst={i === 0} />
         ))}
         {printedName && (
-          <ThemedText style={{ color: muted }}>Nome sulla carta: {printedName}</ThemedText>
+          <ThemedText style={{ color: muted }}>{t`Nome sulla carta: ${printedName}`}</ThemedText>
         )}
         {!details?.faces?.length && (
           <View>
             {!!details?.typeLine && <ThemedText>{details.typeLine}</ThemedText>}
             {!details?.faces && !failed ? (
-              <Loading inline label="Carico il testo…" />
+              <Loading inline label={t`Carico il testo…`} />
             ) : (
               <ThemedText accessibilityLiveRegion="polite" style={{ color: muted }}>
                 {details?.faces
-                  ? "Scryfall non ha il testo di questa carta."
-                  : "Testo non ancora scaricato. Serve la connessione solo la prima volta."}
+                  ? t`Scryfall non ha il testo di questa carta.`
+                  : t`Testo non ancora scaricato. Serve la connessione solo la prima volta.`}
               </ThemedText>
             )}
-            {failed && <TextButton icon="reload" label="Riprova" onPress={retry} />}
+            {failed && <TextButton icon="reload" label={t`Riprova`} onPress={retry} />}
           </View>
         )}
 
         <View>
           <ThemedText type="defaultSemiBold" accessibilityRole="header">
-            {total === 0 ? "Non è nella collezione" : `Le tue copie: ${total}`}
+            {total === 0 ? t`Non è nella collezione` : t`Le tue copie: ${total}`}
           </ThemedText>
           {copies.map((copy) => (
             <View key={copy.cardId} style={[styles.copy, { borderColor: divider }]}>
               <Pressable
-                accessibilityHint="Mostra questa edizione"
+                accessibilityHint={t`Mostra questa edizione`}
                 accessibilityRole="button"
                 accessibilityState={{ selected: copy === shown }}
                 onPress={() => {
@@ -128,7 +131,7 @@ export function CardDetails(props: Props) {
                   style={
                     copy === shown && copies.length > 1 && { color: primary, fontWeight: "600" }
                   }>
-                  {hasEdition(copy) ? editionLabel(copy) : "Edizione non scelta"}
+                  {hasEdition(copy) ? editionLabel(copy) : t`Edizione non scelta`}
                 </ThemedText>
               </Pressable>
               <Quantity
@@ -140,24 +143,21 @@ export function CardDetails(props: Props) {
           ))}
           <TextButton
             icon="appstore"
-            label={copies.some((c) => !hasEdition(c)) ? "Scegli l’edizione" : "Tutte le edizioni"}
+            label={copies.some((c) => !hasEdition(c)) ? t`Scegli l’edizione` : t`Tutte le edizioni`}
             onPress={openEditions}
           />
         </View>
 
         <View>
-          <ThemedText type="defaultSemiBold" accessibilityRole="header">
-            Nei mazzi
-          </ThemedText>
+          <ThemedText type="defaultSemiBold" accessibilityRole="header">{t`Nei mazzi`}</ThemedText>
           {decks?.length === 0 && (
-            <ThemedText style={{ color: muted }}>
-              Nessuno dei tuoi mazzi usa questa carta.
-            </ThemedText>
+            <ThemedText
+              style={{ color: muted }}>{t`Nessuno dei tuoi mazzi usa questa carta.`}</ThemedText>
           )}
           {decks?.map((d) => (
             <Pressable
               key={d.id}
-              accessibilityHint="Mostra il mazzo"
+              accessibilityHint={t`Mostra il mazzo`}
               accessibilityRole="button"
               onPress={() => router.push({ pathname: "/deck", params: { id: d.id } })}
               style={({ pressed }) => [
@@ -167,7 +167,7 @@ export function CardDetails(props: Props) {
               ]}>
               <ThemedText style={styles.deck}>{d.nome}</ThemedText>
               <ThemedText style={{ color: muted }}>
-                {d.quantita === 1 ? "1 copia" : `${d.quantita} copie`}
+                {d.quantita === 1 ? t`1 copia` : t`${d.quantita} copie`}
               </ThemedText>
             </Pressable>
           ))}

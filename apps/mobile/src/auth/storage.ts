@@ -8,6 +8,16 @@ export type Session = {
   user: { id: string; displayName: string; email: string };
 };
 
+export const GUEST_ID = "guest";
+
+/** Uso senza account: ha un archivio locale come gli altri, ma nulla va al server. */
+export const GUEST: Session = {
+  jwt: "guest",
+  expiresAt: "1970-01-01T00:00:00.000Z",
+  user: { id: GUEST_ID, displayName: "", email: "" },
+};
+export const isGuest = (session: Session) => session.user.id === GUEST_ID;
+
 export async function saveSession(session: Session): Promise<void> {
   await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session));
 }

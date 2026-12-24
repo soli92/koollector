@@ -7,6 +7,7 @@ import { MainButton, TextButton } from "@/components/buttons";
 import { CardImage, IconButton } from "@/components/card";
 import { CardDetails } from "@/components/card-details";
 import { FiltersModal } from "@/components/filters";
+import { GuestData } from "@/components/guest-data";
 import { Loading } from "@/components/loading";
 import { Mark } from "@/components/logo";
 import { ScreenTitle } from "@/components/screen-title";
@@ -24,6 +25,7 @@ import { columnsFor, hasPanel, inRows, navWidth, PANEL_WIDTH } from "@/src/layou
 import { useSizeClass } from "@/src/layout/useSizeClass";
 import { syncLabel, useSync } from "@/src/sync/SyncContext";
 import { useColors } from "@/src/theme/ThemeContext";
+import { t } from "@/src/i18n/t";
 
 export default function CollectionScreen() {
   const { session } = useAuth();
@@ -63,10 +65,10 @@ function Collection({ userId }: { userId: string }) {
   const others = wanted && !active ? notYetListed(search.results, matching) : [];
   const sections = [
     {
-      title: others.length && matching.length ? "Nella collezione" : "",
+      title: others.length && matching.length ? t`Nella collezione` : "",
       data: inRows(matching, columns),
     },
-    { title: others.length ? "Da aggiungere" : "", data: inRows(others, columns) },
+    { title: others.length ? t`Da aggiungere` : "", data: inRows(others, columns) },
   ];
   const total = countCopies(owned);
   // Su un dispositivo nuovo le carte arrivano con la prima sincronizzazione.
@@ -88,35 +90,37 @@ function Collection({ userId }: { userId: string }) {
   return (
     <ThemedView style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.list}>
-        <ScreenTitle title="Collezione">
+        <ScreenTitle title={t`Collezione`}>
           {size === "large" && (
             <IconButton
               icon={isGrid ? "unordered-list" : "appstore"}
-              label={isGrid ? "Mostra come elenco" : "Mostra come griglia"}
+              label={isGrid ? t`Mostra come elenco` : t`Mostra come griglia`}
               onPress={() => setIsGrid(!isGrid)}
             />
           )}
-          <IconButton icon="import" label="Importa" onPress={() => router.push("/import")} />
+          <IconButton icon="import" label={t`Importa`} onPress={() => router.push("/import")} />
         </ScreenTitle>
 
         <View style={styles.status}>
           <ThemedText accessibilityLiveRegion="polite" style={[styles.small, { color: muted }]}>
             {(wanted || active) && total ? `${found} di ` : ""}
-            {[!isLoading && (total === 1 ? "1 carta" : `${total} carte`), syncLabel(sync)]
+            {[!isLoading && (total === 1 ? t`1 carta` : t`${total} carte`), syncLabel(sync)]
               .filter(Boolean)
               .join(" · ")}
           </ThemedText>
           {active > 0 && (
             <TextButton
               icon="close"
-              label={`Togli i filtri (${active})`}
+              label={t`Togli i filtri (${active})`}
               onPress={() => setFilters(NO_FILTERS)}
             />
           )}
         </View>
 
-        <SearchField label="Cerca una carta" value={query} onChange={setQuery}>
-          <IconButton icon="filter" label="Filtri" onPress={() => setShowFilters(true)} />
+        <GuestData userId={userId} onMoved={() => void reload()} />
+
+        <SearchField label={t`Cerca una carta`} value={query} onChange={setQuery}>
+          <IconButton icon="filter" label={t`Filtri`} onPress={() => setShowFilters(true)} />
         </SearchField>
 
         <SectionList
@@ -158,8 +162,8 @@ function Collection({ userId }: { userId: string }) {
           }
           ListFooterComponent={
             <View style={styles.footer}>
-              {isLoading && !wanted && <Loading label="Carico la tua collezione…" />}
-              {search.state === "loading" && <Loading inline label="Cerco altre carte…" />}
+              {isLoading && !wanted && <Loading label={t`Carico la tua collezione…`} />}
+              {search.state === "loading" && <Loading inline label={t`Cerco altre carte…`} />}
               {isEmpty && <Mark size={112} />}
               <ThemedText
                 accessibilityLiveRegion="polite"
@@ -177,9 +181,9 @@ function Collection({ userId }: { userId: string }) {
         />
 
         <View style={[styles.add, { bottom: bottom + 16 }]}>
-          <MainButton label="Aggiungi" icon="plus" onPress={() => router.push("/add")} />
+          <MainButton label={t`Aggiungi`} icon="plus" onPress={() => router.push("/add")} />
           {textReader && (
-            <MainButton label="Scansiona" icon="camera" onPress={() => router.push("/scan")} />
+            <MainButton label={t`Scansiona`} icon="camera" onPress={() => router.push("/scan")} />
           )}
         </View>
       </View>
@@ -200,9 +204,11 @@ function Collection({ userId }: { userId: string }) {
           ) : (
             <View style={styles.nothing}>
               <Mark size={96} />
-              <ThemedText style={[styles.message, { color: muted }]}>
-                Scegli una carta per vederla qui.
-              </ThemedText>
+              <ThemedText
+                style={[
+                  styles.message,
+                  { color: muted },
+                ]}>{t`Scegli una carta per vederla qui.`}</ThemedText>
             </View>
           )}
         </View>
@@ -221,8 +227,8 @@ function Collection({ userId }: { userId: string }) {
   );
 }
 
-const EMPTY = "Non hai ancora nessuna carta. Tocca «Aggiungi» per cercarla per nome.";
-const NO_MATCH = "Nessuna carta della collezione rispetta questi filtri.";
+const EMPTY = t`Non hai ancora nessuna carta. Tocca «Aggiungi» per cercarla per nome.`;
+const NO_MATCH = t`Nessuna carta della collezione rispetta questi filtri.`;
 
 const countCopies = (cards: OwnedCard[]) => cards.reduce((sum, c) => sum + c.quantity, 0);
 
@@ -239,11 +245,11 @@ type CardProps = {
   onOpen: (card: OwnedCard) => void;
 };
 
-const copiesOf = (n: number) => (n === 1 ? "1 copia" : `${n} copie`);
+const copiesOf = (n: number) => (n === 1 ? t`1 copia` : t`${n} copie`);
 
 /** Cio' che cambia fra una carta posseduta e una da aggiungere. */
 const cardButton = ({ card, selected, onOpen }: CardProps) => ({
-  accessibilityHint: card.quantity > 0 ? "Mostra la carta" : "Mostra le edizioni",
+  accessibilityHint: card.quantity > 0 ? t`Mostra la carta` : t`Mostra le edizioni`,
   accessibilityRole: "button" as const,
   accessibilityState: { selected },
   onPress: () => onOpen(card),
@@ -296,8 +302,8 @@ function CardTile({ width, ...props }: CardProps & { width: `${number}%` }) {
   const { card, sample, selected } = props;
   const { muted, primary } = useColors();
   const [inner, setInner] = useState(0);
-  const copies = card.quantity > 0 ? copiesOf(card.quantity) : "Da aggiungere";
-  const edition = hasEdition(card) || card.quantity === 0 ? "" : "Edizione da scegliere";
+  const copies = card.quantity > 0 ? copiesOf(card.quantity) : t`Da aggiungere`;
+  const edition = hasEdition(card) || card.quantity === 0 ? "" : t`Edizione da scegliere`;
   return (
     <Pressable
       {...cardButton(props)}
