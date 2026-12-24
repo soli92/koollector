@@ -60,6 +60,18 @@ function RootStack() {
           options={{ title: "Importa carte", headerBackButtonDisplayMode: "minimal" }}
         />
         <Stack.Screen
+          name="decks"
+          options={{ title: "I miei mazzi", headerBackButtonDisplayMode: "minimal" }}
+        />
+        <Stack.Screen
+          name="import-decks"
+          options={{ title: "Importa mazzi", headerBackButtonDisplayMode: "minimal" }}
+        />
+        <Stack.Screen
+          name="deck"
+          options={{ title: "Mazzo", headerBackButtonDisplayMode: "minimal" }}
+        />
+        <Stack.Screen
           name="scan"
           options={{ title: "Scansiona carte", headerBackButtonDisplayMode: "minimal" }}
         />

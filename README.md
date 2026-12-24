@@ -112,6 +112,8 @@ Crea un client Android per ogni impronta SHA-1 usata (debug, release, Play Store
 
 `app/index.tsx` è la schermata principale: elenco delle carte possedute, ricerca per nome su [Scryfall](https://scryfall.com/docs/api) (anche in italiano) e quantità. Toccando una carta posseduta si apre `app/card.tsx`: immagine, retro, costo, testo e copie per edizione, leggibili anche senza rete. Da lì, o toccando una carta nuova, si arriva a `app/editions.tsx`, con le stampe in ogni lingua e le loro immagini. La logica è in `src/collection/`.
 
+«Mazzi» apre `app/decks.tsx`. I mazzi si importano dal pacchetto JSON della factory (`app/import-decks.tsx`, controllo in `src/decks/importPackage.ts`): il file entra intero o per niente, e reimportarlo aggiorna i mazzi. `app/deck.tsx` mostra ventaglio, numeri e lista con i colori dell'illustrazione, calcolati per il tema scelto (`src/decks/deckTint.ts`). I mazzi restano sul telefono e non cambiano la collezione.
+
 - Ogni utente ha una collezione personale, con lo stesso ID dell'utente, creata sul server alla prima sincronizzazione.
 - Le modifiche si salvano subito sul telefono, anche senza rete. L'app sincronizza all'apertura, quando ci torni e con il pulsante delle due frecce.
 - Una carta è identificata dall'ID Scryfall della stampa: edizione, numero e lingua hanno quantità separate. `oracle_id` raggruppa le stampe della stessa carta.

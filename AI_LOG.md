@@ -143,3 +143,10 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - 63 simboli di mana in PNG (64 px, da Scryfall). Esclusi quelli senza fondo, invisibili sui temi scuri.
 - Mazzi: una tabella sola, con il mazzo in JSON. Una seconda tabella per le carte avrebbe richiesto due scritture da tenere insieme. Mancano ancora importazione ed elenco.
 - Regola confermata: ogni credenziale vede solo le collezioni del suo titolare, anche con il futuro server MCP.
+
+## Aggiornamento 2026-12-24 — Mazzi: importazione, elenco e pagina (1.4.0)
+
+- Elenco con la carta intera del comandante, non il ritaglio dell'illustrazione: il ritaglio chiede di citare l'artista, che il pacchetto non riporta.
+- Tinte da OKLCH a esadecimale, con contrasto di almeno 4,5:1 verificato in ogni tema.
+- «Condividi la lista» usa il pannello di sistema, senza una nuova dipendenza per copiare.
+- Il dettaglio della carta elenca i mazzi che la usano. Mancano le altre sezioni dei report: carte per tipo, fonti di mana, giudizi, scambi.

@@ -92,7 +92,8 @@ function Collection({ userId }: { userId: string }) {
           disabled={sync.state === "running"}
           onPress={() => void sync.run()}
         />
-        <TextButton icon="import" label="Importa" onPress={() => router.push("/import")} />
+        <IconButton icon="import" label="Importa" onPress={() => router.push("/import")} />
+        <TextButton icon="switcher" label="Mazzi" onPress={() => router.push("/decks")} />
       </View>
 
       <View style={styles.row}>

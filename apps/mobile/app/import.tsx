@@ -1,12 +1,11 @@
-import { getDocumentAsync, type DocumentPickerAsset } from "expo-document-picker";
-import { File } from "expo-file-system";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { MainButton } from "@/components/buttons";
+import { MainButton, TextButton } from "@/components/buttons";
 import { Mark } from "@/components/logo";
+import { pickText } from "@/components/pick-text";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useAuth } from "@/src/auth/AuthContext";
@@ -48,11 +47,9 @@ function Import({ userId }: { userId: string }) {
     const current = new AbortController();
     controller.current = current;
     try {
-      const picked = await getDocumentAsync({ type: "*/*", copyToCacheDirectory: true });
-      if (picked.canceled) return;
-      setStep({ name: "reading", done: 0 });
-      const text = await readText(picked.assets[0]);
-      const file = text === null ? null : parseCards(text);
+      const picked = await pickText(MAX_FILE_BYTES, () => setStep({ name: "reading", done: 0 }));
+      if (!picked) return;
+      const file = picked.text === null ? null : parseCards(picked.text);
       if (!file?.rows.length) {
         return setStep({
           name: "start",
@@ -110,6 +107,11 @@ function Import({ userId }: { userId: string }) {
               </ThemedText>
             )}
             <MainButton icon="folder-open" label="Scegli il file" onPress={() => void pick()} />
+            <TextButton
+              icon="switcher"
+              label="Importa invece dei mazzi"
+              onPress={() => router.replace("/import-decks")}
+            />
           </>
         )}
 
@@ -203,12 +205,6 @@ function Lines(props: { title: string; hint: string; lines: string[] }) {
       {lines.length > MAX_LINES && <ThemedText>…e altre {lines.length - MAX_LINES}.</ThemedText>}
     </View>
   );
-}
-
-/** null se il file e' troppo grande per essere una lista di carte. */
-async function readText(asset: DocumentPickerAsset): Promise<string | null> {
-  if ((asset.size ?? 0) > MAX_FILE_BYTES) return null;
-  return asset.file ? asset.file.text() : new File(asset.uri).text(); // `file` c'e' solo sul web
 }
 
 const count = (cards: OwnedCard[]) => cards.reduce((sum, c) => sum + c.quantity, 0);

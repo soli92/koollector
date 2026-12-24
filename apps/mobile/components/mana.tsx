@@ -1,4 +1,4 @@
-import { Image, StyleSheet, View } from "react-native";
+import { Image, StyleSheet, View, type TextStyle } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
 
@@ -101,10 +101,11 @@ export const spoken = (text: string) =>
   );
 
 /** Costo di mana su una riga: «{2}{R}». */
-export function ManaCost({ cost, size = 20 }: { cost: string; size?: number }) {
+export function ManaCost(props: { cost: string; size?: number; label?: string }) {
+  const { cost, size = 20, label = "Costo" } = props;
   if (!cost) return null;
   return (
-    <View accessible accessibilityLabel={`Costo: ${spoken(cost)}`} style={styles.cost}>
+    <View accessible accessibilityLabel={`${label}: ${spoken(cost)}`} style={styles.cost}>
       {cost
         .split(TOKEN)
         .map((part, i) =>
@@ -119,9 +120,9 @@ export function ManaCost({ cost, size = 20 }: { cost: string; size?: number }) {
 }
 
 /** Testo di una carta, con i simboli al posto di «{T}» e simili. */
-export function ManaText({ text }: { text: string }) {
+export function ManaText({ text, style }: { text: string; style?: TextStyle }) {
   return (
-    <ThemedText accessibilityLabel={spoken(text)}>
+    <ThemedText accessibilityLabel={spoken(text)} style={style}>
       {text
         .split(TOKEN)
         .map((part, i) => (i % 2 ? <Symbol key={i} name={part} size={16} /> : part))}

@@ -56,6 +56,8 @@ export type Deck = {
 export type SavedDeck = Deck & { carte: Record<string, DeckCard> };
 
 export type DeckSummary = Pick<Deck, "id" | "nome" | "data" | "ci" | "tinta" | "tot"> & {
+  /** Nome del comandante. */
+  commander: string;
   img: string | null;
   importedAt: string;
 };
@@ -85,6 +87,7 @@ export async function listDecks(userId: string): Promise<DeckSummary[]> {
         ci,
         tinta,
         tot,
+        commander: commander.nome,
         img: carte[commander.cardId]?.img ?? null,
         importedAt,
       };

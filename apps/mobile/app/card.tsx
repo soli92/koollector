@@ -14,6 +14,7 @@ import { viewCard } from "@/src/collection/cardView";
 import { hasEdition, listCards, type OwnedCard } from "@/src/collection/collection";
 import { fetchDetails, getDetails, type Details, type Face } from "@/src/collection/details";
 import { backOf, editionLabel } from "@/src/collection/scryfall";
+import { decksContaining } from "@/src/decks/store";
 import { useColors } from "@/src/theme/ThemeContext";
 
 export default function CardScreen() {
@@ -38,6 +39,7 @@ function CardDetails({ userId, oracleId, cardId, name }: Props) {
   const [chosen, setChosen] = useState(cardId);
   const [isBack, setIsBack] = useState(false);
   const { owned, reload } = useOwned(userId);
+  const decks = useDecks(userId, oracleId);
   const { details, failed, retry } = useCardDetails(userId, oracleId);
   if (!owned) return null;
 
@@ -70,7 +72,7 @@ function CardDetails({ userId, oracleId, cardId, name }: Props) {
           )}
           {!hasPrint && front && (
             <ThemedText style={[styles.small, { color: muted }]}>
-              Una stampa di esempio: l’edizione non è scelta.
+              Una stampa di esempio{total > 0 && ": l’edizione non è scelta"}.
             </ThemedText>
           )}
         </View>
@@ -135,9 +137,28 @@ function CardDetails({ userId, oracleId, cardId, name }: Props) {
           <ThemedText type="defaultSemiBold" accessibilityRole="header">
             Nei mazzi
           </ThemedText>
-          <ThemedText style={{ color: muted }}>
-            Qui compariranno i mazzi con questa carta, quando potrai importarli.
-          </ThemedText>
+          {decks?.length === 0 && (
+            <ThemedText style={{ color: muted }}>
+              Nessuno dei tuoi mazzi importati usa questa carta.
+            </ThemedText>
+          )}
+          {decks?.map((d) => (
+            <Pressable
+              key={d.id}
+              accessibilityHint="Mostra il mazzo"
+              accessibilityRole="button"
+              onPress={() => router.push({ pathname: "/deck", params: { id: d.id } })}
+              style={({ pressed }) => [
+                styles.copy,
+                { borderColor: divider },
+                pressed && styles.dimmed,
+              ]}>
+              <ThemedText style={styles.deck}>{d.nome}</ThemedText>
+              <ThemedText style={{ color: muted }}>
+                {d.quantita === 1 ? "1 copia" : `${d.quantita} copie`}
+              </ThemedText>
+            </Pressable>
+          ))}
         </View>
       </ScrollView>
     </ThemedView>
@@ -171,6 +192,16 @@ function useOwned(userId: string) {
     }, [reload])
   );
   return { owned, reload };
+}
+
+function useDecks(userId: string, oracleId: string) {
+  const [decks, setDecks] = useState<Awaited<ReturnType<typeof decksContaining>>>();
+  useEffect(() => {
+    decksContaining(userId, oracleId)
+      .then(setDecks)
+      .catch((e) => console.warn("decksContaining", e));
+  }, [userId, oracleId]);
+  return decks;
 }
 
 /** Prima cio' che c'e' sul telefono, poi la rete solo se manca qualcosa. */
@@ -216,5 +247,6 @@ const styles = StyleSheet.create({
   type: { fontStyle: "italic" },
   copy: { flexDirection: "row", alignItems: "center", borderBottomWidth: StyleSheet.hairlineWidth },
   edition: { flex: 1, minHeight: 48, paddingVertical: 6, justifyContent: "center" },
+  deck: { flex: 1, paddingVertical: 12 },
   dimmed: { opacity: 0.5 },
 });

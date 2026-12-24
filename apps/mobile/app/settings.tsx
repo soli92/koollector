@@ -8,6 +8,7 @@ import { Logo } from "@/components/logo";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useAuth } from "@/src/auth/AuthContext";
+import { FAN_CONTENT } from "@/src/fanContent";
 import { useColors, useThemeChoice } from "@/src/theme/ThemeContext";
 import { THEME_IDS, THEMES, type Theme } from "@/src/theme/themes";
 
@@ -57,9 +58,7 @@ export default function SettingsScreen() {
           </ThemedText>
         </View>
         <ThemedText style={[styles.legal, { color: theme.colors.muted }]}>
-          Koollector è un contenuto non ufficiale dei fan, consentito dalla Fan Content Policy. Non
-          è approvato né sostenuto da Wizards. Immagini delle carte e simboli di mana sono di
-          proprietà di Wizards of the Coast. ©Wizards of the Coast LLC.
+          {FAN_CONTENT}
         </ThemedText>
       </ScrollView>
     </ThemedView>
