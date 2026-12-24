@@ -123,4 +123,4 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 ## Aggiornamento 2026-12-24 — Versione riportata a 1.3.0
 
 - Le versioni da 1.3.0 a 1.8.0 citate sopra e nei commit erano APK di prova, mai rilasciati: tutto quel lavoro esce come **1.3.0**. La regola è nel README, «Versioni».
-- Aggiunti i tag `v1.1.0` (`52a9ea4`) e `v1.2.0` (`a6cf07d`); `v1.3.0` arriva dopo l'unione a `main`.
+- Tag ancora da creare a mano su GitHub: `v1.1.0` su `52a9ea4`, `v1.2.0` su `a6cf07d`, e `v1.3.0` dopo l'unione a `main`. L'ambiente di sviluppo remoto può inviare solo il ramo di lavoro.
