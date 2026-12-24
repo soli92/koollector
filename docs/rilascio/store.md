@@ -6,7 +6,7 @@ Verificato il 2026-12-24 sulle pagine ufficiali indicate in fondo. Le regole cam
 
 | | Cosa manca | Perché | Google | Apple |
 |---|---|---|---|---|
-| 1 | **Usare l'app senza account** | Wizards vieta di chiedere una registrazione per accedere ai contenuti dei fan; Apple chiede di non imporre l'accesso se non serve. Oggi la prima schermata è il login | sì | sì |
+| 1 | **Accesso obbligatorio** (rischio accettato) | Il 2026-12-24 si è deciso di mantenerlo: la collezione deve seguire la persona su ogni dispositivo. Wizards però vieta di chiedere una registrazione per i contenuti dei fan, e Apple accetta l'accesso obbligatorio solo se le funzioni legate all'account sono importanti | da motivare | da motivare |
 | 2 | **Eliminare l'account** dall'app, con i dati online | Obbligatorio se l'app crea account. Oggi non esiste, e il ruolo del database non può cancellare | sì, anche da una pagina web | sì |
 | 3 | **Informativa sulla privacy** a un indirizzo pubblico | Richiesta dai due store e dalla schermata di consenso di Google. Bozza in [privacy-bozza.md](privacy-bozza.md) | sì | sì |
 | 4 | **Firma di pubblicazione** e formato AAB | L'APK di prova usa la chiave di sviluppo, che è pubblica | sì | — |
@@ -32,7 +32,7 @@ Su iPhone la scansione non c'è ancora: il lettore di testo è solo per Android.
 
 ## Ordine di lavoro
 
-1. Uso senza account, con passaggio della collezione all'account quando si accede.
+1. Nuova navigazione e versione web (EP-037), mazzi online e condivisione (EP-038): rendono l'account una funzione vera, ed è la motivazione da dare ad Apple.
 2. Eliminazione dell'account: comando nelle Impostazioni, API, permessi del database, pagina web.
 3. Privacy pubblicata, ventaglio corretto, permessi ripuliti.
 4. AAB firmato e prova interna su Google Play; poi prova chiusa, da avviare presto per i 14 giorni.
@@ -43,6 +43,7 @@ torna dalla sincronizzazione; i mazzi si importano di nuovo.
 
 ## Rischi
 
+- **Accesso obbligatorio.** Se uno store lo rifiuta, la via d'uscita è permettere la ricerca delle carte senza accedere, tenendo l'account per collezione e mazzi.
 - **Contenuti di Wizards e Scryfall.** Apple può chiedere la prova del permesso (regola 5.2.2). Si rimanda alla Fan Content Policy e alle regole di Scryfall, ma la decisione è del revisore e Wizards può sempre chiedere di ritirare l'app.
 - **L'app resta gratuita**, senza abbonamenti né funzioni a pagamento legate alle carte.
 

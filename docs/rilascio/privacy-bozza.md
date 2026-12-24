@@ -1,7 +1,7 @@
 # Informativa sulla privacy di Koollector (bozza)
 
-**Da non pubblicare così:** i campi tra parentesi quadre vanno completati. Il testo descrive l'app 1.4.0 e va aggiornato con l'uso senza
-account e l'eliminazione dell'account. Non è una consulenza legale.
+**Da non pubblicare così:** i campi tra parentesi quadre vanno completati. Il testo descrive l'app 1.4.0 e va aggiornato con l'eliminazione
+dell'account, i mazzi online e la condivisione. Non è una consulenza legale.
 
 Titolare: [nome]. Contatto: [email]. Ultimo aggiornamento: [data].
 
