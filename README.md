@@ -132,6 +132,8 @@ Con 1.198 righe (1.822 carte) l'app invia 6 richieste da circa 120 KB. In locale
 
 La ricerca guarda prima nella collezione, poi propone da Scryfall le carte da aggiungere. I filtri (colore, tipo, lingua, edizione) riguardano solo la collezione: dentro un gruppo basta una scelta, i gruppi scelti devono valere tutti.
 
+I colori si scelgono con i simboli di mana (`assets/images/mana`, da Scryfall; quello di «Multicolore» è disegnato qui). Da soli, ne basta uno; con «Multicolore» la carta deve avere più colori e tutti quelli scelti. Una carta ibrida conta per entrambi i suoi colori, come su Scryfall. I simboli e le immagini sono di Wizards of the Coast: la nota della Fan Content Policy è in fondo alle Impostazioni e non va tolta.
+
 Colori e tipi non fanno parte della collezione. `src/collection/details.ts` li scarica da Scryfall una volta sola e li tiene nella tabella locale `card_details`, che non si sincronizza.
 
 ### Aspetto

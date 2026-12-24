@@ -95,3 +95,10 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - Usati i ruoli `color.role` di SoliDS e non `color.text`/`color.primary`: hanno coppie testo/sfondo dichiarate, tutte sopra 4,5:1.
 - I fogli di stile e i componenti di SoliDS sono per il web: qui servono solo i token.
 - Tolti `constants/theme.ts` e `hooks/`, rimasti dal modello di Expo.
+
+---
+
+## Aggiornamento 2026-12-24 — Simboli di mana e combinazioni di colori (app 1.6.0)
+
+- «Multicolore» insieme ad altri colori ora restringe (Rosso + Verde + Multicolore = carte con entrambi). Prima si sommava, e la combinazione non si poteva cercare.
+- Simboli in PNG e non in SVG: niente libreria in più per disegnarli.

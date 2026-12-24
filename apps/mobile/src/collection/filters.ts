@@ -1,7 +1,7 @@
 import type { Card, OwnedCard } from "./collection";
 import type { Details } from "./details";
 
-/** Dentro un gruppo basta una scelta; i gruppi scelti devono valere tutti. */
+/** Dentro un gruppo basta una scelta (vedi `matchColors` per «Multicolore»); i gruppi scelti devono valere tutti. */
 export type Filters = { colors: string[]; types: string[]; sets: string[]; langs: string[] };
 export const NO_FILTERS: Filters = { colors: [], types: [], sets: [], langs: [] };
 
@@ -14,8 +14,8 @@ export const COLORS: Record<string, string> = {
   B: "Nero",
   R: "Rosso",
   G: "Verde",
-  multi: "Multicolore",
   none: "Incolore",
+  multi: "Multicolore",
 };
 
 export const TYPES: Record<string, string> = {
@@ -63,15 +63,19 @@ export function filterCards(
     const known = details.get(card.oracleId);
     if (!known) return false;
     return (
-      (!colors.length || colors.some((c) => hasColor(known.colors, c))) &&
+      (!colors.length || matchColors(known.colors, colors)) &&
       (!types.length || types.some((t) => known.typeLine.includes(t)))
     );
   });
 }
 
-function hasColor(colors: string, wanted: string): boolean {
-  if (wanted === "multi") return colors.length > 1;
-  return wanted === "none" ? colors === "" : colors.includes(wanted);
+/** Con «Multicolore» la carta deve avere tutti i colori scelti, senza ne basta uno. */
+function matchColors(colors: string, wanted: string[]): boolean {
+  if (colors === "") return wanted.includes("none");
+  const chosen = wanted.filter((c) => c !== "none" && c !== "multi");
+  return wanted.includes("multi")
+    ? colors.length > 1 && chosen.every((c) => colors.includes(c))
+    : chosen.some((c) => colors.includes(c));
 }
 
 export type Option = { value: string; label: string; count: number };

@@ -38,6 +38,10 @@ test("filtri: basta una scelta nel gruppo, servono tutti i gruppi", () => {
   assert.equal(find("", { colors: ["W", "G"] }), "34");
   assert.equal(find("", { colors: ["multi"] }), "5");
   assert.equal(find("", { colors: ["none"] }), "12");
+  assert.equal(find("", { colors: ["R", "G"] }), "45");
+  assert.equal(find("", { colors: ["R", "U", "multi"] }), "5");
+  assert.equal(find("", { colors: ["R", "G", "multi"] }), "");
+  assert.equal(find("", { colors: ["R", "multi", "none"] }), "125");
   assert.equal(find("", { types: ["Creature"] }), "145");
   assert.equal(find("", { types: ["Land", "Artifact"], langs: ["it"] }), "4");
   assert.equal(find("", { sets: ["roe", NO_EDITION], colors: ["none"] }), "12");

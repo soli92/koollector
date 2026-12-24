@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
 import { useColors } from "@/src/theme/ThemeContext";
@@ -40,7 +40,9 @@ export function TextButton(props: Props) {
   );
 }
 
-export function Chip(props: { label: string; selected: boolean; onPress: () => void }) {
+type ChipProps = { label: string; selected: boolean; onPress: () => void };
+
+export function Chip({ icon, ...props }: ChipProps & { icon?: ReactNode }) {
   const colors = useColors();
   return (
     <Pressable
@@ -52,9 +54,25 @@ export function Chip(props: { label: string; selected: boolean; onPress: () => v
         { borderColor: colors.outline },
         props.selected && { backgroundColor: colors.primary, borderColor: colors.primary },
       ]}>
+      {icon}
       <ThemedText style={{ color: props.selected ? colors.onPrimary : colors.text }}>
         {props.label}
       </ThemedText>
+    </Pressable>
+  );
+}
+
+/** Scelta mostrata solo con un simbolo: il nome resta per chi usa la lettura dello schermo. */
+export function SymbolChip({ icon, ...props }: ChipProps & { icon: ReactNode }) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityLabel={props.label}
+      accessibilityRole="button"
+      accessibilityState={{ selected: props.selected }}
+      onPress={props.onPress}
+      style={[styles.symbol, props.selected && { borderColor: colors.primary }]}>
+      <View style={!props.selected && styles.faded}>{icon}</View>
     </Pressable>
   );
 }
@@ -73,10 +91,22 @@ const styles = StyleSheet.create({
   text: { minHeight: 48, justifyContent: "center", paddingHorizontal: 8 },
   chip: {
     minHeight: 48,
-    justifyContent: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
     borderWidth: 1,
     borderRadius: 24,
     paddingHorizontal: 16,
   },
+  symbol: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 3,
+    borderColor: "transparent",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  faded: { opacity: 0.75 },
   dimmed: { opacity: 0.5 },
 });
