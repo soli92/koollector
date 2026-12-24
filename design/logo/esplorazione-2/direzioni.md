@@ -24,3 +24,17 @@ Giudizio dell'autore sulle tre finaliste: la chiocciola è la più bella grafica
 | T5, scrigno con una carta come serratura | **finalista A** | scrigni comuni; The Tin ha una scatola aperta con tre carte |
 | D6, drago che custodisce la carta | **finalista B** | Dragon Shield, stesso settore, drago nel nome |
 | S2, carta a spirale | **finalista C** | AmiiVault ha una spirale quadrata |
+
+## Quarto giro
+
+Giudizio dell'autore: piacciono il drago e la carta a spirale, ma il drago era la chiocciola con un'altra coda e la spirale da sola somiglia ad altri prodotti. Le due idee diventano una: **il corpo del drago è la spirale**, attorno alla carta che custodisce (`finaliste-4.png`, `_quarta.py`, `pagina-4.py`).
+
+| Bozza | Esito | Motivo |
+|---|---|---|
+| H2, sveglio | **finalista A** | la più pulita |
+| H3, con la cresta | **finalista B** | si capisce prima che è un drago; le punte rompono la forma |
+| H4, che dorme | **finalista C** | la più tenera; in piccolo le corna si confondono |
+| rivolto a destra | scartata | si legge «G» o «6» |
+| draghetto di fronte con le ali | scartata | sembra un pipistrello |
+
+Segni simili: nessun drago a spirale tra circa 600 icone. Da guardare a mano, perché il sito blocca le letture automatiche: i marchi USA 88911178, 98532106, 90144666 e 79353276 (draghi o spirali, in parte per giochi di carte) e Dragon Shield (79272552).

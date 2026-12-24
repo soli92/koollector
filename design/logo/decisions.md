@@ -16,3 +16,4 @@
 | 2026-12-24 | G3 | revisione separata: **conditional** (`master/revisione-g3.md`). Correzioni sospese finché non si decide se tenere il segno | revisore separato |
 | 2026-12-24 | F2 | «Nove tasche» abbandonata. Seconda esplorazione senza K né doppia «o»: tre finaliste in `esplorazione-2/` | autore, agente |
 | 2026-12-24 | F2 | chiocciola «c’entra poco», occhiali «troppo scherzosa». Terzo giro: scrigno, drago custode, carta a spirale | autore, agente |
+| 2026-12-24 | F2 | quarto giro: drago e spirale diventano un segno solo, tre versioni | autore, agente |
