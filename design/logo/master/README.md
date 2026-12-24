@@ -16,4 +16,4 @@
 - **Caratteri:** DM Sans Bold per il nome, Inter SemiBold per «powered by», entrambi OFL e convertiti in tracciati.
 - **Licenza:** i loghi non rientrano nella licenza MIT del codice.
 
-Prove tecniche in `prove-g3.png`: favicon, icona, maschera tonda, sfocatura, cerchio di sicurezza e grande formato. Le ha guardate chi ha disegnato il segno: manca la revisione separata chiesta dal gate G3.
+Prove tecniche in `prove-g3.png`. Revisione separata in `revisione-g3.md`: conditional.
