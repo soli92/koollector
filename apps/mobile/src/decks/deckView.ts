@@ -2,7 +2,7 @@ import type { DeckCard, DeckLine, SavedDeck } from "./store";
 
 /** Le sezioni della pagina, nell'ordine dei report. Una sezione senza dati non si mostra. */
 const SECTIONS = [
-  { id: "lista", title: "La lista completa", has: (d: SavedDeck) => d.lista.length > 0 },
+  { id: "lista", title: "La lista", has: (d: SavedDeck) => d.lista.length > 0 },
   { id: "fonti", title: "Fonti e data", has: () => true },
 ] as const;
 

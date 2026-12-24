@@ -22,6 +22,7 @@ const publicName = (name: string | null) => (name && !name.includes("@") ? name 
  */
 const SHARED_FIELDS = [
   "id",
+  "origine",
   "nome",
   "data",
   "commander",

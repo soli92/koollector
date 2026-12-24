@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TextButton } from "@/components/buttons";
 import { CardImage, Quantity } from "@/components/card";
 import { changeCopies } from "@/components/change-copies";
+import { Loading } from "@/components/loading";
 import { ManaCost, ManaText } from "@/components/mana";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -41,7 +42,13 @@ export function CardDetails(props: Props) {
   const { owned, reload } = useOwned(userId, revision);
   const decks = useDecks(userId, oracleId);
   const { details, failed, retry } = useCardDetails(userId, oracleId);
-  if (!owned) return null;
+  if (!owned) {
+    return (
+      <ThemedView style={styles.screen}>
+        <Loading />
+      </ThemedView>
+    );
+  }
   const refresh = async () => {
     await Promise.all([reload(), onChanged?.()]);
   };
@@ -89,13 +96,15 @@ export function CardDetails(props: Props) {
         {!details?.faces?.length && (
           <View>
             {!!details?.typeLine && <ThemedText>{details.typeLine}</ThemedText>}
-            <ThemedText accessibilityLiveRegion="polite" style={{ color: muted }}>
-              {details?.faces
-                ? "Scryfall non ha il testo di questa carta."
-                : failed
-                  ? "Testo non ancora scaricato. Serve la connessione solo la prima volta."
-                  : "Caricamento del testo…"}
-            </ThemedText>
+            {!details?.faces && !failed ? (
+              <Loading inline label="Carico il testo…" />
+            ) : (
+              <ThemedText accessibilityLiveRegion="polite" style={{ color: muted }}>
+                {details?.faces
+                  ? "Scryfall non ha il testo di questa carta."
+                  : "Testo non ancora scaricato. Serve la connessione solo la prima volta."}
+              </ThemedText>
+            )}
             {failed && <TextButton icon="reload" label="Riprova" onPress={retry} />}
           </View>
         )}
@@ -142,7 +151,7 @@ export function CardDetails(props: Props) {
           </ThemedText>
           {decks?.length === 0 && (
             <ThemedText style={{ color: muted }}>
-              Nessuno dei tuoi mazzi importati usa questa carta.
+              Nessuno dei tuoi mazzi usa questa carta.
             </ThemedText>
           )}
           {decks?.map((d) => (

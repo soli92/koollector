@@ -37,7 +37,6 @@ export function useCardSearch(query: string) {
 }
 
 export function searchLabel(state: SearchState, shown: number): string {
-  if (state === "loading") return "Ricerca in corso…";
   if (state === "failed") return "Ricerca non riuscita. Controlla la connessione e riprova.";
   if (state === "done" && shown === 0) return "Nessuna carta trovata.";
   return "";

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { MainButton, TextButton } from "@/components/buttons";
+import { Loading } from "@/components/loading";
 import { Mark } from "@/components/logo";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -80,9 +81,7 @@ function Invite({ token }: { token: string }) {
           </View>
         </>
       )}
-      {!invite && !error && (
-        <ThemedText accessibilityLiveRegion="polite">Apro l’invito…</ThemedText>
-      )}
+      {!invite && !error && <Loading inline label="Apro l’invito…" />}
       {error && (
         <ThemedText accessibilityRole="alert" style={[styles.centered, { color: errorColor }]}>
           {error}

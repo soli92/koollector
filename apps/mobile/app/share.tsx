@@ -4,6 +4,7 @@ import { Alert, ScrollView, Share, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { MainButton, TextButton } from "@/components/buttons";
+import { Loading } from "@/components/loading";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useAuth } from "@/src/auth/AuthContext";
@@ -113,6 +114,7 @@ export default function ShareScreen() {
           </ThemedText>
         )}
 
+        {!shares && !error && <Loading inline label="Controllo chi lo vede…" />}
         {shares && (
           <View>
             <ThemedText type="defaultSemiBold" accessibilityRole="header">

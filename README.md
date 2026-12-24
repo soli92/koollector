@@ -127,6 +127,8 @@ I telefoni restano in verticale, i tablet ruotano. La sincronizzazione sta in `s
 
 I mazzi sono in `app/(tabs)/decks.tsx`. I mazzi si importano dal pacchetto JSON della factory (`app/import-decks.tsx`, controllo in `src/decks/importPackage.ts`): il file entra intero o per niente, e reimportarlo aggiorna i mazzi. `app/deck.tsx` mostra ventaglio, numeri e lista con i colori dell'illustrazione, calcolati per il tema scelto (`src/decks/deckTint.ts`). I mazzi non cambiano la collezione e seguono l'account: `src/sync/syncDecks.ts` li manda e li riceve con `saveDeck` e `pullDecks`. Se due dispositivi cambiano lo stesso mazzo vince l'ultimo; una rimozione arriva ovunque.
 
+«Crea un mazzo» apre `app/build.tsx`: comandante, poi carte della collezione entro i suoi colori e nel numero di copie ammesso (regole in `src/decks/build.ts`). Si possono modificare solo i mazzi creati nell'app (`origine: "app"`).
+
 Un mazzo si condivide in sola lettura con un invito (`app/share.tsx`, regole in `apps/api/src/graphql/shares.ts`): vale per una persona e per 7 giorni. Il link porta a `/invito` sull'API, che apre `koollector://invite` (`app/invite.tsx`); il segreto sta dopo «#» e non arriva al server con la pagina. Chi è invitato riceve solo i campi elencati in `SHARED_FIELDS`: le altre parti del report parlano della collezione del proprietario. Un campo nuovo va aggiunto lì solo se non rivela le carte possedute.
 
 «Aggiungi» apre `app/add.tsx`, l'inserimento a mano: nome, carta, edizione.

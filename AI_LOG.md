@@ -177,3 +177,11 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - Rimuovere un mazzo chiude gli accessi: reimportandolo, chi lo vedeva non lo ritrova.
 - Il link passa da una pagina https perché le app di messaggistica non rendono toccabile `koollector://`. L'apertura diretta richiede l'impronta della firma di Google Play: si aggiunge con la pubblicazione.
 - Il nome mostrato non è mai l'email, che Google usa come nome quando manca.
+
+## Aggiornamento 2026-12-24 — Mazzi composti nell'app e indicatori di caricamento
+
+- Un mazzo creato nell'app ha lo stesso formato di quelli dei report: elenco, sincronizzazione e condivisione non distinguono.
+- Identità di colore e valore di mana arrivano da Scryfall. Ricavarli dal testo sbagliava 5 carte su 638 (retro colorati, formati nuovi). Al primo avvio l'app riscarica i dati delle carte possedute.
+- Le terre base sono sempre disponibili, anche se non registrate.
+- Un solo comandante: compagni e sfondi non sono gestiti. Le carte vietate non sono segnalate.
+- `components/loading.tsx` compare dopo 250 ms, per non lampeggiare. Su un dispositivo nuovo collezione e mazzi mostrano il caricamento, non «vuoto», fino alla prima sincronizzazione.

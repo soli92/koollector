@@ -22,6 +22,8 @@ export type DeckLine = { nome: string; quantita: number; sezione: string; cardId
 
 export type Deck = {
   id: string;
+  /** «app»: composto qui, e quindi modificabile. Assente nei mazzi dei report. */
+  origine?: "app";
   nome: string;
   data: string;
   commander: { nome: string; cardId: string };
@@ -159,6 +161,17 @@ export async function decksContaining(userId: string, oracleId: string) {
     }))
     .filter((d) => d.quantita > 0)
     .sort((a, b) => a.nome.localeCompare(b.nome, "it"));
+}
+
+/** In quali mazzi e' gia' ogni carta (`oracleId`), tranne quello indicato. */
+export async function decksByCard(userId: string, except?: string): Promise<Map<string, string[]>> {
+  const names = new Map<string, string[]>();
+  for (const { deck } of await readDecks(userId)) {
+    if (deck.id === except) continue;
+    const cards = deck.lista.flatMap((l) => deck.carte[l.cardId]?.oracleId ?? []);
+    for (const id of new Set(cards)) names.set(id, [...(names.get(id) ?? []), deck.nome]);
+  }
+  return names;
 }
 
 async function readDecks(userId: string): Promise<{ deck: SavedDeck; importedAt: string }[]> {

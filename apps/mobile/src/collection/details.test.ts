@@ -20,7 +20,7 @@ mock.module("expo-sqlite", {
 
 const image = (side: string) => ({ small: `https://cards.scryfall.io/small/${side}/a/b/x.jpg` });
 const known: Record<string, object> = {
-  bolt: { id: "stampa", oracle_id: "bolt", name: "Lightning Bolt", mana_cost: "{R}", type_line: "Instant", oracle_text: "3 danni", colors: ["R"], image_uris: image("front") },
+  bolt: { id: "stampa", oracle_id: "bolt", name: "Lightning Bolt", mana_cost: "{R}", type_line: "Instant", oracle_text: "3 danni", colors: ["R"], color_identity: ["R"], cmc: 1, image_uris: image("front") },
   delver: {
     name: "Delver of Secrets // Insectile Aberration",
     type_line: "Creature — Human Wizard // Creature — Human Insect",
@@ -76,6 +76,8 @@ test("costo, testo e valori restano sul telefono, anche per due facce o due lati
   assert.deepEqual(all.get("bolt"), {
     oracleId: "bolt",
     colors: "R",
+    identity: "R",
+    manaValue: 1,
     typeLine: "Instant",
     faces: [{ name: "Lightning Bolt", manaCost: "{R}", typeLine: "Instant", text: "3 danni", stats: "" }],
     twoSided: false,

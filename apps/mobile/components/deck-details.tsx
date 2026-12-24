@@ -1,10 +1,11 @@
-import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import { Alert, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { MainButton, TextButton } from "@/components/buttons";
 import { DeckFan, DeckSection } from "@/components/deck-parts";
+import { Loading } from "@/components/loading";
 import { ManaCost, ManaText } from "@/components/mana";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -41,7 +42,8 @@ export function DeckDetails({ userId, id, shared = false, onRemoved }: Props) {
   const [deck, setDeck] = useState<SavedDeck | null>();
   const [ownerName, setOwnerName] = useState<string | null>(null);
 
-  useEffect(() => {
+  // Si rilegge a ogni ritorno: le carte si cambiano in un'altra schermata.
+  const reload = useCallback(() => {
     const load = async () => {
       if (!shared) return setDeck(await getDeck(userId, id));
       const found = await getShared(userId, id);
@@ -53,8 +55,15 @@ export function DeckDetails({ userId, id, shared = false, onRemoved }: Props) {
       setDeck(null);
     });
   }, [userId, id, shared]);
+  useFocusEffect(reload);
 
-  if (deck === undefined) return null;
+  if (deck === undefined) {
+    return (
+      <ThemedView style={styles.screen}>
+        <Loading label="Apro il mazzo…" />
+      </ThemedView>
+    );
+  }
   if (deck === null) {
     return (
       <ThemedView style={[styles.screen, styles.padded]}>
@@ -116,11 +125,20 @@ export function DeckDetails({ userId, id, shared = false, onRemoved }: Props) {
               Condiviso da {ownerName ?? "un altro utente"} · sola lettura
             </ThemedText>
           ) : (
-            <MainButton
-              icon="user-add"
-              label="Condividi il mazzo"
-              onPress={() => router.push({ pathname: "/share", params: { id, name: deck.nome } })}
-            />
+            <>
+              {deck.origine === "app" && (
+                <TextButton
+                  icon="edit"
+                  label="Modifica le carte"
+                  onPress={() => router.push({ pathname: "/build", params: { id } })}
+                />
+              )}
+              <MainButton
+                icon="user-add"
+                label="Condividi il mazzo"
+                onPress={() => router.push({ pathname: "/share", params: { id, name: deck.nome } })}
+              />
+            </>
           )}
         </View>
         {sectionsOf(deck).map(({ id, title }) => {
@@ -231,7 +249,10 @@ function Sources({ deck }: SectionProps) {
   const { muted } = useColors();
   return (
     <View style={styles.sources}>
-      <ThemedText>Lista e giudizi al {longDate(deck.data)}.</ThemedText>
+      <ThemedText>
+        {deck.origine === "app" ? "Composto nell’app. Ultima modifica:" : "Lista e giudizi al"}{" "}
+        {longDate(deck.data)}.
+      </ThemedText>
       {!!deck.limiti && <ThemedText>{deck.limiti}</ThemedText>}
       {deck.fonti?.map((f) => (
         <ThemedText key={f.percorso} style={[styles.small, { color: muted }]}>
@@ -257,7 +278,7 @@ function longDate(iso: string): string {
 }
 
 const styles = StyleSheet.create({
-  access: { padding: 16, paddingBottom: 0 },
+  access: { padding: 16, gap: 8 },
   remove: { padding: 8, alignItems: "flex-start" },
   screen: { flex: 1 },
   padded: { padding: 16 },

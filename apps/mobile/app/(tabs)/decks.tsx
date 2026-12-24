@@ -3,9 +3,10 @@ import { useCallback, useState } from "react";
 import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { MainButton } from "@/components/buttons";
+import { MainButton, TextButton } from "@/components/buttons";
 import { CardImage, IconButton } from "@/components/card";
 import { DeckDetails } from "@/components/deck-details";
+import { Loading } from "@/components/loading";
 import { Mark } from "@/components/logo";
 import { ManaCost } from "@/components/mana";
 import { ScreenTitle } from "@/components/screen-title";
@@ -30,7 +31,7 @@ function Decks({ userId }: { userId: string }) {
   const colors = useColors();
   const [decks, setDecks] = useState<DeckSummary[]>();
   const [shared, setShared] = useState<SharedSummary[]>([]);
-  const { finished, noteChanges } = useSync();
+  const { state, finished, noteChanges } = useSync();
   const reload = useCallback(async () => {
     setShared(await listShared(userId));
     setDecks(await listDecks(userId));
@@ -45,7 +46,15 @@ function Decks({ userId }: { userId: string }) {
   const size = useSizeClass();
   const isSplit = hasPanel(size);
   const [chosen, setChosen] = useState<string>();
-  if (!decks) return null;
+  // Su un dispositivo nuovo i mazzi arrivano con la prima sincronizzazione.
+  const isSyncing = state === "idle" || state === "running";
+  if (!decks || (!decks.length && !shared.length && isSyncing)) {
+    return (
+      <ThemedView style={styles.screen}>
+        <Loading label="Carico i tuoi mazzi…" />
+      </ThemedView>
+    );
+  }
 
   const received = shared.find((d) => d.id === chosen) ?? (decks.length ? undefined : shared[0]);
   const shown = received ?? decks.find((d) => d.id === chosen) ?? decks[0];
@@ -65,44 +74,46 @@ function Decks({ userId }: { userId: string }) {
     />
   );
   const openImport = () => router.push("/import-decks");
+  const bottom = size === "compact" ? 0 : insets.bottom;
   return (
     <ThemedView style={[styles.screen, { paddingTop: insets.top }]}>
-      <FlatList
-        style={isSplit ? styles.side : styles.list}
-        data={decks}
-        keyExtractor={(d) => d.id}
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: (size === "compact" ? 0 : insets.bottom) + 24 },
-        ]}
-        renderItem={({ item }) => tile(item)}
-        ListFooterComponent={
-          shared.length > 0 ? (
-            <View style={styles.shared}>
-              <ThemedText type="subtitle" accessibilityRole="header">
-                Condivisi con me
+      <View style={isSplit ? styles.side : styles.list}>
+        <FlatList
+          data={decks}
+          keyExtractor={(d) => d.id}
+          contentContainerStyle={[styles.content, { paddingBottom: bottom + 96 }]}
+          renderItem={({ item }) => tile(item)}
+          ListFooterComponent={
+            shared.length > 0 ? (
+              <View style={styles.shared}>
+                <ThemedText type="subtitle" accessibilityRole="header">
+                  Condivisi con me
+                </ThemedText>
+                {shared.map((d) => tile(d, d.ownerName))}
+              </View>
+            ) : null
+          }
+          ListEmptyComponent={
+            <View style={styles.empty}>
+              <Mark size={112} />
+              <ThemedText style={styles.centered}>
+                Non hai ancora nessun mazzo. Creane uno con le carte della tua collezione.
               </ThemedText>
-              {shared.map((d) => tile(d, d.ownerName))}
+              <View>
+                <TextButton icon="import" label="Importa mazzi" onPress={openImport} />
+              </View>
             </View>
-          ) : null
-        }
-        ListEmptyComponent={
-          <View style={styles.empty}>
-            <Mark size={112} />
-            <ThemedText style={styles.centered}>
-              Non hai ancora nessun mazzo. Importa il pacchetto preparato dalla factory.
-            </ThemedText>
-            <View>
-              <MainButton icon="import" label="Importa mazzi" onPress={openImport} />
-            </View>
-          </View>
-        }
-        ListHeaderComponent={
-          <ScreenTitle title="Mazzi">
-            <IconButton icon="import" label="Importa mazzi" onPress={openImport} />
-          </ScreenTitle>
-        }
-      />
+          }
+          ListHeaderComponent={
+            <ScreenTitle title="Mazzi">
+              <IconButton icon="import" label="Importa mazzi" onPress={openImport} />
+            </ScreenTitle>
+          }
+        />
+        <View style={[styles.create, { bottom: bottom + 16 }]}>
+          <MainButton icon="plus" label="Crea un mazzo" onPress={() => router.push("/build")} />
+        </View>
+      </View>
       {isSplit && shown && (
         <View style={[styles.panel, { borderColor: colors.divider }]}>
           <DeckDetails
@@ -159,6 +170,7 @@ function DeckTile(props: {
 }
 
 const styles = StyleSheet.create({
+  create: { position: "absolute", right: 16 },
   shared: { gap: 12, paddingTop: 16 },
   screen: { flex: 1, flexDirection: "row" },
   list: { flex: 1 },

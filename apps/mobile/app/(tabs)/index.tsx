@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { Pressable, SectionList, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -7,6 +7,7 @@ import { MainButton, TextButton } from "@/components/buttons";
 import { CardImage, IconButton } from "@/components/card";
 import { CardDetails } from "@/components/card-details";
 import { FiltersModal } from "@/components/filters";
+import { Loading } from "@/components/loading";
 import { Mark } from "@/components/logo";
 import { ScreenTitle } from "@/components/screen-title";
 import { SearchField } from "@/components/search-field";
@@ -15,10 +16,10 @@ import { ThemedView } from "@/components/themed-view";
 import textReader from "@/modules/text-reader";
 import { useAuth } from "@/src/auth/AuthContext";
 import { hasEdition, listCards, type Card, type OwnedCard } from "@/src/collection/collection";
-import { downloadDetails, listDetails, type Details } from "@/src/collection/details";
 import { countFilters, filterCards, NO_FILTERS, type Filters } from "@/src/collection/filters";
 import { editionLabel } from "@/src/collection/scryfall";
 import { searchLabel, useCardSearch } from "@/src/collection/useCardSearch";
+import { useDetails } from "@/src/collection/useDetails";
 import { columnsFor, hasPanel, inRows, navWidth, PANEL_WIDTH } from "@/src/layout/sizeClass";
 import { useSizeClass } from "@/src/layout/useSizeClass";
 import { syncLabel, useSync } from "@/src/sync/SyncContext";
@@ -68,7 +69,10 @@ function Collection({ userId }: { userId: string }) {
     { title: others.length ? "Da aggiungere" : "", data: inRows(others, columns) },
   ];
   const total = countCopies(owned);
-  const isEmpty = cards?.length === 0 && !wanted;
+  // Su un dispositivo nuovo le carte arrivano con la prima sincronizzazione.
+  const isLoading =
+    !cards || (!cards.length && (sync.state === "idle" || sync.state === "running"));
+  const isEmpty = !isLoading && !cards.length && !wanted;
   const found = countCopies(matching);
 
   // Una carta nuova si aggiunge scegliendo l'edizione; una posseduta si guarda.
@@ -98,7 +102,7 @@ function Collection({ userId }: { userId: string }) {
         <View style={styles.status}>
           <ThemedText accessibilityLiveRegion="polite" style={[styles.small, { color: muted }]}>
             {(wanted || active) && total ? `${found} di ` : ""}
-            {[total === 1 ? "1 carta" : `${total} carte`, syncLabel(sync)]
+            {[!isLoading && (total === 1 ? "1 carta" : `${total} carte`), syncLabel(sync)]
               .filter(Boolean)
               .join(" · ")}
           </ThemedText>
@@ -154,6 +158,8 @@ function Collection({ userId }: { userId: string }) {
           }
           ListFooterComponent={
             <View style={styles.footer}>
+              {isLoading && !wanted && <Loading label="Carico la tua collezione…" />}
+              {search.state === "loading" && <Loading inline label="Cerco altre carte…" />}
               {isEmpty && <Mark size={112} />}
               <ThemedText
                 accessibilityLiveRegion="polite"
@@ -162,7 +168,9 @@ function Collection({ userId }: { userId: string }) {
                   ? EMPTY
                   : active
                     ? matching.length === 0 && (details.note || NO_MATCH)
-                    : wanted && searchLabel(search.state, matching.length + others.length)}
+                    : wanted &&
+                      search.state !== "loading" &&
+                      searchLabel(search.state, matching.length + others.length)}
               </ThemedText>
             </View>
           }
@@ -329,39 +337,6 @@ function useCards(userId: string, { finished, noteChanges }: ReturnType<typeof u
   );
 
   return { cards, reload };
-}
-
-/** Colori e tipi per i filtri: quelli mancanti si scaricano quando cambia l'elenco. */
-function useDetails(userId: string, cards: OwnedCard[] | null) {
-  const [known, setKnown] = useState(new Map<string, Details>());
-  const [state, setState] = useState<"loading" | "done" | "failed">("loading");
-
-  useEffect(() => {
-    if (!cards) return;
-    const controller = new AbortController();
-    const read = async () => {
-      const details = await listDetails(userId);
-      if (!controller.signal.aborted) setKnown(details);
-    };
-    (async () => {
-      await read();
-      if (await downloadDetails(userId, controller.signal)) await read();
-      if (!controller.signal.aborted) setState("done");
-    })().catch((e) => {
-      if (controller.signal.aborted) return;
-      console.warn("details", e);
-      setState("failed");
-    });
-    return () => controller.abort();
-  }, [userId, cards]);
-
-  const isComplete = !cards || cards.every((c) => known.has(c.oracleId));
-  const note = isComplete
-    ? ""
-    : state === "failed"
-      ? "Colori e tipi di alcune carte non sono stati scaricati. Controlla la connessione."
-      : "Sto scaricando colori e tipi delle carte: i filtri si completano da soli.";
-  return { known, note };
 }
 
 const styles = StyleSheet.create({
