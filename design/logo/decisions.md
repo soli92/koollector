@@ -10,3 +10,5 @@
 | 2026-12-24 | F3 | master V6: due carte inclinate per togliere la lettura «H», punto mantenuto | agente |
 | 2026-12-24 | G3 | prove tecniche eseguite; revisione separata non ancora fatta | — |
 | 2026-12-24 | F5 | quattro proposte di colore (`colore/proposte.py`), anticipate rispetto a F4 (prove con le persone) | agente |
+| 2026-12-24 | F5 | colore **Vinaccia** | autore |
+| 2026-12-24 | F6 | consegna nell'app 1.7.0: icona Android e iOS, avvio, favicon, accesso | agente |

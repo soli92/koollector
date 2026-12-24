@@ -2,6 +2,7 @@ import AntDesign from "@expo/vector-icons/AntDesign";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet } from "react-native";
 
+import { Logo } from "@/components/logo";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useAuth } from "@/src/auth/AuthContext";
@@ -31,7 +32,7 @@ export default function LoginScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <ThemedText type="title">Koollector</ThemedText>
+      <Logo />
       <ThemedText style={styles.intro}>
         La tua collezione di carte, sempre con te. Se è la prima volta, creiamo il tuo account
         automaticamente.

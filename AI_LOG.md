@@ -102,3 +102,10 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 
 - «Multicolore» insieme ad altri colori ora restringe (Rosso + Verde + Multicolore = carte con entrambi). Prima si sommava, e la combinazione non si poteva cercare.
 - Simboli in PNG e non in SVG: niente libreria in più per disegnarli.
+
+---
+
+## Aggiornamento 2026-12-24 — Logo (app 1.7.0)
+
+- Icona, schermata di avvio, favicon e schermata di accesso con il logo di Koollector al posto delle immagini di esempio di Expo.
+- Il logo di accesso è in due PNG a un solo colore, uno per il punto: così segue il tema senza una libreria per gli SVG.

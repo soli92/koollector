@@ -146,6 +146,10 @@ I temi sono quelli di [SoliDS](https://github.com/soli92/solids) (`@soli92/solid
 - I caratteri sono file inclusi nella build (`expo-font` in `app.json`). Un carattere nuovo richiede di rigenerarla.
 - Su iOS i caratteri si chiamano in un altro modo (`Inter-Regular`, non `Inter_400Regular`): da sistemare prima della versione iOS.
 
+### Marchio
+
+Logo «Nove tasche», colore Vinaccia (`#6A1B3F`, segno `#FFF1F5`, punto `#FF9A6B`). Master, decisioni e regole d'uso sono in `design/logo/`. Le immagini in `apps/mobile/assets/images` si rigenerano con `node design/logo/consegna/esporta.cjs`: non modificarle a mano. Nella schermata di accesso il logo prende i colori del tema (`components/logo.tsx`). I marchi Koollector e Soli non rientrano nella licenza MIT del codice.
+
 ### Scansione
 
 `app/scan.tsx` fotografa una carta alla volta e aggiunge solo dopo la conferma dell'utente.
