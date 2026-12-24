@@ -119,3 +119,8 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 
 - Drago accanto al titolo, nella collezione vuota, a fine importazione e nella richiesta della fotocamera. Logo completo e versione in fondo alle Impostazioni.
 - Icone in tutti i comandi, da una sola famiglia (AntDesign). «Sincronizza» è solo un'icona, con il nome per i lettori di schermo.
+
+## Aggiornamento 2026-12-24 — Versione riportata a 1.3.0
+
+- Le versioni da 1.3.0 a 1.8.0 citate sopra e nei commit erano APK di prova, mai rilasciati: tutto quel lavoro esce come **1.3.0**. La regola è nel README, «Versioni».
+- Aggiunti i tag `v1.1.0` (`52a9ea4`) e `v1.2.0` (`a6cf07d`); `v1.3.0` arriva dopo l'unione a `main`.

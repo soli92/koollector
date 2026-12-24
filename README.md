@@ -146,6 +146,16 @@ I temi sono quelli di [SoliDS](https://github.com/soli92/solids) (`@soli92/solid
 - I caratteri sono file inclusi nella build (`expo-font` in `app.json`). Un carattere nuovo richiede di rigenerarla.
 - Su iOS i caratteri si chiamano in un altro modo (`Inter-Regular`, non `Inter_400Regular`): da sistemare prima della versione iOS.
 
+### Versioni
+
+I numeri sono in `apps/mobile/app.json`; quelli nei `package.json` non si usano.
+
+- `version` cambia una volta per rilascio, cioè quando il lavoro si unisce a `main`: il secondo numero per le novità, il terzo per le sole correzioni.
+- `android.versionCode` cresce a ogni APK, anche di prova, e non torna mai indietro: Android rifiuta un numero più basso.
+- Dopo l'unione, il commit su `main` riceve il tag `vX.Y.Z`.
+
+Le Impostazioni mostrano entrambi, per esempio «Versione 1.3.0 (11)».
+
 ### Marchio
 
 Il logo è un drago arrotolato attorno alla sua carta, colore Vinaccia (fondo `#6A1B3F`, drago `#FFF1F5`, carta `#FF9A6B`). Master, decisioni e regole d'uso sono in `design/logo/`. Le immagini in `apps/mobile/assets/images` si rigenerano con `node design/logo/consegna/esporta.cjs`: non modificarle a mano. Dentro l'app logo e drago prendono i colori del tema (`components/logo.tsx`). Le icone dei comandi vengono tutte da AntDesign: si passa il nome ai pulsanti di `components/buttons.tsx`. I marchi Koollector e Soli non rientrano nella licenza MIT del codice.

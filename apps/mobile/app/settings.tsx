@@ -53,7 +53,7 @@ export default function SettingsScreen() {
         <View style={styles.about}>
           <Logo />
           <ThemedText style={{ color: theme.colors.muted }}>
-            Versione {Constants.expoConfig?.version}
+            Versione {Constants.expoConfig?.version} ({Constants.expoConfig?.android?.versionCode})
           </ThemedText>
         </View>
         <ThemedText style={[styles.legal, { color: theme.colors.muted }]}>
