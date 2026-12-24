@@ -128,3 +128,10 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 ## Aggiornamento 2026-12-24 — Collezione personale non occupabile da altri
 
 - `createCollection` accettava l'ID di un altro utente, cioè quello della sua collezione personale: chi lo conosceva poteva crearla per primo, leggerla e bloccarne il titolare. Ora risponde `FORBIDDEN`. Nessuna modifica al database né all'app.
+
+## Aggiornamento 2026-12-24 — Dati delle carte senza rete, contratto dell'API
+
+- `card_details` conserva anche nome, costo, testo e valori di ogni faccia: servono al dettaglio della carta e ai mazzi. Gli archivi della 1.3.0 si completano da soli al primo avvio con la rete; intanto i filtri continuano a funzionare.
+- Le facce non sono i lati: avventure e carte divise hanno due facce e un'immagine sola (`twoSided`).
+- `docs/api/credenziali-e-contratto.md`: decisioni per aprire l'API ad altri. Prima di accettare scritture da terzi il server deve controllare il contenuto degli eventi: oggi una carta senza nome fermerebbe la sincronizzazione su tutti i telefoni.
+- `scripts/verify-personal-collections.sql`: conta le collezioni personali che non sono del loro titolare.

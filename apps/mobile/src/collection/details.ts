@@ -1,36 +1,66 @@
 import { getDb } from "../db/db";
 import { chunks, findDetails, throttled } from "./scryfall";
 
-/** `colors`: le lettere di Scryfall, per esempio «WU»; vuoto se la carta e' incolore. */
-export type Details = { oracleId: string; colors: string; typeLine: string };
+/** `stats`: forza e costituzione, fedelta' o difesa, per esempio «4/4». I testi sono in inglese. */
+export type Face = { name: string; manaCost: string; typeLine: string; text: string; stats: string };
+
+export type Details = {
+  oracleId: string;
+  /** Le lettere di Scryfall, per esempio «WU»; vuoto se la carta e' incolore. */
+  colors: string;
+  typeLine: string;
+  /** Vuoto se Scryfall non conosce la carta; null se manca ancora, dopo un aggiornamento dell'app. */
+  faces: Face[] | null;
+  /** Ha un'immagine anche sul retro. Falso per avventure e carte divise, che hanno due facce ma un lato. */
+  twoSided: boolean;
+};
 
 /**
- * Colori e tipi servono solo ai filtri. Si scaricano da Scryfall e restano su questo telefono:
- * non fanno parte della collezione e non si sincronizzano.
+ * Si scaricano da Scryfall e restano su questo telefono, cosi' filtri e dettaglio funzionano senza
+ * rete. Non fanno parte della collezione e non si sincronizzano.
  */
 export async function listDetails(userId: string): Promise<Map<string, Details>> {
   const db = await getDb(userId);
-  const rows = await db.getAllAsync<Details>(
-    "SELECT oracle_id AS oracleId, colors, type_line AS typeLine FROM card_details",
+  const rows = await db.getAllAsync<
+    Omit<Details, "faces" | "twoSided"> & { faces: string | null; twoSided: number | null }
+  >(
+    `SELECT oracle_id AS oracleId, colors, type_line AS typeLine, faces, two_sided AS twoSided
+     FROM card_details`,
     []
   );
-  return new Map(rows.map((d) => [d.oracleId, d]));
+  return new Map(
+    rows.map((d) => [
+      d.oracleId,
+      { ...d, faces: d.faces === null ? null : JSON.parse(d.faces), twoSided: d.twoSided === 1 },
+    ])
+  );
 }
 
-/** Scarica i dettagli delle carte che non li hanno ancora. Restituisce false se non mancava nulla. */
-export async function downloadDetails(userId: string, signal: AbortSignal): Promise<boolean> {
+/**
+ * Scarica i dettagli che mancano, per le carte possedute e per quelle in `others` (`oracleId`).
+ * Restituisce false se non mancava nulla.
+ */
+export async function downloadDetails(
+  userId: string,
+  signal: AbortSignal,
+  others: string[] = []
+): Promise<boolean> {
   const db = await getDb(userId);
   const missing = await db.getAllAsync<{ id: string }>(
-    `SELECT DISTINCT COALESCE(oracle_id, card_id) AS id FROM owned_cards
-     WHERE quantity > 0 AND COALESCE(oracle_id, card_id) NOT IN (SELECT oracle_id FROM card_details)`,
-    []
+    `SELECT id FROM (
+       SELECT COALESCE(oracle_id, card_id) AS id FROM owned_cards WHERE quantity > 0
+       UNION SELECT value FROM json_each(?)
+     ) WHERE id NOT IN (SELECT oracle_id FROM card_details WHERE faces IS NOT NULL)`,
+    [JSON.stringify(others)]
   );
   const run = throttled(signal);
   for (const group of chunks(missing, 75)) {
     const details = await run(() => findDetails(group.map((r) => r.id), signal));
     await db.runAsync(
-      `INSERT OR REPLACE INTO card_details(oracle_id, colors, type_line)
-       SELECT value ->> 'oracleId', value ->> 'colors', value ->> 'typeLine' FROM json_each(?)`,
+      `INSERT OR REPLACE INTO card_details(oracle_id, colors, type_line, faces, two_sided)
+       SELECT value ->> 'oracleId', value ->> 'colors', value ->> 'typeLine', value ->> 'faces',
+         value ->> 'twoSided'
+       FROM json_each(?)`,
       [JSON.stringify(details)]
     );
   }

@@ -2,7 +2,20 @@ import type { Card } from "./collection";
 import type { Details } from "./details";
 
 type Images = { small?: string };
-type Face = { oracle_id?: string; printed_name?: string; image_uris?: Images; colors?: string[] };
+type Face = {
+  name?: string;
+  oracle_id?: string;
+  printed_name?: string;
+  image_uris?: Images;
+  colors?: string[];
+  mana_cost?: string;
+  type_line?: string;
+  oracle_text?: string;
+  power?: string;
+  toughness?: string;
+  loyalty?: string;
+  defense?: string;
+};
 type ScryfallCard = Face & {
   id: string;
   name: string;
@@ -10,7 +23,6 @@ type ScryfallCard = Face & {
   set_name: string;
   collector_number: string;
   lang: string;
-  type_line?: string;
   image_status?: string;
   card_faces?: Face[];
 };
@@ -141,15 +153,25 @@ async function getCollection(ids: Identifier[], signal?: AbortSignal) {
   return ids.map((id) => cards.get(id) ?? null);
 }
 
-/** Colori e tipi, al massimo 75 carte alla volta. Vuoti per una carta che Scryfall non conosce. */
+/** Colori, tipo e testo di ogni faccia, al massimo 75 carte alla volta. Vuoti per una carta che Scryfall non conosce. */
 export async function findDetails(oracleIds: string[], signal?: AbortSignal): Promise<Details[]> {
   const cards = await getCollection(oracleIds.map((oracle_id) => ({ oracle_id })), signal);
   return cards.map((card, i) => ({
     oracleId: oracleIds[i],
     colors: (card?.colors ?? card?.card_faces?.[0].colors ?? []).join(""),
     typeLine: card?.type_line ?? "",
+    faces: card ? (card.card_faces ?? [card]).map(toFace) : [],
+    twoSided: !!card?.card_faces?.[1]?.image_uris,
   }));
 }
+
+const toFace = (f: Face) => ({
+  name: f.name ?? "",
+  manaCost: f.mana_cost ?? "",
+  typeLine: f.type_line ?? "",
+  text: f.oracle_text ?? "",
+  stats: f.power !== undefined ? `${f.power}/${f.toughness}` : (f.loyalty ?? f.defense ?? ""),
+});
 
 const identifierKey = (id: object) => JSON.stringify(Object.entries(id).sort()).toLowerCase();
 
@@ -168,6 +190,9 @@ export function imageAt(url: string | null, size: "small" | "normal"): string | 
   if (!url?.startsWith("https://cards.scryfall.io/small/")) return null;
   return url.replace("/small/", `/${size}/`);
 }
+
+/** Il retro della stessa stampa. Ha senso solo per le carte `twoSided`. */
+export const backOf = (url: string | null) => url?.replace("/front/", "/back/") ?? null;
 
 /** Per esempio «Magic 2010 · n. 146 · Italiano». */
 export function editionLabel(card: Card): string {

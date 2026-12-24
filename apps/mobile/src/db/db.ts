@@ -50,11 +50,13 @@ async function openDb(userId: string): Promise<SQLite.SQLiteDatabase> {
       PRIMARY KEY (collection_id, card_id)
     );
 
-    -- Dati di Scryfall per i filtri: si possono riscaricare, non si sincronizzano.
+    -- Dati di Scryfall sulle carte: si possono riscaricare, non si sincronizzano.
     CREATE TABLE IF NOT EXISTS card_details (
       oracle_id TEXT PRIMARY KEY,
       colors TEXT NOT NULL,
-      type_line TEXT NOT NULL
+      type_line TEXT NOT NULL,
+      faces TEXT, -- NULL: riga scaricata prima della versione 1.4.0, da completare
+      two_sided INTEGER
     );
 
     CREATE TABLE IF NOT EXISTS outbox (
@@ -82,6 +84,17 @@ async function openDb(userId: string): Promise<SQLite.SQLiteDatabase> {
       ALTER TABLE owned_cards ADD COLUMN collector_number TEXT;
       ALTER TABLE owned_cards ADD COLUMN lang TEXT;
       ALTER TABLE owned_cards ADD COLUMN image_url TEXT;
+      COMMIT;
+    `);
+  }
+
+  // Fino alla versione 1.3.0 si salvavano solo colori e tipo.
+  const details = await db.getAllAsync<{ name: string }>("PRAGMA table_info(card_details)", []);
+  if (!details.some((c) => c.name === "faces")) {
+    await db.execAsync(`
+      BEGIN;
+      ALTER TABLE card_details ADD COLUMN faces TEXT;
+      ALTER TABLE card_details ADD COLUMN two_sided INTEGER;
       COMMIT;
     `);
   }
