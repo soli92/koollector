@@ -124,3 +124,7 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 
 - Le versioni da 1.3.0 a 1.8.0 citate sopra e nei commit erano APK di prova, mai rilasciati: tutto quel lavoro esce come **1.3.0**. La regola è nel README, «Versioni».
 - Tag ancora da creare a mano su GitHub: `v1.1.0` su `52a9ea4`, `v1.2.0` su `a6cf07d`, e `v1.3.0` dopo l'unione a `main`. L'ambiente di sviluppo remoto può inviare solo il ramo di lavoro.
+
+## Aggiornamento 2026-12-24 — Collezione personale non occupabile da altri
+
+- `createCollection` accettava l'ID di un altro utente, cioè quello della sua collezione personale: chi lo conosceva poteva crearla per primo, leggerla e bloccarne il titolare. Ora risponde `FORBIDDEN`. Nessuna modifica al database né all'app.

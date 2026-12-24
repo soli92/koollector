@@ -257,6 +257,18 @@ test("chi crea una collezione ne e' proprietario; l'ID non si puo' rubare", asyn
   assert.equal((await create(ANNA, randomUUID(), "  ")).code, "BAD_USER_INPUT");
 });
 
+test("la collezione personale la crea solo il suo utente, anche se altri ne conoscono l'ID", async () => {
+  // La collezione personale ha lo stesso ID dell'utente.
+  const rubata = await create(BRUNO, ANNA.toUpperCase());
+  assert.equal(rubata.code, "FORBIDDEN");
+  assert.equal((await pool.query("SELECT 1 FROM collections WHERE id = $1", [ANNA])).rowCount, 0);
+
+  assert.equal((await create(ANNA, ANNA, "Personale")).data.createCollection.name, "Personale");
+  assert.equal((await create(ANNA, ANNA)).data.createCollection.name, "Personale");
+  assert.equal((await create(BRUNO, ANNA)).code, "FORBIDDEN");
+  assert.equal((await pull(BRUNO, [ANNA])).code, "FORBIDDEN");
+});
+
 test("la migrazione dei ruoli e' ripetibile, ripara i proprietari mancanti e rifiuta altri ruoli", async () => {
   const id = randomUUID();
   await pool.query("INSERT INTO collections VALUES ($1, 'Vecchia', $2)", [id, ANNA]);
