@@ -128,6 +128,20 @@ Crea un client Android per ogni impronta SHA-1 usata (debug, release, Play Store
 
 Con 1.198 righe (1.822 carte) l'app invia 6 richieste da circa 120 KB. In locale, con 4 ms di ritardo verso il database, durano circa 4 secondi l'una; i limiti di Vercel sono 300 secondi e 4,5 MB, quello dell'API 1 MB.
 
+### Ricerca e filtri
+
+La ricerca guarda prima nella collezione, poi propone da Scryfall le carte da aggiungere. I filtri (colore, tipo, lingua, edizione) riguardano solo la collezione: dentro un gruppo basta una scelta, i gruppi scelti devono valere tutti.
+
+Colori e tipi non fanno parte della collezione. `src/collection/details.ts` li scarica da Scryfall una volta sola e li tiene nella tabella locale `card_details`, che non si sincronizza.
+
+### Scansione
+
+`app/scan.tsx` fotografa una carta alla volta e aggiunge solo dopo la conferma dell'utente.
+
+- `modules/text-reader` è un piccolo modulo nativo su ML Kit: legge il testo sul telefono, senza inviare la foto. **C'è solo su Android**: altrove il pulsante non compare.
+- `src/scan/identify.ts` ricava set, numero e lingua dalla riga in basso («U 0208», «TRK • IT») e li confronta con il nome. Se il nome non conferma, chiede di controllare. Se legge solo il nome, l'edizione resta da scegliere.
+- Alle carte stampate prima del 2015 manca la sigla del set: si riconoscono dal nome.
+
 ### SQLite locale
 
 `apps/mobile/src/db/db.ts` definisce `collections`, `cursor_store`, `owned_cards`, `outbox`. `cursor_store` tiene un cursore per collezione (`serverCursor:<id>`).

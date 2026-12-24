@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Alert, FlatList, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Chip } from "@/components/buttons";
 import { CardImage, Quantity } from "@/components/card";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -61,7 +62,7 @@ function Editions(props: { userId: string; oracleId: string; initialLang: string
         style={styles.languages}
         contentContainerStyle={styles.languagesContent}>
         {Object.entries(LANGUAGES).map(([code, label]) => (
-          <LanguageChip
+          <Chip
             key={code}
             label={label}
             selected={code === lang}
@@ -121,20 +122,6 @@ function Editions(props: { userId: string; oracleId: string; initialLang: string
         }
       />
     </ThemedView>
-  );
-}
-
-function LanguageChip(props: { label: string; selected: boolean; onPress: () => void }) {
-  const text = useThemeColor({}, "text");
-  const background = useThemeColor({}, "background");
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: props.selected }}
-      onPress={props.onPress}
-      style={[styles.chip, { borderColor: text }, props.selected && { backgroundColor: text }]}>
-      <ThemedText style={{ color: props.selected ? background : text }}>{props.label}</ThemedText>
-    </Pressable>
   );
 }
 
@@ -199,7 +186,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   languages: { flexGrow: 0, flexShrink: 0 },
   languagesContent: { gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
-  chip: { minHeight: 48, justifyContent: "center", borderWidth: 1, borderRadius: 24, paddingHorizontal: 16 },
   note: { paddingHorizontal: 16, paddingBottom: 8 },
   small: { fontSize: 14, lineHeight: 20 },
   edition: {

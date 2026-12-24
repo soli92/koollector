@@ -41,6 +41,10 @@ function RootStack() {
           name="import"
           options={{ title: "Importa carte", headerBackButtonDisplayMode: "minimal" }}
         />
+        <Stack.Screen
+          name="scan"
+          options={{ title: "Scansiona carte", headerBackButtonDisplayMode: "minimal" }}
+        />
         <Stack.Screen name="editions" options={{ headerBackButtonDisplayMode: "minimal" }} />
       </Stack.Protected>
       <Stack.Protected guard={session === null}>

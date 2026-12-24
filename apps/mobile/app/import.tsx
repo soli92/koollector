@@ -2,9 +2,10 @@ import { getDocumentAsync, type DocumentPickerAsset } from "expo-document-picker
 import { File } from "expo-file-system";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { MainButton } from "@/components/buttons";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useThemeColor } from "@/hooks/use-theme-color";
@@ -191,19 +192,6 @@ function Lines(props: { title: string; hint: string; lines: string[] }) {
   );
 }
 
-function MainButton(props: { label: string; onPress: () => void }) {
-  const text = useThemeColor({}, "text");
-  const background = useThemeColor({}, "background");
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={props.onPress}
-      style={({ pressed }) => [styles.button, { backgroundColor: text }, pressed && styles.dimmed]}>
-      <ThemedText style={{ color: background, fontWeight: "600" }}>{props.label}</ThemedText>
-    </Pressable>
-  );
-}
-
 /** null se il file e' troppo grande per essere una lista di carte. */
 async function readText(asset: DocumentPickerAsset): Promise<string | null> {
   if ((asset.size ?? 0) > MAX_FILE_BYTES) return null;
@@ -216,13 +204,4 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: 16, gap: 16 },
-  button: {
-    minHeight: 48,
-    borderRadius: 24,
-    paddingHorizontal: 24,
-    alignItems: "center",
-    justifyContent: "center",
-    alignSelf: "flex-start",
-  },
-  dimmed: { opacity: 0.6 },
 });

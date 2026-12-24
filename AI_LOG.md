@@ -78,3 +78,11 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - `planImport` calcola le modifiche senza sommare; `importCards` le scrive con una sola istruzione SQL (`json_each`), quindi entrano tutte o nessuna. Anche i download della sincronizzazione usano la stessa scrittura a gruppi.
 - Nuove dipendenze: `expo-document-picker`, `expo-file-system`.
 - Scryfall: al massimo 75 carte per richiesta, due richieste al secondo, ricerche sotto i 1000 caratteri.
+
+---
+
+## Aggiornamento 2026-12-24 — Filtri e scansione (app 1.4.0)
+
+- Filtri per colore, tipo, lingua ed edizione; la ricerca ignora accenti e punteggiatura.
+- Scansione con `expo-camera` e il modulo locale `text-reader` (ML Kit, modello latino incluso). Scartato `@infinitered/react-native-mlkit-text-recognition`: portava un secondo React e dipendenze di test.
+- Misura su 28 immagini Scryfall lette con Tesseract, non con ML Kit: 21 stampe esatte (9 da confermare), 2 solo per nome, 5 non lette, 0 sbagliate.

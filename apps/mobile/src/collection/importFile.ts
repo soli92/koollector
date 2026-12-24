@@ -1,5 +1,12 @@
 import { withoutEdition, type Card, type OwnedCard } from "./collection";
-import { findCards, findTranslations, LANGUAGES, type Identifier } from "./scryfall";
+import {
+  chunks,
+  findCards,
+  findTranslations,
+  LANGUAGES,
+  throttled,
+  type Identifier,
+} from "./scryfall";
 
 export type Row = {
   /** Riga cosi' com'e' nel file, da mostrare se qualcosa non va. */
@@ -209,22 +216,4 @@ function isSameName(card: Card, name: string): boolean {
   const front = (s: string) =>
     s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(" // ")[0].trim();
   return [card.name, card.printedName ?? ""].some((n) => front(n) === front(name));
-}
-
-function chunks<T>(items: T[], size: number): T[][] {
-  const result: T[][] = [];
-  for (let i = 0; i < items.length; i += size) result.push(items.slice(i, i + size));
-  return result;
-}
-
-/** Scryfall accetta al massimo due di queste richieste al secondo. */
-function throttled(signal?: AbortSignal) {
-  let next = 0;
-  return async <T>(request: () => Promise<T>): Promise<T> => {
-    const wait = next - Date.now();
-    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    signal?.throwIfAborted?.();
-    next = Date.now() + 550;
-    return request();
-  };
 }
