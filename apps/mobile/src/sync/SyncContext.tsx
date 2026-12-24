@@ -17,6 +17,7 @@ import { downloadTexts } from "@/src/decks/texts";
 
 import { syncDecks } from "./syncDecks";
 import { syncPersonal } from "./syncService";
+import { syncShared } from "./syncShared";
 
 type SyncState = "idle" | "running" | "done" | "failed" | "expired";
 
@@ -67,7 +68,8 @@ export function SyncProvider({ userId, children }: { userId: string; children: R
       const session = await freshSession();
       if (session.user.id !== userId) return;
       await syncPersonal(session);
-      downloadTexts(userId, await syncDecks(session));
+      const own = await syncDecks(session);
+      downloadTexts(userId, [...own, ...(await syncShared(session))]);
       setState("done");
     } catch (e) {
       console.warn("sync", e);

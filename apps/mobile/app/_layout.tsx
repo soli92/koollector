@@ -94,6 +94,10 @@ function RootStack() {
               options={{ title: "Mazzo", headerBackButtonDisplayMode: "minimal" }}
             />
             <Stack.Screen
+              name="share"
+              options={{ title: "Condividi il mazzo", headerBackButtonDisplayMode: "minimal" }}
+            />
+            <Stack.Screen
               name="scan"
               options={{ title: "Scansiona carte", headerBackButtonDisplayMode: "minimal" }}
             />
@@ -103,6 +107,8 @@ function RootStack() {
           <Stack.Protected guard={session === null}>
             <Stack.Screen name="login" options={{ headerShown: false }} />
           </Stack.Protected>
+          {/* Il link dell'invito si apre anche prima dell'accesso. In fondo: la prima e' quella iniziale. */}
+          <Stack.Screen name="invite" options={{ headerShown: false }} />
         </Stack>
       </View>
     </View>

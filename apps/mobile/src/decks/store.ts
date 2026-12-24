@@ -80,21 +80,43 @@ export async function saveDecks(userId: string, decks: SavedDeck[]): Promise<voi
 export async function listDecks(userId: string): Promise<DeckSummary[]> {
   const rows = await readDecks(userId);
   return rows
-    .map(({ deck, importedAt }) => {
-      const { id, nome, data, ci, tinta, tot, commander, carte } = deck;
-      return {
-        id,
-        nome,
-        data,
-        ci,
-        tinta,
-        tot,
-        commander: commander.nome,
-        img: carte[commander.cardId]?.img ?? null,
-        importedAt,
-      };
-    })
+    .map(({ deck, importedAt }) => ({ ...summary(deck), importedAt }))
     .sort((a, b) => a.nome.localeCompare(b.nome, "it"));
+}
+
+function summary({ id, nome, data, ci, tinta, tot, commander, carte }: SavedDeck) {
+  const img = carte[commander.cardId]?.img ?? null;
+  return { id, nome, data, ci, tinta, tot, commander: commander.nome, img };
+}
+
+type SharedRow = { id: string; ownerName: string | null; version: string; data: string };
+
+/** Mazzo di un'altra persona. `id` e' quello dell'accesso; `importedAt` la versione del server. */
+export type SharedSummary = DeckSummary & { ownerName: string | null };
+
+export async function listShared(userId: string): Promise<SharedSummary[]> {
+  const db = await getDb(userId);
+  const rows = await db.getAllAsync<SharedRow>(
+    "SELECT id, owner_name AS ownerName, version, data FROM shared_decks",
+    []
+  );
+  return rows
+    .map(({ id, ownerName, version, data }) => ({
+      ...summary(JSON.parse(data)),
+      id,
+      importedAt: version,
+      ownerName,
+    }))
+    .sort((a, b) => a.nome.localeCompare(b.nome, "it"));
+}
+
+export async function getShared(userId: string, id: string) {
+  const db = await getDb(userId);
+  const [row] = await db.getAllAsync<SharedRow>(
+    "SELECT id, owner_name AS ownerName, version, data FROM shared_decks WHERE id = ?",
+    [id]
+  );
+  return row ? { deck: JSON.parse(row.data) as SavedDeck, ownerName: row.ownerName } : null;
 }
 
 export async function getDeck(userId: string, id: string): Promise<SavedDeck | null> {

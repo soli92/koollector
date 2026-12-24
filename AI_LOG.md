@@ -168,3 +168,12 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - I mazzi già salvati salgono da soli al primo avvio.
 - L'API va pubblicata prima di distribuire l'app: senza `saveDeck` la sincronizzazione risulta non riuscita.
 - «Aggiungi» accanto a «Scansiona»: l'inserimento a mano esisteva solo dentro la ricerca della collezione, e non si trovava.
+
+## Aggiornamento 2026-12-24 — Condivisione dei mazzi
+
+- Una sola tabella, `deck_shares`: la riga è un invito finché non ha un destinatario, poi è il suo accesso.
+- Del segreto si conserva solo l'impronta: perso il link, se ne crea un altro.
+- I testi del report citano le carte possedute («Collezione: 1799 pezzi…»). Il server manda agli invitati un elenco chiuso di campi, non il mazzo intero.
+- Rimuovere un mazzo chiude gli accessi: reimportandolo, chi lo vedeva non lo ritrova.
+- Il link passa da una pagina https perché le app di messaggistica non rendono toccabile `koollector://`. L'apertura diretta richiede l'impronta della firma di Google Play: si aggiunge con la pubblicazione.
+- Il nome mostrato non è mai l'email, che Google usa come nome quando manca.

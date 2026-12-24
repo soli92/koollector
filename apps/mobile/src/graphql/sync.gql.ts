@@ -60,3 +60,63 @@ export const PULL_DECKS = gql`
     }
   }
 `;
+
+export const SHARED_DECKS = gql`
+  query SharedDecks {
+    sharedDecks {
+      id
+      ownerName
+      version
+    }
+  }
+`;
+
+export const SHARED_DECK = gql`
+  query SharedDeck($id: String!) {
+    sharedDeck(id: $id) {
+      version
+      data
+    }
+  }
+`;
+
+export const DECK_INVITE = gql`
+  query DeckInvite($token: String!) {
+    deckInvite(token: $token) {
+      deckName
+      ownerName
+    }
+  }
+`;
+
+export const DECK_SHARES = gql`
+  query DeckShares($deckId: String!) {
+    deckShares(deckId: $deckId) {
+      id
+      accepted
+      memberName
+      expiresAt
+    }
+  }
+`;
+
+export const CREATE_DECK_INVITE = gql`
+  mutation CreateDeckInvite($deckId: String!) {
+    createDeckInvite(deckId: $deckId) {
+      token
+      expiresAt
+    }
+  }
+`;
+
+export const ACCEPT_DECK_INVITE = gql`
+  mutation AcceptDeckInvite($token: String!) {
+    acceptDeckInvite(token: $token)
+  }
+`;
+
+export const END_DECK_SHARE = gql`
+  mutation EndDeckShare($id: String!) {
+    endDeckShare(id: $id)
+  }
+`;

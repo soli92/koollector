@@ -69,6 +69,14 @@ async function openDb(userId: string): Promise<SQLite.SQLiteDatabase> {
       pending INTEGER NOT NULL DEFAULT 1,
       deleted INTEGER NOT NULL DEFAULT 0
     );
+    -- Mazzi di altri, in sola lettura: una copia di quelli sul server, da leggere senza rete.
+    -- id: quello dell'accesso, non del mazzo.
+    CREATE TABLE IF NOT EXISTS shared_decks (
+      id TEXT NOT NULL PRIMARY KEY,
+      owner_name TEXT,
+      version TEXT NOT NULL,
+      data TEXT NOT NULL
+    );
 
     CREATE TABLE IF NOT EXISTS outbox (
       id TEXT PRIMARY KEY,

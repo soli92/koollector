@@ -13,7 +13,7 @@ import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useAuth } from "@/src/auth/AuthContext";
 import { deckTint } from "@/src/decks/deckTint";
-import { listDecks, type DeckSummary } from "@/src/decks/store";
+import { listDecks, listShared, type DeckSummary, type SharedSummary } from "@/src/decks/store";
 import { hasPanel, PANEL_WIDTH } from "@/src/layout/sizeClass";
 import { useSizeClass } from "@/src/layout/useSizeClass";
 import { useSync } from "@/src/sync/SyncContext";
@@ -29,8 +29,10 @@ function Decks({ userId }: { userId: string }) {
   const insets = useSafeAreaInsets();
   const colors = useColors();
   const [decks, setDecks] = useState<DeckSummary[]>();
+  const [shared, setShared] = useState<SharedSummary[]>([]);
   const { finished, noteChanges } = useSync();
   const reload = useCallback(async () => {
+    setShared(await listShared(userId));
     setDecks(await listDecks(userId));
     await noteChanges();
   }, [userId, noteChanges]);
@@ -45,7 +47,23 @@ function Decks({ userId }: { userId: string }) {
   const [chosen, setChosen] = useState<string>();
   if (!decks) return null;
 
-  const shown = decks.find((d) => d.id === chosen) ?? decks[0];
+  const received = shared.find((d) => d.id === chosen) ?? (decks.length ? undefined : shared[0]);
+  const shown = received ?? decks.find((d) => d.id === chosen) ?? decks[0];
+  const tile = (deck: DeckSummary, ownerName?: string | null) => (
+    <DeckTile
+      key={deck.id}
+      deck={deck}
+      // null: chi condivide non ha un nome da mostrare.
+      note={ownerName === undefined ? undefined : `Condiviso da ${ownerName ?? "un altro utente"}`}
+      selected={isSplit && deck.id === shown?.id}
+      onOpen={() => {
+        if (isSplit) setChosen(deck.id);
+        else if (ownerName === undefined)
+          router.push({ pathname: "/deck", params: { id: deck.id } });
+        else router.push({ pathname: "/deck", params: { id: deck.id, shared: "1" } });
+      }}
+    />
+  );
   const openImport = () => router.push("/import-decks");
   return (
     <ThemedView style={[styles.screen, { paddingTop: insets.top }]}>
@@ -57,24 +75,26 @@ function Decks({ userId }: { userId: string }) {
           styles.content,
           { paddingBottom: (size === "compact" ? 0 : insets.bottom) + 24 },
         ]}
-        renderItem={({ item }) => (
-          <DeckTile
-            deck={item}
-            selected={isSplit && item.id === shown?.id}
-            onOpen={() =>
-              isSplit
-                ? setChosen(item.id)
-                : router.push({ pathname: "/deck", params: { id: item.id } })
-            }
-          />
-        )}
+        renderItem={({ item }) => tile(item)}
+        ListFooterComponent={
+          shared.length > 0 ? (
+            <View style={styles.shared}>
+              <ThemedText type="subtitle" accessibilityRole="header">
+                Condivisi con me
+              </ThemedText>
+              {shared.map((d) => tile(d, d.ownerName))}
+            </View>
+          ) : null
+        }
         ListEmptyComponent={
           <View style={styles.empty}>
             <Mark size={112} />
             <ThemedText style={styles.centered}>
               Non hai ancora nessun mazzo. Importa il pacchetto preparato dalla factory.
             </ThemedText>
-            <MainButton icon="import" label="Importa mazzi" onPress={openImport} />
+            <View>
+              <MainButton icon="import" label="Importa mazzi" onPress={openImport} />
+            </View>
           </View>
         }
         ListHeaderComponent={
@@ -89,6 +109,7 @@ function Decks({ userId }: { userId: string }) {
             key={shown.id + shown.importedAt}
             userId={userId}
             id={shown.id}
+            shared={received !== undefined}
             onRemoved={() => void reload().catch((e) => console.warn("listDecks", e))}
           />
         </View>
@@ -97,8 +118,13 @@ function Decks({ userId }: { userId: string }) {
   );
 }
 
-function DeckTile(props: { deck: DeckSummary; selected: boolean; onOpen: () => void }) {
-  const { deck, selected, onOpen } = props;
+function DeckTile(props: {
+  deck: DeckSummary;
+  note?: string;
+  selected: boolean;
+  onOpen: () => void;
+}) {
+  const { deck, note, selected, onOpen } = props;
   const { colors, isDark, radius } = useTheme();
   const tint = deckTint(deck.tinta, isDark);
   return (
@@ -126,12 +152,14 @@ function DeckTile(props: { deck: DeckSummary; selected: boolean; onOpen: () => v
         )}
         <ManaCost cost={deck.ci.map((c) => `{${c}}`).join("")} label="Colori" />
         <ThemedText style={{ color: tint.accent, fontWeight: "600" }}>{deck.tot} carte</ThemedText>
+        {note && <ThemedText style={{ color: tint.muted }}>{note}</ThemedText>}
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  shared: { gap: 12, paddingTop: 16 },
   screen: { flex: 1, flexDirection: "row" },
   list: { flex: 1 },
   side: { flexGrow: 0, flexShrink: 0, flexBasis: PANEL_WIDTH },
