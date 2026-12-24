@@ -1,12 +1,12 @@
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, FlatList, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, FlatList, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Chip, TextButton } from "@/components/buttons";
 import { CardImage, Quantity } from "@/components/card";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { useThemeColor } from "@/hooks/use-theme-color";
 import { useAuth } from "@/src/auth/AuthContext";
 import {
   addEdition,
@@ -15,6 +15,7 @@ import {
   type Card,
 } from "@/src/collection/collection";
 import { editionLabel, editionsUrl, LANGUAGES, listEditions } from "@/src/collection/scryfall";
+import { useColors } from "@/src/theme/ThemeContext";
 
 // Chi aggiunge piu' carte di seguito di solito le ha nella stessa lingua.
 let lastLang = "it";
@@ -38,7 +39,7 @@ export default function EditionsScreen() {
 function Editions(props: { userId: string; oracleId: string; initialLang: string }) {
   const { userId, oracleId } = props;
   const insets = useSafeAreaInsets();
-  const muted = useThemeColor({}, "icon");
+  const { muted, divider } = useColors();
   const [lang, setLang] = useState(props.initialLang);
   const { editions, state, more, retry } = useEditions(oracleId, lang);
   const { quantities, reload } = useQuantities(userId);
@@ -61,7 +62,7 @@ function Editions(props: { userId: string; oracleId: string; initialLang: string
         style={styles.languages}
         contentContainerStyle={styles.languagesContent}>
         {Object.entries(LANGUAGES).map(([code, label]) => (
-          <LanguageChip
+          <Chip
             key={code}
             label={label}
             selected={code === lang}
@@ -88,7 +89,7 @@ function Editions(props: { userId: string; oracleId: string; initialLang: string
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 24 }}
         onEndReached={more}
         renderItem={({ item }) => (
-          <View style={[styles.edition, { borderColor: muted }]}>
+          <View style={[styles.edition, { borderColor: divider }]}>
             <CardImage card={item} width={130} />
             <View style={styles.details}>
               <ThemedText type="defaultSemiBold">{item.setName}</ThemedText>
@@ -113,28 +114,12 @@ function Editions(props: { userId: string; oracleId: string; initialLang: string
               {state === "done" && !editions.length && "Nessuna edizione in questa lingua. Provane un’altra."}
             </ThemedText>
             {state === "failed" && (
-              <Pressable accessibilityRole="button" onPress={retry} style={styles.retry}>
-                <ThemedText type="defaultSemiBold">Riprova</ThemedText>
-              </Pressable>
+              <TextButton icon="reload" label="Riprova" onPress={retry} />
             )}
           </View>
         }
       />
     </ThemedView>
-  );
-}
-
-function LanguageChip(props: { label: string; selected: boolean; onPress: () => void }) {
-  const text = useThemeColor({}, "text");
-  const background = useThemeColor({}, "background");
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: props.selected }}
-      onPress={props.onPress}
-      style={[styles.chip, { borderColor: text }, props.selected && { backgroundColor: text }]}>
-      <ThemedText style={{ color: props.selected ? background : text }}>{props.label}</ThemedText>
-    </Pressable>
   );
 }
 
@@ -199,7 +184,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   languages: { flexGrow: 0, flexShrink: 0 },
   languagesContent: { gap: 8, paddingHorizontal: 16, paddingVertical: 8 },
-  chip: { minHeight: 48, justifyContent: "center", borderWidth: 1, borderRadius: 24, paddingHorizontal: 16 },
   note: { paddingHorizontal: 16, paddingBottom: 8 },
   small: { fontSize: 14, lineHeight: 20 },
   edition: {
@@ -211,5 +195,4 @@ const styles = StyleSheet.create({
   details: { flex: 1, justifyContent: "center", alignItems: "flex-start" },
   quantity: { marginLeft: -14 }, // allinea l'icona al testo, non il bordo del pulsante
   footer: { paddingVertical: 24, alignItems: "center" },
-  retry: { minHeight: 48, justifyContent: "center", paddingHorizontal: 16 },
 });

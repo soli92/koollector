@@ -1,0 +1,247 @@
+import { useIsFocused } from "@react-navigation/native";
+import { CameraView, useCameraPermissions } from "expo-camera";
+import { File } from "expo-file-system";
+import { useRouter } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import { Linking, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { MainButton, TextButton } from "@/components/buttons";
+import { CardImage } from "@/components/card";
+import { Mark } from "@/components/logo";
+import { ThemedText } from "@/components/themed-text";
+import { ThemedView } from "@/components/themed-view";
+import textReader from "@/modules/text-reader";
+import { useAuth } from "@/src/auth/AuthContext";
+import {
+  addEdition,
+  changeQuantity,
+  hasEdition,
+  listCards,
+  type Card,
+} from "@/src/collection/collection";
+import { editionLabel } from "@/src/collection/scryfall";
+import { identify, type Match } from "@/src/scan/identify";
+
+type State =
+  | { name: "ready"; message: string }
+  | { name: "reading" }
+  | { name: "saving" }
+  | ({ name: "found"; owned: number; unassigned: number } & Match);
+
+const HINT = "Metti la carta intera nel riquadro, dritta e ben illuminata.";
+
+export default function ScanScreen() {
+  const { session } = useAuth();
+  const [permission, ask] = useCameraPermissions();
+  if (!session || !permission) return null;
+  if (permission.granted) return <Scanner userId={session.user.id} />;
+  return (
+    <ThemedView style={[styles.screen, styles.permission]}>
+      <Mark size={96} />
+      <ThemedText>
+        Per riconoscere le carte serve la fotocamera. Le foto vengono lette su questo telefono e poi
+        cancellate: a Scryfall arriva solo il testo letto.
+      </ThemedText>
+      <MainButton
+        icon={permission.canAskAgain ? "camera" : "setting"}
+        label={permission.canAskAgain ? "Consenti la fotocamera" : "Apri le impostazioni"}
+        onPress={() => void (permission.canAskAgain ? ask() : Linking.openSettings())}
+      />
+    </ThemedView>
+  );
+}
+
+function Scanner({ userId }: { userId: string }) {
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const isFocused = useIsFocused();
+  const camera = useRef<CameraView>(null);
+  const controller = useRef<AbortController>(undefined);
+  const [cameraReady, setCameraReady] = useState(false);
+  const [torch, setTorch] = useState(false);
+  const [state, setState] = useState<State>({ name: "ready", message: HINT });
+  const [added, setAdded] = useState(0);
+
+  useEffect(() => () => controller.current?.abort(), []);
+  const ready = (message: string) => setState({ name: "ready", message });
+
+  async function scan() {
+    const current = new AbortController();
+    controller.current = current;
+    setState({ name: "reading" });
+    try {
+      const photo = await camera.current!.takePictureAsync({ quality: 0.9 });
+      const lines = await textReader!.readLines(photo.uri).finally(() => forget(photo.uri));
+      const match = await identify(lines, current.signal);
+      if (current.signal.aborted) return;
+      if (!match) return ready("Carta non riconosciuta. Avvicinati, evita i riflessi e riprova.");
+      const same = (await listCards(userId)).filter((c) => c.oracleId === match.card.oracleId);
+      setState({
+        name: "found",
+        ...match,
+        owned: same.reduce((sum, c) => sum + c.quantity, 0),
+        unassigned: same.find((c) => !hasEdition(c))?.quantity ?? 0,
+      });
+    } catch (e) {
+      if (current.signal.aborted) return;
+      console.warn("scan", e);
+      ready("Riconoscimento non riuscito. Controlla la connessione e riprova.");
+    }
+  }
+
+  async function save(card: Card, change: () => Promise<void>, done: string) {
+    setState({ name: "saving" });
+    try {
+      await change();
+      setAdded((n) => n + 1);
+      ready(`${done}: ${card.name}. Passa alla prossima.`);
+    } catch (e) {
+      console.warn("scan save", e);
+      ready("Carta non salvata. Riprova.");
+    }
+  }
+
+  function openEditions(card: Card) {
+    ready(HINT);
+    router.push({
+      pathname: "/editions",
+      params: { oracleId: card.oracleId, name: card.name, ...(card.lang && { lang: card.lang }) },
+    });
+  }
+
+  const add = (card: Card) => save(card, () => changeQuantity(userId, card, 1), "Aggiunta");
+  const assign = (card: Card) => save(card, () => addEdition(userId, card), "Edizione assegnata");
+
+  return (
+    <ThemedView style={styles.screen}>
+      <View style={styles.camera}>
+        {isFocused && (
+          <CameraView
+            ref={camera}
+            animateShutter={false}
+            enableTorch={torch}
+            onCameraReady={() => setCameraReady(true)}
+            style={StyleSheet.absoluteFill}
+          />
+        )}
+        <View pointerEvents="none" style={styles.frame} />
+      </View>
+
+      <ScrollView
+        style={styles.panel}
+        contentContainerStyle={[styles.panelContent, { paddingBottom: insets.bottom + 16 }]}>
+        {state.name === "found" ? (
+          <Found
+            state={state}
+            onAdd={() => void add(state.card)}
+            onAssign={() => void assign(state.card)}
+            onEditions={() => openEditions(state.card)}
+            onDiscard={() => ready(HINT)}
+          />
+        ) : (
+          <>
+            <ThemedText accessibilityLiveRegion="polite">
+              {state.name === "ready" ? state.message : "Lettura della carta…"}
+            </ThemedText>
+            <View style={styles.actions}>
+              <MainButton
+                label="Scansiona"
+                disabled={state.name !== "ready" || !cameraReady}
+                icon="camera"
+                busy={state.name !== "ready"}
+                onPress={() => void scan()}
+              />
+              <TextButton
+                icon="bulb"
+                label={torch ? "Spegni la luce" : "Accendi la luce"}
+                onPress={() => setTorch(!torch)}
+              />
+            </View>
+            {added > 0 && <ThemedText>Carte registrate ora: {added}</ThemedText>}
+          </>
+        )}
+      </ScrollView>
+    </ThemedView>
+  );
+}
+
+function Found(props: {
+  state: Extract<State, { name: "found" }>;
+  onAdd: () => void;
+  onAssign: () => void;
+  onEditions: () => void;
+  onDiscard: () => void;
+}) {
+  const { card, sure, owned, unassigned } = props.state;
+  const known = hasEdition(card);
+  return (
+    <>
+      <View style={styles.found}>
+        <CardImage card={card} width={90} />
+        <View style={styles.details} accessibilityLiveRegion="polite">
+          <ThemedText type="defaultSemiBold">{card.name}</ThemedText>
+          {card.printedName && card.printedName !== card.name && (
+            <ThemedText>{card.printedName}</ThemedText>
+          )}
+          <ThemedText>{known ? editionLabel(card) : "Edizione non letta"}</ThemedText>
+          {owned > 0 && (
+            <ThemedText>
+              Ne hai già {owned}
+              {unassigned > 0 && `, di cui ${unassigned} senza edizione`}.
+            </ThemedText>
+          )}
+        </View>
+      </View>
+      {!sure && (
+        <ThemedText type="defaultSemiBold">
+          Il nome non si legge bene: controlla che sia la carta giusta.
+        </ThemedText>
+      )}
+      <View style={styles.actions}>
+        {!known && (
+          <MainButton icon="picture" label="Scegli l’edizione" onPress={props.onEditions} />
+        )}
+        {known && unassigned > 0 && (
+          <MainButton icon="check" label="È una che ho già" onPress={props.onAssign} />
+        )}
+        <MainButton
+          icon="plus"
+          label={!known ? "Aggiungi senza edizione" : unassigned ? "È una copia nuova" : "Aggiungi"}
+          onPress={props.onAdd}
+        />
+      </View>
+      <View style={styles.actions}>
+        <TextButton icon="close" label="Non è questa" onPress={props.onDiscard} />
+        {known && <TextButton icon="picture" label="Altre edizioni" onPress={props.onEditions} />}
+      </View>
+    </>
+  );
+}
+
+function forget(uri: string) {
+  try {
+    new File(uri).delete();
+  } catch (e) {
+    console.warn("photo", e); // resta nella cache, che il telefono svuota da solo
+  }
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  permission: { padding: 16, gap: 16 },
+  camera: { flex: 1, backgroundColor: "black", alignItems: "center", justifyContent: "center" },
+  frame: {
+    height: "92%",
+    aspectRatio: 63 / 88,
+    maxWidth: "94%",
+    borderWidth: 3,
+    borderColor: "white",
+    borderRadius: 14,
+  },
+  panel: { flexGrow: 0, maxHeight: "50%" },
+  panelContent: { padding: 16, gap: 12 },
+  found: { flexDirection: "row", gap: 16 },
+  details: { flex: 1, justifyContent: "center" },
+  actions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
+});

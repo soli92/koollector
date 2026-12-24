@@ -111,12 +111,62 @@ Crea un client Android per ogni impronta SHA-1 usata (debug, release, Play Store
 `app/index.tsx` è la schermata principale: elenco delle carte possedute, ricerca per nome su [Scryfall](https://scryfall.com/docs/api) (anche in italiano) e quantità. Toccando una carta si apre `app/editions.tsx`, con le stampe in ogni lingua e le loro immagini. La logica è in `src/collection/`.
 
 - Ogni utente ha una collezione personale, con lo stesso ID dell'utente, creata sul server alla prima sincronizzazione.
-- Le modifiche si salvano subito sul telefono, anche senza rete. L'app sincronizza all'apertura, quando ci torni e con il pulsante «Sincronizza».
+- Le modifiche si salvano subito sul telefono, anche senza rete. L'app sincronizza all'apertura, quando ci torni e con il pulsante delle due frecce.
 - Una carta è identificata dall'ID Scryfall della stampa: edizione, numero e lingua hanno quantità separate. `oracle_id` raggruppa le stampe della stessa carta.
 - Le carte salvate dalla versione 1.1.0 non hanno edizione: compaiono come «Edizione da scegliere» e si assegnano una copia alla volta, senza cambiare il totale.
 - Le immagini si mostrano intere e solo da `cards.scryfall.io`. Restano sul telefono dopo la prima visualizzazione.
 - Una carta tolta resta con quantità 0, così vince la modifica più recente anche per le rimozioni.
 - La sessione scaduta si rinnova da sola con Google. Se non riesce, le carte restano visibili e l'app chiede di rientrare.
+
+### Importazione
+
+`app/import.tsx` legge un CSV (per esempio quello di ManaBox) o una lista di testo «2 Nome (SET) 123», cerca le carte su Scryfall e mostra un riepilogo prima di salvare.
+
+- Le colonne riconosciute sono in `src/collection/importFile.ts`. Servono almeno `Name` e `Quantity`; `Scryfall ID`, oppure `Set code` e `Collector number`, indicano l'edizione, `Language` la lingua.
+- Se l'edizione indicata non si trova o il nome non corrisponde, la carta entra come «Edizione da scegliere». Nulla si sceglie al posto dell'utente.
+- L'importazione **non somma**: porta la collezione almeno alle quantità del file. Ripetere lo stesso file non cambia nulla; un file più preciso assegna le edizioni mancanti.
+
+Con 1.198 righe (1.822 carte) l'app invia 6 richieste da circa 120 KB. In locale, con 4 ms di ritardo verso il database, durano circa 4 secondi l'una; i limiti di Vercel sono 300 secondi e 4,5 MB, quello dell'API 1 MB.
+
+### Ricerca e filtri
+
+La ricerca guarda prima nella collezione, poi propone da Scryfall le carte da aggiungere. I filtri (colore, tipo, lingua, edizione) riguardano solo la collezione: dentro un gruppo basta una scelta, i gruppi scelti devono valere tutti.
+
+I colori si scelgono con i simboli di mana (`assets/images/mana`, da Scryfall; quello di «Multicolore» è disegnato qui). Da soli, ne basta uno; con «Multicolore» la carta deve avere più colori e tutti quelli scelti. Una carta ibrida conta per entrambi i suoi colori, come su Scryfall. I simboli e le immagini sono di Wizards of the Coast: la nota della Fan Content Policy è in fondo alle Impostazioni e non va tolta.
+
+Colori e tipi non fanno parte della collezione. `src/collection/details.ts` li scarica da Scryfall una volta sola e li tiene nella tabella locale `card_details`, che non si sincronizza.
+
+### Aspetto
+
+I temi sono quelli di [SoliDS](https://github.com/soli92/solids) (`@soli92/solids/tokens`): colori, caratteri e raggi. Si scelgono in `app/settings.tsx`; «Come il telefono» alterna Chiaro e Scuro.
+
+- `src/theme/themes.ts` traduce i token per React Native, `src/theme/ThemeContext.tsx` conserva la scelta. La scelta resta sul telefono e vale per tutti gli account.
+- Le schermate prendono i colori da `useColors()`: nessun colore scritto a mano, tranne nel pulsante di Google e sopra la fotocamera.
+- I test controllano che ogni tema abbia un contrasto di almeno 4,5:1 per i testi e 3:1 per i bordi. Se SoliDS aggiunge un tema, il test fallisce finché non ha un nome in `THEME_LABELS`.
+- I caratteri sono file inclusi nella build (`expo-font` in `app.json`). Un carattere nuovo richiede di rigenerarla.
+- Su iOS i caratteri si chiamano in un altro modo (`Inter-Regular`, non `Inter_400Regular`): da sistemare prima della versione iOS.
+
+### Versioni
+
+I numeri sono in `apps/mobile/app.json`; quelli nei `package.json` non si usano.
+
+- `version` cambia una volta per rilascio, cioè quando il lavoro si unisce a `main`: il secondo numero per le novità, il terzo per le sole correzioni.
+- `android.versionCode` cresce a ogni APK, anche di prova, e non torna mai indietro: Android rifiuta un numero più basso.
+- Dopo l'unione, il commit su `main` riceve il tag `vX.Y.Z`.
+
+Le Impostazioni mostrano entrambi, per esempio «Versione 1.3.0 (11)».
+
+### Marchio
+
+Il logo è un drago arrotolato attorno alla sua carta, colore Vinaccia (fondo `#6A1B3F`, drago `#FFF1F5`, carta `#FF9A6B`). Master, decisioni e regole d'uso sono in `design/logo/`. Le immagini in `apps/mobile/assets/images` si rigenerano con `node design/logo/consegna/esporta.cjs`: non modificarle a mano. Dentro l'app logo e drago prendono i colori del tema (`components/logo.tsx`). Le icone dei comandi vengono tutte da AntDesign: si passa il nome ai pulsanti di `components/buttons.tsx`. I marchi Koollector e Soli non rientrano nella licenza MIT del codice.
+
+### Scansione
+
+`app/scan.tsx` fotografa una carta alla volta e aggiunge solo dopo la conferma dell'utente.
+
+- `modules/text-reader` è un piccolo modulo nativo su ML Kit: legge il testo sul telefono, senza inviare la foto. **C'è solo su Android**: altrove il pulsante non compare.
+- `src/scan/identify.ts` ricava set, numero e lingua dalla riga in basso («U 0208», «TRK • IT») e li confronta con il nome. Se il nome non conferma, chiede di controllare. Se legge solo il nome, l'edizione resta da scegliere.
+- Alle carte stampate prima del 2015 manca la sigla del set: si riconoscono dal nome.
 
 ### SQLite locale
 

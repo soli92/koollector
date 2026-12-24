@@ -1,0 +1,4 @@
+Corallo    segno 5.5  punto 3.3  punto/segno 18.4  punto su bianco 4.3  su scuro 7.9
+Ambra      segno 16.8  punto 9.9  punto/segno 1.7  punto su bianco 4.1  su scuro 10.7
+Verderame  segno 5.6  punto 4.0  punto/segno 1.4  punto su bianco 4.5  su scuro 5.6
+Vinaccia   segno 10.4  punto 5.5  punto/segno 1.9  punto su bianco 6.9  su scuro 6.9

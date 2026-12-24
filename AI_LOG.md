@@ -70,3 +70,57 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - L'archivio locale della 1.1.0 riceve le nuove colonne all'apertura. Le modifiche inviate da una 1.1.0 non cancellano l'edizione.
 - `listCards` attende le modifiche in corso: tornando subito indietro dopo un «+» l'elenco mostrava la quantità vecchia.
 - Non ancora distinte: versione foil e condizioni della carta.
+
+---
+
+## Aggiornamento 2026-12-23 — Importazione da file (app 1.3.0)
+
+- `planImport` calcola le modifiche senza sommare; `importCards` le scrive con una sola istruzione SQL (`json_each`), quindi entrano tutte o nessuna. Anche i download della sincronizzazione usano la stessa scrittura a gruppi.
+- Nuove dipendenze: `expo-document-picker`, `expo-file-system`.
+- Scryfall: al massimo 75 carte per richiesta, due richieste al secondo, ricerche sotto i 1000 caratteri.
+
+---
+
+## Aggiornamento 2026-12-24 — Filtri e scansione (app 1.4.0)
+
+- Filtri per colore, tipo, lingua ed edizione; la ricerca ignora accenti e punteggiatura.
+- Scansione con `expo-camera` e il modulo locale `text-reader` (ML Kit, modello latino incluso). Scartato `@infinitered/react-native-mlkit-text-recognition`: portava un secondo React e dipendenze di test.
+- Misura su 28 immagini Scryfall lette con Tesseract, non con ML Kit: 21 stampe esatte (9 da confermare), 2 solo per nome, 5 non lette, 0 sbagliate.
+
+---
+
+## Aggiornamento 2026-12-24 — Temi di SoliDS (app 1.5.0)
+
+- 12 temi più «Come il telefono», scelti dalla nuova schermata Impostazioni, dove si è spostato anche «Esci».
+- Usati i ruoli `color.role` di SoliDS e non `color.text`/`color.primary`: hanno coppie testo/sfondo dichiarate, tutte sopra 4,5:1.
+- I fogli di stile e i componenti di SoliDS sono per il web: qui servono solo i token.
+- Tolti `constants/theme.ts` e `hooks/`, rimasti dal modello di Expo.
+
+---
+
+## Aggiornamento 2026-12-24 — Simboli di mana e combinazioni di colori (app 1.6.0)
+
+- «Multicolore» insieme ad altri colori ora restringe (Rosso + Verde + Multicolore = carte con entrambi). Prima si sommava, e la combinazione non si poteva cercare.
+- Simboli in PNG e non in SVG: niente libreria in più per disegnarli.
+
+---
+
+## Aggiornamento 2026-12-24 — Logo (app 1.7.0)
+
+- Icona, schermata di avvio, favicon e schermata di accesso con il logo di Koollector al posto delle immagini di esempio di Expo.
+- Il logo di accesso è in due PNG a un solo colore, uno per il punto: così segue il tema senza una libreria per gli SVG.
+
+## Aggiornamento 2026-12-24 — Nuovo segno (app 1.7.1)
+
+- «Nove tasche» abbandonata: Kollect, app per carte sull'App Store, ha un'icona con la stessa idea. Il nuovo segno è un drago arrotolato a spirale attorno a una carta, scelto dall'utente al quarto giro.
+- Prima di disegnare si guardano le icone del settore: `design/logo/tests/anteriorita.md`.
+
+## Aggiornamento 2026-12-24 — Logo e icone dentro l'app (1.8.0)
+
+- Drago accanto al titolo, nella collezione vuota, a fine importazione e nella richiesta della fotocamera. Logo completo e versione in fondo alle Impostazioni.
+- Icone in tutti i comandi, da una sola famiglia (AntDesign). «Sincronizza» è solo un'icona, con il nome per i lettori di schermo.
+
+## Aggiornamento 2026-12-24 — Versione riportata a 1.3.0
+
+- Le versioni da 1.3.0 a 1.8.0 citate sopra e nei commit erano APK di prova, mai rilasciati: tutto quel lavoro esce come **1.3.0**. La regola è nel README, «Versioni».
+- Tag ancora da creare a mano su GitHub: `v1.1.0` su `52a9ea4`, `v1.2.0` su `a6cf07d`, e `v1.3.0` dopo l'unione a `main`. L'ambiente di sviluppo remoto può inviare solo il ramo di lavoro.

@@ -2,39 +2,43 @@ import AntDesign from "@expo/vector-icons/AntDesign";
 import { Image } from "expo-image";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import type { IconName } from "@/components/buttons";
 import { ThemedText } from "@/components/themed-text";
-import { useThemeColor } from "@/hooks/use-theme-color";
 import type { Card } from "@/src/collection/collection";
 import { imageAt } from "@/src/collection/scryfall";
+import { useColors } from "@/src/theme/ThemeContext";
 
 /** Carta intera, senza ritagli: Scryfall chiede che artista e copyright restino visibili. */
 export function CardImage({ card, width }: { card: Card; width: number }) {
-  const muted = useThemeColor({}, "icon");
+  const { muted, outline } = useColors();
   const uri = imageAt(card.imageUrl, width > 100 ? "normal" : "small");
   const size = { width, height: Math.round((width * 680) / 488), borderRadius: width / 20 };
   // Il nome e' sempre scritto accanto: per un lettore di schermo l'immagine sarebbe un doppione.
   if (uri) return <Image source={{ uri }} style={size} contentFit="contain" accessible={false} />;
   return (
-    <View style={[size, styles.noImage, { borderColor: muted }]}>
-      {width > 100 && (
-        <ThemedText style={[styles.small, { color: muted }]}>Immagine non disponibile</ThemedText>
-      )}
+    <View style={[size, styles.noImage, { borderColor: outline }]}>
+      <ThemedText accessible={false} style={[styles.small, { color: muted }]}>
+        {width > 100 ? "Immagine non disponibile" : "?"}
+      </ThemedText>
     </View>
   );
 }
 
 export function IconButton(props: {
-  icon: "plus" | "minus" | "close";
+  icon: IconName;
   label: string;
+  disabled?: boolean;
   onPress: () => void;
 }) {
-  const color = useThemeColor({}, "text");
+  const { text: color } = useColors();
   return (
     <Pressable
       accessibilityLabel={props.label}
       accessibilityRole="button"
+      accessibilityState={{ disabled: props.disabled }}
+      disabled={props.disabled}
       onPress={props.onPress}
-      style={({ pressed }) => [styles.icon, pressed && styles.dimmed]}>
+      style={({ pressed }) => [styles.icon, (pressed || props.disabled) && styles.dimmed]}>
       <AntDesign name={props.icon} size={20} color={color} />
     </Pressable>
   );

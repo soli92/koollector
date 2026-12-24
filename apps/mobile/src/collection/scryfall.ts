@@ -1,7 +1,8 @@
 import type { Card } from "./collection";
+import type { Details } from "./details";
 
 type Images = { small?: string };
-type Face = { oracle_id?: string; printed_name?: string; image_uris?: Images };
+type Face = { oracle_id?: string; printed_name?: string; image_uris?: Images; colors?: string[] };
 type ScryfallCard = Face & {
   id: string;
   name: string;
@@ -9,10 +10,11 @@ type ScryfallCard = Face & {
   set_name: string;
   collector_number: string;
   lang: string;
+  type_line?: string;
   image_status?: string;
   card_faces?: Face[];
 };
-type Page = { data: ScryfallCard[]; next_page?: string };
+type Page = { data: ScryfallCard[]; next_page?: string; not_found?: object[] };
 
 export const LANGUAGES: Record<string, string> = {
   it: "Italiano",
@@ -31,16 +33,37 @@ export const LANGUAGES: Record<string, string> = {
 const searchUrl = (query: string, options: string) =>
   `https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}&${options}`;
 
-async function getPage(url: string, signal?: AbortSignal): Promise<Page> {
+/** null se Scryfall non trova nulla. */
+async function request<T>(url: string, signal?: AbortSignal, body?: object): Promise<T | null> {
   const res = await fetch(url, {
     signal,
-    // Scryfall rifiuta le richieste senza queste intestazioni.
-    headers: { "User-Agent": "Koollector/1.0", Accept: "application/json" },
+    // Scryfall rifiuta le richieste senza User-Agent e Accept.
+    headers: {
+      "User-Agent": "Koollector/1.0",
+      Accept: "application/json",
+      ...(body && { "Content-Type": "application/json" }),
+    },
+    ...(body && { method: "POST", body: JSON.stringify(body) }),
   });
-  if (res.status === 404) return { data: [] }; // nessuna carta trovata
+  if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Scryfall: HTTP ${res.status}`);
-  return (await res.json()) as Page;
+  return (await res.json()) as T;
 }
+
+const getPage = async (url: string, signal?: AbortSignal, body?: object) =>
+  (await request<Page>(url, signal, body)) ?? { data: [] };
+
+async function getCard(path: string, signal?: AbortSignal): Promise<Card | null> {
+  const card = await request<ScryfallCard>(`https://api.scryfall.com/cards/${path}`, signal);
+  return card && toCard(card);
+}
+
+export const findPrint = (set: string, number: string, lang: string, signal?: AbortSignal) =>
+  getCard([set, number, lang].map(encodeURIComponent).join("/"), signal);
+
+/** Tollera qualche errore di lettura e accetta i nomi tradotti. */
+export const findByName = (name: string, signal?: AbortSignal) =>
+  getCard(`named?fuzzy=${encodeURIComponent(name)}`, signal);
 
 function toCard(c: ScryfallCard): Card | null {
   const front = c.card_faces?.[0];
@@ -97,6 +120,49 @@ export async function listEditions(url: string, signal?: AbortSignal) {
   return { editions: data.map(toCard).filter((c) => c !== null), nextUrl: next_page ?? null };
 }
 
+export type Identifier =
+  | { id: string }
+  | { set: string; collector_number: string }
+  | { name: string }
+  | { oracle_id: string };
+
+/** Al massimo 75 alla volta. Il risultato ha una voce per ogni richiesta: null se non trovata. */
+export const findCards = async (ids: Identifier[], signal?: AbortSignal) =>
+  (await getCollection(ids, signal)).map((c) => c && toCard(c));
+
+async function getCollection(ids: Identifier[], signal?: AbortSignal) {
+  const url = "https://api.scryfall.com/cards/collection";
+  const { data, not_found = [] } = await getPage(url, signal, { identifiers: ids });
+  // Le carte trovate arrivano nell'ordine richiesto; le altre sono elencate a parte.
+  const missing = new Set(not_found.map(identifierKey));
+  const found = ids.filter((id) => !missing.has(identifierKey(id)));
+  if (found.length !== data.length) throw new Error("Scryfall: risposta incompleta");
+  const cards = new Map(found.map((id, i) => [id, data[i]]));
+  return ids.map((id) => cards.get(id) ?? null);
+}
+
+/** Colori e tipi, al massimo 75 carte alla volta. Vuoti per una carta che Scryfall non conosce. */
+export async function findDetails(oracleIds: string[], signal?: AbortSignal): Promise<Details[]> {
+  const cards = await getCollection(oracleIds.map((oracle_id) => ({ oracle_id })), signal);
+  return cards.map((card, i) => ({
+    oracleId: oracleIds[i],
+    colors: (card?.colors ?? card?.card_faces?.[0].colors ?? []).join(""),
+    typeLine: card?.type_line ?? "",
+  }));
+}
+
+const identifierKey = (id: object) => JSON.stringify(Object.entries(id).sort()).toLowerCase();
+
+/**
+ * Le stesse stampe in un'altra lingua, dove esistono. Al massimo 25 alla volta: Scryfall rifiuta le
+ * ricerche oltre 1000 caratteri.
+ */
+export async function findTranslations(cards: Card[], lang: string, signal?: AbortSignal) {
+  const prints = cards.map((c) => `(e:${c.setCode} cn:"${c.collectorNumber}")`).join(" or ");
+  const { data } = await getPage(searchUrl(`(${prints}) lang:${lang}`, "unique=prints"), signal);
+  return data.map(toCard).filter((c) => c !== null);
+}
+
 /** Solo immagini di Scryfall: l'indirizzo puo' arrivare dalla sincronizzazione. */
 export function imageAt(url: string | null, size: "small" | "normal"): string | null {
   if (!url?.startsWith("https://cards.scryfall.io/small/")) return null;
@@ -108,4 +174,22 @@ export function editionLabel(card: Card): string {
   if (!card.setName) return "Edizione da scegliere";
   const lang = card.lang && (LANGUAGES[card.lang] ?? card.lang.toUpperCase());
   return [card.setName, `n. ${card.collectorNumber}`, lang].filter(Boolean).join(" · ");
+}
+
+export function chunks<T>(items: T[], size: number): T[][] {
+  const result: T[][] = [];
+  for (let i = 0; i < items.length; i += size) result.push(items.slice(i, i + size));
+  return result;
+}
+
+/** Scryfall accetta al massimo due di queste richieste al secondo. */
+export function throttled(signal?: AbortSignal) {
+  let next = 0;
+  return async <T>(request: () => Promise<T>): Promise<T> => {
+    const wait = next - Date.now();
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    signal?.throwIfAborted?.();
+    next = Date.now() + 550;
+    return request();
+  };
 }

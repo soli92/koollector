@@ -3,7 +3,7 @@ import { CREATE_COLLECTION, PUSH_EVENTS, PULL_CHANGES } from "../graphql/sync.gq
 import { randomUUID } from "expo-crypto";
 import type { SQLiteDatabase } from "expo-sqlite";
 import type { Session } from "../auth/storage";
-import { personalCollectionId, upsertCard } from "../collection/collection";
+import { personalCollectionId, upsertCards } from "../collection/collection";
 import { getDb } from "../db/db";
 
 // Un cursore per collezione: con uno solo, una collezione aggiunta dopo partirebbe
@@ -34,17 +34,9 @@ async function getPendingOutbox(db: SQLiteDatabase, limit = 100) {
 }
 
 async function markAcked(db: SQLiteDatabase, ids: string[]) {
-    if (!ids.length) return;
-    // semplice: aggiorna uno per uno (puoi ottimizzare dopo)
-    for (const id of ids) {
-        await db.runAsync("UPDATE outbox SET status='ACKED' WHERE id=?", [id]);
-    }
-}
-
-async function applyChange(db: SQLiteDatabase, change: any) {
-    if (change.entityType === "owned_cards" && change.op === "UPSERT") {
-        await upsertCard(db, change.collectionId, change.payload);
-    }
+    await db.runAsync("UPDATE outbox SET status='ACKED' WHERE id IN (SELECT value FROM json_each(?))", [
+        JSON.stringify(ids),
+    ]);
 }
 
 /** Sincronizza la collezione personale; la prima volta la crea sul server. */
@@ -145,9 +137,8 @@ async function pullCollection(
         const { changes = [], nextCursor } = res.data?.pullChanges ?? {};
         if (!changes.length) return pulled;
 
-        for (const ch of changes) {
-            await applyChange(db, ch);
-        }
+        const cards = changes.filter((ch: any) => ch.entityType === "owned_cards" && ch.op === "UPSERT");
+        await upsertCards(db, collectionId, cards.map((ch: any) => ch.payload));
         // Solo dopo aver applicato la pagina: se l'app si chiude prima, la riscarica.
         await setCursor(db, collectionId, nextCursor);
         pulled += changes.length;

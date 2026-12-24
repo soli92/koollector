@@ -50,6 +50,13 @@ async function openDb(userId: string): Promise<SQLite.SQLiteDatabase> {
       PRIMARY KEY (collection_id, card_id)
     );
 
+    -- Dati di Scryfall per i filtri: si possono riscaricare, non si sincronizzano.
+    CREATE TABLE IF NOT EXISTS card_details (
+      oracle_id TEXT PRIMARY KEY,
+      colors TEXT NOT NULL,
+      type_line TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS outbox (
       id TEXT PRIMARY KEY,
       entity_type TEXT NOT NULL,

@@ -1,12 +1,16 @@
+import AntDesign from "@expo/vector-icons/AntDesign";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, AppState, FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Alert, AppState, Pressable, SectionList, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { MainButton, TextButton } from "@/components/buttons";
 import { CardImage, IconButton, Quantity } from "@/components/card";
+import { FiltersModal } from "@/components/filters";
+import { Mark } from "@/components/logo";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { useThemeColor } from "@/hooks/use-theme-color";
+import textReader from "@/modules/text-reader";
 import { SessionExpiredError, useAuth } from "@/src/auth/AuthContext";
 import {
   changeQuantity,
@@ -16,8 +20,11 @@ import {
   type Card,
   type OwnedCard,
 } from "@/src/collection/collection";
+import { downloadDetails, listDetails, type Details } from "@/src/collection/details";
+import { countFilters, filterCards, NO_FILTERS, type Filters } from "@/src/collection/filters";
 import { editionLabel, searchCards } from "@/src/collection/scryfall";
 import { syncPersonal } from "@/src/sync/syncService";
+import { useColors, useTheme } from "@/src/theme/ThemeContext";
 
 export default function CollectionScreen() {
   const { session } = useAuth();
@@ -26,24 +33,32 @@ export default function CollectionScreen() {
 }
 
 function Collection({ userId }: { userId: string }) {
-  const { signOut } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const text = useThemeColor({}, "text");
-  const muted = useThemeColor({}, "icon");
+  const { colors, body, radius } = useTheme();
+  const { muted } = colors;
 
   const { cards, pending, reload } = useCards(userId);
   const sync = useSync(userId, reload);
   const [query, setQuery] = useState("");
-  const search = useCardSearch(query);
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [showFilters, setShowFilters] = useState(false);
+  const active = countFilters(filters);
+  const details = useDetails(userId, cards);
+  // I filtri riguardano solo la collezione: le carte da aggiungere si cercano senza.
+  const search = useCardSearch(active ? "" : query);
 
-  const wanted = query.trim().toLowerCase();
+  const wanted = query.trim();
   const owned = cards ?? [];
-  const matching = owned.filter((c) =>
-    [c.name, c.printedName ?? ""].some((n) => n.toLowerCase().includes(wanted))
-  );
-  const rows: OwnedCard[] = wanted ? [...matching, ...notYetListed(search.results, matching)] : owned;
-  const total = owned.reduce((sum, c) => sum + c.quantity, 0);
+  const matching = filterCards(owned, details.known, query, filters);
+  const others = wanted && !active ? notYetListed(search.results, matching) : [];
+  const sections = [
+    { title: others.length && matching.length ? "Nella collezione" : "", data: matching },
+    { title: others.length ? "Da aggiungere" : "", data: others },
+  ];
+  const total = countCopies(owned);
+  const isEmpty = cards?.length === 0 && !wanted;
+  const found = countCopies(matching);
 
   function change(card: OwnedCard, delta: number) {
     const apply = () =>
@@ -73,64 +88,109 @@ function Collection({ userId }: { userId: string }) {
 
   return (
     <ThemedView style={[styles.screen, { paddingTop: insets.top + 12 }]}>
-      <View style={styles.row}>
+      <View style={[styles.row, styles.header]}>
+        <Mark size={40} />
         <ThemedText type="subtitle" accessibilityRole="header" style={styles.grow}>
           La mia collezione
         </ThemedText>
-        <TextButton
-          label="Esci"
-          onPress={() => void signOut().catch((e) => console.warn("signOut", e))}
-        />
+        <IconButton icon="setting" label="Impostazioni" onPress={() => router.push("/settings")} />
       </View>
 
       <View style={styles.row}>
         <View style={styles.grow}>
-          <ThemedText>{total === 1 ? "1 carta" : `${total} carte`}</ThemedText>
+          <ThemedText>
+            {(wanted || active) && total ? `${found} di ` : ""}
+            {total === 1 ? "1 carta" : `${total} carte`}
+          </ThemedText>
           <ThemedText accessibilityLiveRegion="polite" style={[styles.small, { color: muted }]}>
             {syncLabel(sync.state, pending)}
           </ThemedText>
         </View>
-        <TextButton
+        <IconButton
+          icon="sync"
           label="Sincronizza"
           disabled={sync.state === "running"}
           onPress={() => void sync.run()}
         />
+        <TextButton icon="import" label="Importa" onPress={() => router.push("/import")} />
       </View>
 
-      <View style={[styles.search, { borderColor: muted }]}>
-        <TextInput
-          accessibilityLabel="Cerca una carta"
-          autoCapitalize="none"
-          autoCorrect={false}
-          onChangeText={setQuery}
-          placeholder="Cerca una carta da aggiungere"
-          placeholderTextColor={muted}
-          returnKeyType="search"
-          style={[styles.input, { color: text }]}
-          value={query}
+      <View style={styles.row}>
+        <View style={[styles.search, { borderColor: colors.outline, borderRadius: radius }]}>
+          <AntDesign name="search" size={18} color={muted} style={styles.lens} />
+          <TextInput
+            accessibilityLabel="Cerca una carta"
+            autoCapitalize="none"
+            autoCorrect={false}
+            onChangeText={setQuery}
+            placeholder="Cerca una carta"
+            placeholderTextColor={muted}
+            returnKeyType="search"
+            style={[styles.input, { color: colors.text, fontFamily: body?.regular }]}
+            value={query}
+          />
+          {query !== "" && (
+            <IconButton icon="close" label="Cancella la ricerca" onPress={() => setQuery("")} />
+          )}
+        </View>
+        <TextButton
+          icon="filter"
+          label={active ? `Filtri (${active})` : "Filtri"}
+          onPress={() => setShowFilters(true)}
         />
-        {query !== "" && (
-          <IconButton icon="close" label="Cancella la ricerca" onPress={() => setQuery("")} />
-        )}
       </View>
 
-      <FlatList
-        data={rows}
+      <SectionList
+        sections={sections}
+        stickySectionHeadersEnabled={false}
         keyExtractor={(c) => c.cardId}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 96 }}
         renderItem={({ item }) => <CardRow card={item} onChange={change} onOpen={openEditions} />}
-        ListFooterComponent={
-          <ThemedText accessibilityLiveRegion="polite" style={[styles.message, { color: muted }]}>
-            {wanted ? searchLabel(search.state, rows.length) : cards?.length === 0 ? EMPTY : ""}
-          </ThemedText>
+        renderSectionHeader={({ section }) =>
+          section.title ? (
+            <ThemedText type="defaultSemiBold" accessibilityRole="header" style={styles.section}>
+              {section.title}
+            </ThemedText>
+          ) : null
         }
+        ListFooterComponent={
+          <View style={styles.footer}>
+            {isEmpty && <Mark size={112} />}
+            <ThemedText accessibilityLiveRegion="polite" style={[styles.message, { color: muted }]}>
+              {isEmpty
+                ? EMPTY
+                : active
+                  ? matching.length === 0 && (details.note || NO_MATCH)
+                  : wanted && searchLabel(search.state, matching.length + others.length)}
+            </ThemedText>
+          </View>
+        }
+      />
+
+      {textReader && (
+        <View style={[styles.scan, { bottom: insets.bottom + 16 }]}>
+          <MainButton label="Scansiona" icon="camera" onPress={() => router.push("/scan")} />
+        </View>
+      )}
+
+      <FiltersModal
+        visible={showFilters}
+        cards={owned}
+        found={found}
+        filters={filters}
+        note={details.note}
+        onChange={setFilters}
+        onClose={() => setShowFilters(false)}
       />
     </ThemedView>
   );
 }
 
 const EMPTY = "Non hai ancora nessuna carta. Cercane una per nome, in italiano o in inglese.";
+const NO_MATCH = "Nessuna carta della collezione rispetta questi filtri.";
+
+const countCopies = (cards: OwnedCard[]) => cards.reduce((sum, c) => sum + c.quantity, 0);
 
 /** Carte trovate su Scryfall di cui non e' gia' in elenco un'edizione posseduta. */
 function notYetListed(results: Card[], listed: OwnedCard[]): OwnedCard[] {
@@ -147,14 +207,14 @@ function CardRow({
   onChange: (card: OwnedCard, delta: number) => void;
   onOpen: (card: OwnedCard) => void;
 }) {
-  const muted = useThemeColor({}, "icon");
+  const { muted, divider } = useColors();
   const isOwned = card.quantity > 0;
   const details = [
     card.printedName !== card.name && card.printedName,
     isOwned && editionLabel(card),
   ].filter(Boolean);
   return (
-    <View style={[styles.row, styles.card, { borderColor: muted }]}>
+    <View style={[styles.row, styles.card, { borderColor: divider }]}>
       <Pressable
         accessibilityHint="Mostra le edizioni"
         accessibilityRole="button"
@@ -181,20 +241,6 @@ function CardRow({
   );
 }
 
-function TextButton(props: { label: string; disabled?: boolean; onPress: () => void }) {
-  const tint = useThemeColor({}, "tint");
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled: props.disabled }}
-      disabled={props.disabled}
-      onPress={props.onPress}
-      style={({ pressed }) => [styles.textButton, (pressed || props.disabled) && styles.dimmed]}>
-      <ThemedText style={{ color: tint, fontWeight: "600" }}>{props.label}</ThemedText>
-    </Pressable>
-  );
-}
-
 function useCards(userId: string) {
   const [cards, setCards] = useState<OwnedCard[] | null>(null);
   const [pending, setPending] = useState(0);
@@ -212,6 +258,39 @@ function useCards(userId: string) {
   );
 
   return { cards, pending, reload };
+}
+
+/** Colori e tipi per i filtri: quelli mancanti si scaricano quando cambia l'elenco. */
+function useDetails(userId: string, cards: OwnedCard[] | null) {
+  const [known, setKnown] = useState(new Map<string, Details>());
+  const [state, setState] = useState<"loading" | "done" | "failed">("loading");
+
+  useEffect(() => {
+    if (!cards) return;
+    const controller = new AbortController();
+    const read = async () => {
+      const details = await listDetails(userId);
+      if (!controller.signal.aborted) setKnown(details);
+    };
+    (async () => {
+      await read();
+      if (await downloadDetails(userId, controller.signal)) await read();
+      if (!controller.signal.aborted) setState("done");
+    })().catch((e) => {
+      if (controller.signal.aborted) return;
+      console.warn("details", e);
+      setState("failed");
+    });
+    return () => controller.abort();
+  }, [userId, cards]);
+
+  const isComplete = !cards || cards.every((c) => known.has(c.oracleId));
+  const note = isComplete
+    ? ""
+    : state === "failed"
+      ? "Colori e tipi di alcune carte non sono stati scaricati. Controlla la connessione."
+      : "Sto scaricando colori e tipi delle carte: i filtri si completano da soli.";
+  return { known, note };
 }
 
 type SyncState = "idle" | "running" | "done" | "failed" | "expired";
@@ -257,7 +336,9 @@ function syncLabel(state: SyncState, pending: number): string {
   if (state === "running") return "Sincronizzazione in corso…";
   if (state === "expired") return "Accesso scaduto: esci e rientra per sincronizzare";
   if (state === "failed")
-    return pending ? `Non sincronizzata. ${waiting}` : "Non sincronizzata. Controlla la connessione";
+    return pending
+      ? `Non sincronizzata. ${waiting}`
+      : "Non sincronizzata. Controlla la connessione";
   if (pending) return waiting;
   return state === "done" ? "Sincronizzata" : "";
 }
@@ -304,19 +385,23 @@ function searchLabel(state: SearchState, shown: number): string {
 const styles = StyleSheet.create({
   screen: { flex: 1, paddingHorizontal: 16, gap: 8 },
   row: { flexDirection: "row", alignItems: "center" },
+  header: { gap: 10 },
   grow: { flex: 1 },
   small: { fontSize: 14, lineHeight: 20 },
+  section: { paddingTop: 16, paddingBottom: 4 },
+  scan: { position: "absolute", right: 16 },
   search: {
+    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
-    borderRadius: 12,
     minHeight: 50,
   },
-  input: { flex: 1, fontSize: 16, paddingHorizontal: 14, paddingVertical: 12 },
+  input: { flex: 1, minWidth: 0, fontSize: 16, paddingHorizontal: 10, paddingVertical: 12 },
+  lens: { paddingLeft: 14 },
   card: { borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 8 },
   open: { flex: 1, gap: 12 },
-  textButton: { minHeight: 48, justifyContent: "center", paddingHorizontal: 8 },
   dimmed: { opacity: 0.5 },
-  message: { paddingVertical: 24, textAlign: "center" },
+  footer: { alignItems: "center", gap: 16, paddingVertical: 24 },
+  message: { textAlign: "center" },
 });
