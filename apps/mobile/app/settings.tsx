@@ -57,9 +57,7 @@ export default function SettingsScreen() {
             Versione {Constants.expoConfig?.version} ({Constants.expoConfig?.android?.versionCode})
           </ThemedText>
         </View>
-        <ThemedText style={[styles.legal, { color: theme.colors.muted }]}>
-          {FAN_CONTENT}
-        </ThemedText>
+        <ThemedText style={[styles.legal, { color: theme.colors.muted }]}>{FAN_CONTENT}</ThemedText>
       </ScrollView>
     </ThemedView>
   );

@@ -158,7 +158,7 @@ I numeri sono in `apps/mobile/app.json`; quelli nei `package.json` non si usano.
 - `android.versionCode` cresce a ogni APK, anche di prova, e non torna mai indietro: Android rifiuta un numero più basso.
 - Dopo l'unione, il commit su `main` riceve il tag `vX.Y.Z`.
 
-Le Impostazioni mostrano entrambi, per esempio «Versione 1.3.0 (11)».
+Le Impostazioni mostrano entrambi, per esempio «Versione 1.4.0 (12)».
 
 ### Marchio
 
