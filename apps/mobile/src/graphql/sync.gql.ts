@@ -120,3 +120,9 @@ export const END_DECK_SHARE = gql`
     endDeckShare(id: $id)
   }
 `;
+
+export const DELETE_ACCOUNT = gql`
+  mutation DeleteAccount {
+    deleteAccount
+  }
+`;

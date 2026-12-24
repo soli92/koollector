@@ -10,7 +10,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --experimental-test-module-mocks --test \"src/**/*.test.ts\""
+    "test": "LC_ALL=it_IT.UTF-8 node --import tsx --experimental-test-module-mocks --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@apollo/client": "^4.1.4",

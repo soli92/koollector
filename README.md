@@ -29,9 +29,10 @@ Al **primo** avvio del volume, Postgres esegue in ordine:
 3. `scripts/migrate-002-collection-roles.sql` — ruoli ammessi nelle collezioni
 4. `scripts/migrate-003-decks.sql` — mazzi
 5. `scripts/migrate-004-deck-shares.sql` — condivisione dei mazzi
-6. `scripts/seed-dev.sql` — due utenti e due collezioni demo con UUID fissi (utili per test manuali)
+6. `scripts/migrate-005-delete-account.sql` — eliminazione dell'account
+7. `scripts/seed-dev.sql` — due utenti e due collezioni demo con UUID fissi (utili per test manuali)
 
-Su un database locale già esistente: `docker compose exec -T postgres psql -U koollector koollector < scripts/migrate-002-collection-roles.sql` (e lo stesso, in ordine, per `migrate-003-decks.sql` e `migrate-004-deck-shares.sql`)
+Su un database locale già esistente: `docker compose exec -T postgres psql -U koollector koollector < scripts/migrate-002-collection-roles.sql` (e lo stesso, in ordine, per `migrate-003-decks.sql`, `migrate-004-deck-shares.sql` e `migrate-005-delete-account.sql`)
 
 Connection string (default):
 
@@ -49,7 +50,7 @@ npm run db:reset
 npm run dev:api
 ```
 
-I valori di sviluppo sono in `apps/api/.env`, che è versionato: non metterci segreti reali. In produzione imposta `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET` e `GOOGLE_CLIENT_IDS` come variabili d'ambiente.
+I valori di sviluppo sono in `apps/api/.env`, che è versionato: non metterci segreti reali. In produzione imposta `NODE_ENV=production`, `DATABASE_URL`, `JWT_SECRET` e `GOOGLE_CLIENT_IDS` come variabili d'ambiente. `PUBLISHER_NAME` e `CONTACT_EMAIL` sono pubblici: finché mancano, `/privacy` e `/elimina-account` rispondono 503.
 
 Endpoint: `http://localhost:4000/graphql`  
 WebSocket subscriptions: `ws://localhost:4000/graphql`
@@ -78,10 +79,10 @@ Se anche una sola collezione della richiesta non è accessibile, l'intera richie
 
 `apps/api/api/index.ts` è l'ingresso per Vercel (`https://koollector-api.vercel.app`), che ripubblica a ogni modifica di `main`. Espone:
 
-- `/health` e `/auth/exchange`, senza accesso;
+- `/health`, `/auth/exchange`, `/invito`, `/privacy` e `/elimina-account`, senza accesso;
 - `/graphql`, solo con una sessione valida (altrimenti 401), fino a 1 MB per richiesta e 500 eventi per `pushEvents`. Non ci sono subscription: su Vercel il WebSocket non è disponibile.
 
-Il database è su Supabase, nello schema privato `koollector`. Gli script sono `scripts/prod-setup.sql`, `scripts/prod-002-sync.sql`, `scripts/prod-003-decks.sql` e `scripts/prod-004-deck-shares.sql`; l'API usa il ruolo `koollector_api`, che non può cancellare né riscrivere le modifiche. Una nuova tabella va aggiunta sia lì sia negli script locali. `scripts/verify-personal-collections.sql` controlla, con soli conteggi, che ogni collezione personale sia del suo titolare.
+Il database è su Supabase, nello schema privato `koollector`. Gli script sono `scripts/prod-setup.sql`, `scripts/prod-002-sync.sql`, `scripts/prod-003-decks.sql`, `scripts/prod-004-deck-shares.sql` e `scripts/prod-005-delete-account.sql`; l'API usa il ruolo `koollector_api`, che non può cancellare né riscrivere le modifiche. L'unica cancellazione ammessa è la funzione `delete_account`, che elimina un account intero. Una nuova tabella va aggiunta sia lì sia negli script locali. `scripts/verify-personal-collections.sql` controlla, con soli conteggi, che ogni collezione personale sia del suo titolare.
 
 Come si aprirà l'API ad altri applicativi: `docs/api/credenziali-e-contratto.md` (decisioni, non ancora attive).
 
@@ -109,6 +110,14 @@ In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), ne
 | Android | package `com.koollector.app` e impronta SHA-1 | da nessuna parte: basta che esista |
 
 Crea un client Android per ogni impronta SHA-1 usata (debug, release, Play Store): `npx @react-native-google-signin/config-doctor` le ricava. Dopo aver cambiato il client ID iOS rigenera la build con `npx expo prebuild --clean`.
+
+### Uso senza account
+
+«Continua senza account» crea una sessione locale (`GUEST` in `src/auth/storage.ts`): stesse schermate, archivio `koollector-guest.db`, nessuna chiamata al server. Solo la condivisione dei mazzi chiede di accedere. Chi accede dopo trova «Porta nel tuo account»: le copie si sommano a quelle online, poi l'archivio senza account si svuota (`src/auth/guest.ts`).
+
+### Lingue
+
+L'app è in italiano, e in inglese sui telefoni impostati in un'altra lingua. I testi si scrivono in italiano nel codice con ``t`…` ``; la frase inglese va in `src/i18n/en.ts`, e un test fallisce se ne manca una. I testi dei report restano nella lingua in cui sono stati scritti.
 
 ### Collezione
 

@@ -9,14 +9,10 @@ import { Loading } from "@/components/loading";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useAuth } from "@/src/auth/AuthContext";
-import {
-  addEdition,
-  changeQuantity,
-  listCards,
-  type Card,
-} from "@/src/collection/collection";
+import { addEdition, changeQuantity, listCards, type Card } from "@/src/collection/collection";
 import { editionLabel, editionsUrl, LANGUAGES, listEditions } from "@/src/collection/scryfall";
 import { useColors } from "@/src/theme/ThemeContext";
+import { t } from "@/src/i18n/t";
 
 // Chi aggiunge piu' carte di seguito di solito le ha nella stessa lingua.
 let lastLang = "it";
@@ -51,7 +47,7 @@ function Editions(props: { userId: string; oracleId: string; initialLang: string
       .then(reload)
       .catch((e) => {
         console.warn("change", e);
-        Alert.alert("Modifica non salvata", "Riprova.");
+        Alert.alert(t`Modifica non salvata`, t`Riprova.`);
       });
   }
 
@@ -78,8 +74,8 @@ function Editions(props: { userId: string; oracleId: string; initialLang: string
       {unassigned > 0 && (
         <ThemedText accessibilityLiveRegion="polite" style={styles.note}>
           {unassigned === 1
-            ? "Hai 1 copia senza edizione. Tocca + sull’edizione giusta per assegnarla."
-            : `Hai ${unassigned} copie senza edizione. Tocca + sull’edizione giusta per assegnarle una alla volta.`}
+            ? t`Hai 1 copia senza edizione. Tocca + sull’edizione giusta per assegnarla.`
+            : t`Hai ${unassigned} copie senza edizione. Tocca + sull’edizione giusta per assegnarle una alla volta.`}
         </ThemedText>
       )}
 
@@ -109,14 +105,16 @@ function Editions(props: { userId: string; oracleId: string; initialLang: string
         )}
         ListFooterComponent={
           <View style={styles.footer}>
-            {state === "loading" && <Loading inline label="Cerco le edizioni…" />}
-            <ThemedText accessibilityLiveRegion="polite" style={{ color: muted, textAlign: "center" }}>
-              {state === "failed" && "Edizioni non caricate. Controlla la connessione."}
-              {state === "done" && !editions.length && "Nessuna edizione in questa lingua. Provane un’altra."}
+            {state === "loading" && <Loading inline label={t`Cerco le edizioni…`} />}
+            <ThemedText
+              accessibilityLiveRegion="polite"
+              style={{ color: muted, textAlign: "center" }}>
+              {state === "failed" && t`Edizioni non caricate. Controlla la connessione.`}
+              {state === "done" &&
+                !editions.length &&
+                t`Nessuna edizione in questa lingua. Provane un’altra.`}
             </ThemedText>
-            {state === "failed" && (
-              <TextButton icon="reload" label="Riprova" onPress={retry} />
-            )}
+            {state === "failed" && <TextButton icon="reload" label={t`Riprova`} onPress={retry} />}
           </View>
         }
       />

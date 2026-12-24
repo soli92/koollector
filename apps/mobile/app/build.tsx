@@ -28,6 +28,7 @@ import {
 } from "@/src/decks/build";
 import { decksByCard, getDeck, saveDecks, type SavedDeck } from "@/src/decks/store";
 import { useTheme } from "@/src/theme/ThemeContext";
+import { LANG, t } from "@/src/i18n/t";
 
 const BASIC_IDS = BASIC_LANDS.map((l) => l.oracleId);
 
@@ -76,7 +77,7 @@ function Build({ userId, id }: { userId: string; id?: string }) {
       .then(() => saveDecks(userId, [next]))
       .catch((e) => {
         console.warn("saveDecks", e);
-        Alert.alert("Modifica non salvata", "Riprova.");
+        Alert.alert(t`Modifica non salvata`, t`Riprova.`);
       });
   }
 
@@ -94,7 +95,7 @@ function Build({ userId, id }: { userId: string; id?: string }) {
       <ThemedView style={styles.screen}>
         <Loading
           label={
-            details.note && cards ? "Scarico i dati delle tue carte…" : "Preparo le tue carte…"
+            details.note && cards ? t`Scarico i dati delle tue carte…` : t`Preparo le tue carte…`
           }
         />
       </ThemedView>
@@ -110,13 +111,13 @@ function Build({ userId, id }: { userId: string; id?: string }) {
 
   const search = (
     <SearchField
-      label={deck ? "Cerca nella collezione" : "Cerca il comandante"}
+      label={deck ? t`Cerca nella collezione` : t`Cerca il comandante`}
       value={query}
       onChange={setQuery}>
       {deck && (
         <IconButton
           icon="filter"
-          label={active ? `Filtri, ${active} attivi` : "Filtri"}
+          label={active ? t`Filtri, ${active} attivi` : t`Filtri`}
           onPress={() => setShowFilters(true)}
         />
       )}
@@ -129,7 +130,7 @@ function Build({ userId, id }: { userId: string; id?: string }) {
   };
   const message = (text: string) => (
     <ThemedText accessibilityLiveRegion="polite" style={[styles.message, { color: colors.muted }]}>
-      {[text, unknown && "Alcune carte mancano: serve la connessione per scaricarne i dati."]
+      {[text, unknown && t`Alcune carte mancano: serve la connessione per scaricarne i dati.`]
         .filter(Boolean)
         .join(" ")}
     </ThemedText>
@@ -139,9 +140,9 @@ function Build({ userId, id }: { userId: string; id?: string }) {
     const leaders = listed.filter((e) => e.canLead);
     return (
       <ThemedView style={styles.screen}>
-        <ThemedText type="subtitle" accessibilityRole="header">
-          Scegli il comandante
-        </ThemedText>
+        <ThemedText
+          type="subtitle"
+          accessibilityRole="header">{t`Scegli il comandante`}</ThemedText>
         {search}
         <FlatList
           {...list}
@@ -149,7 +150,7 @@ function Build({ userId, id }: { userId: string; id?: string }) {
           renderItem={({ item }) => (
             <Pressable
               accessibilityRole="button"
-              accessibilityHint="Crea il mazzo con questo comandante"
+              accessibilityHint={t`Crea il mazzo con questo comandante`}
               onPress={() => {
                 save(newDeck(`app-${randomUUID()}`, item, today()));
                 setQuery("");
@@ -162,8 +163,8 @@ function Build({ userId, id }: { userId: string; id?: string }) {
             leaders.length
               ? ""
               : query
-                ? "Nessuna carta leggendaria della collezione ha questo nome."
-                : "Nella collezione non c’è ancora una carta che possa fare da comandante."
+                ? t`Nessuna carta leggendaria della collezione ha questo nome.`
+                : t`Nella collezione non c’è ancora una carta che possa fare da comandante.`
           )}
         />
       </ThemedView>
@@ -198,19 +199,19 @@ function Build({ userId, id }: { userId: string; id?: string }) {
 
   const notes: Record<Tab, string> = {
     collection: [
-      !usable.length && "Nessuna carta da mostrare.",
+      !usable.length && t`Nessuna carta da mostrare.`,
       hidden > 0 &&
         (hidden === 1
-          ? "1 carta ha colori che il comandante non ammette."
-          : `${hidden} carte hanno colori che il comandante non ammette.`),
+          ? t`1 carta ha colori che il comandante non ammette.`
+          : t`${hidden} carte hanno colori che il comandante non ammette.`),
     ]
       .filter(Boolean)
       .join(" "),
     basics: basics.length
-      ? "Le terre base si possono usare anche se non le hai registrate nella collezione."
+      ? t`Le terre base si possono usare anche se non le hai registrate nella collezione.`
       : deck.ci.length
-        ? "Per le terre base serve la connessione, solo la prima volta."
-        : "Il comandante è incolore: nessuna di queste terre base è ammessa.",
+        ? t`Per le terre base serve la connessione, solo la prima volta.`
+        : t`Il comandante è incolore: nessuna di queste terre base è ammessa.`,
     deck: "",
   };
 
@@ -219,19 +220,21 @@ function Build({ userId, id }: { userId: string; id?: string }) {
       <NameField name={deck.nome} onChange={(nome) => save({ ...deck, nome, data: today() })} />
       <ThemedText
         accessibilityLiveRegion="polite"
-        style={{ color: extra > 0 ? colors.error : colors.muted }}>
-        {deck.tot} di {DECK_SIZE} carte
-        {extra > 0 ? ` · ${extra} di troppo` : ""} · {deck.terre} terre · costo medio{" "}
-        {deck.media.toFixed(2).replace(".", ",")}
-      </ThemedText>
+        style={{
+          color: extra > 0 ? colors.error : colors.muted,
+        }}>{t`${deck.tot} di ${DECK_SIZE} carte${extra > 0 ? t` · ${extra} di troppo` : ""} · ${deck.terre} terre · costo medio ${deck.media.toFixed(2).replace(".", LANG === "it" ? "," : ".")}`}</ThemedText>
       <View style={styles.views}>
         <Chip
-          label="Collezione"
+          label={t`Collezione`}
           selected={view === "collection"}
           onPress={() => setView("collection")}
         />
-        <Chip label="Terre base" selected={view === "basics"} onPress={() => setView("basics")} />
-        <Chip label="Nel mazzo" selected={view === "deck"} onPress={() => setView("deck")} />
+        <Chip
+          label={t`Terre base`}
+          selected={view === "basics"}
+          onPress={() => setView("basics")}
+        />
+        <Chip label={t`Nel mazzo`} selected={view === "deck"} onPress={() => setView("deck")} />
       </View>
       {view === "collection" && search}
       <FlatList
@@ -261,7 +264,7 @@ function Build({ userId, id }: { userId: string; id?: string }) {
         ListFooterComponent={message(notes[view])}
       />
       <View style={[styles.done, { bottom: insets.bottom + 16 }]}>
-        <MainButton icon="check" label="Fatto" onPress={() => void finish()} />
+        <MainButton icon="check" label={t`Fatto`} onPress={() => void finish()} />
       </View>
       <FiltersModal
         visible={showFilters}
@@ -282,14 +285,14 @@ function NameField({ name, onChange }: { name: string; onChange: (name: string) 
   const [text, setText] = useState(name);
   return (
     <TextInput
-      accessibilityLabel="Nome del mazzo"
+      accessibilityLabel={t`Nome del mazzo`}
       maxLength={100}
       onBlur={() => setText(name)}
       onChangeText={(value) => {
         setText(value);
         if (value.trim()) onChange(value.trim());
       }}
-      placeholder="Nome del mazzo"
+      placeholder={t`Nome del mazzo`}
       placeholderTextColor={colors.muted}
       style={[
         styles.name,
@@ -323,11 +326,13 @@ function EntryRow(props: {
           <ThemedText style={[styles.small, { color: colors.muted }]}>{printedName}</ThemedText>
         )}
         <ManaCost cost={card.costo.split(" // ")[0]} size={16} />
-        {isLeader && <ThemedText style={styles.small}>Comandante</ThemedText>}
+        {isLeader && <ThemedText style={styles.small}>{t`Comandante`}</ThemedText>}
         {usedIn && (
-          <ThemedText style={[styles.small, { color: colors.muted }]}>
-            Già in: {usedIn.join(", ")}
-          </ThemedText>
+          <ThemedText
+            style={[
+              styles.small,
+              { color: colors.muted },
+            ]}>{t`Già in: ${usedIn.join(", ")}`}</ThemedText>
         )}
       </View>
       {children}
@@ -348,17 +353,17 @@ function Copies(props: {
         <>
           <IconButton
             icon="minus"
-            label={`Togli dal mazzo una copia di ${name}`}
+            label={t`Togli dal mazzo una copia di ${name}`}
             onPress={() => onChange(count - 1)}
           />
-          <ThemedText accessibilityLabel={`${count} nel mazzo`} style={styles.count}>
+          <ThemedText accessibilityLabel={t`${count} nel mazzo`} style={styles.count}>
             {count}
           </ThemedText>
         </>
       )}
       <IconButton
         icon="plus"
-        label={`Metti nel mazzo una copia di ${name}`}
+        label={t`Metti nel mazzo una copia di ${name}`}
         disabled={count >= max}
         onPress={() => onChange(count + 1)}
       />

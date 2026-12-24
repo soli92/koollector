@@ -35,7 +35,13 @@ export async function signInWithGoogle(): Promise<Session | null> {
 export async function renewWithGoogle(): Promise<Session | null> {
   const response = await GoogleSignin.signInSilently();
   if (response.type !== "success" || !response.data.idToken) return null;
-  return exchangeIdToken("google", response.data.idToken);
+  return exchangeIdToken("google", response.data.idToken, true);
+}
+
+/** Dopo l'eliminazione dell'account: koollector sparisce anche dalle app collegate a Google. */
+export async function disconnectGoogle(): Promise<void> {
+  await GoogleSignin.revokeAccess();
+  await GoogleSignin.signOut();
 }
 
 /** Dimentica l'account sul dispositivo, cosi' il prossimo accesso fa scegliere di nuovo. */

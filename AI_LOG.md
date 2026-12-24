@@ -185,3 +185,14 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - Le terre base sono sempre disponibili, anche se non registrate.
 - Un solo comandante: compagni e sfondi non sono gestiti. Le carte vietate non sono segnalate.
 - `components/loading.tsx` compare dopo 250 ms, per non lampeggiare. Su un dispositivo nuovo collezione e mazzi mostrano il caricamento, non «vuoto», fino alla prima sincronizzazione.
+
+## Aggiornamento 2026-12-24 — Uso senza account, inglese, eliminazione dell'account (app 1.6.0)
+
+- L'account non è più obbligatorio: lo chiedevano la Fan Content Policy e la regola 5.1.1(v) di Apple. Chi non accede ha un archivio locale e non parla con il server.
+- Il passaggio dei dati all'account parte solo da un tocco e solo dopo una sincronizzazione riuscita: le copie si sommano, e senza quelle online la somma sarebbe sbagliata.
+- `allowBackup` è spento: senza account, disinstallare l'app cancella i dati. L'app lo dice in tre punti.
+- Nel browser due archivi SQLite aperti insieme falliscono: `getDb` li apre uno alla volta.
+- La traduzione usa la frase italiana come chiave, senza librerie. La lingua si legge all'apertura.
+- `delete_account` è una funzione `security definer`: il ruolo dell'API continua a non avere DELETE.
+- Con `renew: true` lo scambio del token non ricrea un account eliminato da un altro dispositivo.
+- Da fare per iOS: revocare il token di Apple quando si elimina l'account.

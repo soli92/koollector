@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, ScrollView, Share, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,6 +8,7 @@ import { Loading } from "@/components/loading";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useAuth } from "@/src/auth/AuthContext";
+import { isGuest } from "@/src/auth/storage";
 import {
   createInvite,
   endShare,
@@ -16,9 +17,23 @@ import {
   type DeckShare,
 } from "@/src/decks/sharing";
 import { useColors } from "@/src/theme/ThemeContext";
+import { t } from "@/src/i18n/t";
+
+export default function ShareScreen() {
+  const router = useRouter();
+  const { session } = useAuth();
+  if (!session) return null;
+  if (!isGuest(session)) return <DeckShares />;
+  return (
+    <ThemedView style={[styles.screen, styles.content]}>
+      <ThemedText>{t`Per condividere un mazzo serve un account: chi inviti lo legge online, sempre aggiornato.`}</ThemedText>
+      <MainButton icon="login" label={t`Accedi`} onPress={() => router.replace("/login")} />
+    </ThemedView>
+  );
+}
 
 /** Inviti a un mazzo e persone che lo vedono. */
-export default function ShareScreen() {
+function DeckShares() {
   const { id, name } = useLocalSearchParams<{ id: string; name: string }>();
   const { freshSession } = useAuth();
   const insets = useSafeAreaInsets();
@@ -43,7 +58,7 @@ export default function ShareScreen() {
   // Se il pannello di condivisione non c'e' o si chiude, il link resta visibile qui sotto.
   const send = (url: string) =>
     Share.share({
-      message: `Guarda il mio mazzo «${name}» su Koollector. L’invito vale per una persona, per 7 giorni: ${url}`,
+      message: t`Guarda il mio mazzo «${name}» su Koollector. L’invito vale per una persona, per 7 giorni: ${url}`,
     }).catch((e) => console.warn("share", e));
 
   async function change(action: () => Promise<void>) {
@@ -72,9 +87,9 @@ export default function ShareScreen() {
   };
   const remove = (share: DeckShare) => {
     if (!share.accepted) return void change(() => end(share));
-    Alert.alert("Togliere l’accesso?", `${nameOf(share)} non vedrà più «${name}».`, [
-      { text: "Annulla", style: "cancel" },
-      { text: "Togli", style: "destructive", onPress: () => void change(() => end(share)) },
+    Alert.alert(t`Togliere l’accesso?`, t`${nameOf(share)} non vedrà più «${name}».`, [
+      { text: t`Annulla`, style: "cancel" },
+      { text: t`Togli`, style: "destructive", onPress: () => void change(() => end(share)) },
     ]);
   };
 
@@ -84,18 +99,16 @@ export default function ShareScreen() {
         <ThemedText type="subtitle" accessibilityRole="header">
           {name}
         </ThemedText>
-        <ThemedText>
-          Chi inviti vede la lista e la presentazione del mazzo, sempre aggiornate, ma non può
-          cambiarle. Non vede la tua collezione. Vede il nome del tuo account, non l’email.
-        </ThemedText>
-        <ThemedText style={{ color: muted }}>
-          Ogni invito vale per una persona e scade dopo 7 giorni. Per aprirlo serve l’app.
-        </ThemedText>
+        <ThemedText>{t`Chi inviti vede la lista e la presentazione del mazzo, sempre aggiornate, ma non può cambiarle. Non vede la tua collezione. Vede il nome del tuo account, non l’email.`}</ThemedText>
+        <ThemedText
+          style={{
+            color: muted,
+          }}>{t`Ogni invito vale per una persona e scade dopo 7 giorni. Per aprirlo serve l’app.`}</ThemedText>
         <MainButton
           busy={isBusy}
           disabled={isBusy}
           icon="user-add"
-          label="Crea un invito"
+          label={t`Crea un invito`}
           onPress={() => void create()}
         />
         {link && (
@@ -104,7 +117,11 @@ export default function ShareScreen() {
               {link}
             </ThemedText>
             <View style={styles.action}>
-              <TextButton icon="share-alt" label="Manda il link" onPress={() => void send(link)} />
+              <TextButton
+                icon="share-alt"
+                label={t`Manda il link`}
+                onPress={() => void send(link)}
+              />
             </View>
           </View>
         )}
@@ -114,14 +131,14 @@ export default function ShareScreen() {
           </ThemedText>
         )}
 
-        {!shares && !error && <Loading inline label="Controllo chi lo vede…" />}
+        {!shares && !error && <Loading inline label={t`Controllo chi lo vede…`} />}
         {shares && (
           <View>
-            <ThemedText type="defaultSemiBold" accessibilityRole="header">
-              Chi lo vede
-            </ThemedText>
+            <ThemedText
+              type="defaultSemiBold"
+              accessibilityRole="header">{t`Chi lo vede`}</ThemedText>
             {shares.length === 0 && (
-              <ThemedText style={{ color: muted }}>Per ora nessuno.</ThemedText>
+              <ThemedText style={{ color: muted }}>{t`Per ora nessuno.`}</ThemedText>
             )}
             {shares.map((share) => (
               <Row key={share.id} share={share} disabled={isBusy} onRemove={() => remove(share)} />
@@ -133,7 +150,7 @@ export default function ShareScreen() {
   );
 }
 
-const nameOf = (share: DeckShare) => share.memberName ?? "Un altro utente";
+const nameOf = (share: DeckShare) => share.memberName ?? t`Un altro utente`;
 
 function Row(props: { share: DeckShare; disabled: boolean; onRemove: () => void }) {
   const { share, disabled, onRemove } = props;
@@ -141,13 +158,14 @@ function Row(props: { share: DeckShare; disabled: boolean; onRemove: () => void 
   return (
     <View style={[styles.row, { borderColor: divider }]}>
       <View style={styles.grow}>
-        <ThemedText>{share.accepted ? nameOf(share) : "Invito in attesa"}</ThemedText>
+        <ThemedText>{share.accepted ? nameOf(share) : t`Invito in attesa`}</ThemedText>
         {!share.accepted && (
-          <ThemedText style={{ color: muted }}>Scade il {shortDate(share.expiresAt)}</ThemedText>
+          <ThemedText
+            style={{ color: muted }}>{t`Scade il ${shortDate(share.expiresAt)}`}</ThemedText>
         )}
       </View>
       <TextButton
-        label={share.accepted ? "Togli" : "Annulla"}
+        label={share.accepted ? t`Togli` : t`Annulla`}
         disabled={disabled}
         onPress={onRemove}
       />

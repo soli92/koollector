@@ -131,7 +131,8 @@ const SECTIONS: [string, string][] = [
   ["Battle", "Battaglie"],
 ];
 const LEADER = "Comandante";
-const ORDER = [LEADER, ...SECTIONS.slice(1).map(([, name]) => name), "Altre", "Terre"];
+/** Nomi salvati nei mazzi, uguali a quelli dei report: si traducono solo quando si mostrano. */
+export const ORDER = [LEADER, ...SECTIONS.slice(1).map(([, name]) => name), "Altre", "Terre"];
 const sectionOf = (type: string) =>
   SECTIONS.find(([t]) => new RegExp(`\\b${t}\\b`).test(frontType(type)))?.[1] ?? "Altre";
 

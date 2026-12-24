@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import type { Card } from "./collection";
 import { searchCards } from "./scryfall";
+import { t } from "../i18n/t";
 
 type SearchState = "idle" | "loading" | "done" | "failed";
 const MIN_LENGTH = 2;
@@ -37,7 +38,7 @@ export function useCardSearch(query: string) {
 }
 
 export function searchLabel(state: SearchState, shown: number): string {
-  if (state === "failed") return "Ricerca non riuscita. Controlla la connessione e riprova.";
-  if (state === "done" && shown === 0) return "Nessuna carta trovata.";
+  if (state === "failed") return t`Ricerca non riuscita. Controlla la connessione e riprova.`;
+  if (state === "done" && shown === 0) return t`Nessuna carta trovata.`;
   return "";
 }

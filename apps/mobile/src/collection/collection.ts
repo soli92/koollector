@@ -145,6 +145,16 @@ export const importCards = (userId: string, wanted: OwnedCard[]) =>
     if (changes.length) await saveLocalChange(db, userId, changes);
   });
 
+/** Somma le copie a quelle gia' presenti. */
+export const addCards = (userId: string, cards: OwnedCard[]) =>
+  enqueue(async () => {
+    if (!cards.length) return;
+    const db = await getDb(userId);
+    const owned = new Map((await readCards(db, userId)).map((c) => [c.cardId, c.quantity]));
+    const total = cards.map((c) => ({ ...c, quantity: c.quantity + (owned.get(c.cardId) ?? 0) }));
+    await saveLocalChange(db, userId, total);
+  });
+
 async function saveLocalChange(db: SQLiteDatabase, userId: string, cards: OwnedCard[]) {
   const collectionId = personalCollectionId(userId);
   // Sempre dopo l'ultima modifica nota, anche se l'orologio di questo telefono e' indietro.

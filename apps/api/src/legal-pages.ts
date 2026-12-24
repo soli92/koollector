@@ -13,7 +13,9 @@ export const privacyPage = page({
     return lang === "it"
       ? `<h1>Informativa sulla privacy di Koollector</h1>
 <p>Titolare: ${who.name}. Contatto: ${mail}. Ultimo aggiornamento: ${UPDATED.it}.</p>
-<h2>Dati salvati online</h2>
+<h2>Senza account</h2>
+<p>Puoi usare l'app senza registrarti. Carte e mazzi restano solo sul tuo dispositivo e noi non li riceviamo. Disinstallando l'app si cancellano.</p>
+<h2>Con un account: dati salvati online</h2>
 <ul>
 <li><strong>Account:</strong> nome, email e identificativo che Google fornisce quando accedi. Servono a riconoscerti.</li>
 <li><strong>Collezione e mazzi:</strong> carte, edizioni, quantità e liste, con un identificativo casuale del dispositivo. Servono a ritrovarli su ogni dispositivo.</li>
@@ -21,14 +23,14 @@ export const privacyPage = page({
 </ul>
 <p>Non c'è pubblicità, non ci sono strumenti di profilazione e i dati non si vendono.</p>
 <h2>Chi vede i tuoi dati</h2>
-<p>Solo tu. Se condividi un mazzo, la persona invitata vede il mazzo e il nome del tuo account, non l'email né la collezione. Se accetti un invito, chi ti ha invitato vede il tuo nome.</p>
+<p>Nell'app, solo tu. Se condividi un mazzo, la persona invitata vede il mazzo e il nome del tuo account, non l'email né la collezione. Se accetti un invito, chi ti ha invitato vede il tuo nome.</p>
 <h2>Dati che restano sul telefono</h2>
 <p>Una copia di collezione e mazzi, per usarli senza rete. Le foto della scansione si leggono sul telefono e poi si cancellano: non le riceviamo. La lettura usa ML Kit di Google, che può inviare a Google <a href="${ML_KIT}">dati tecnici sul funzionamento della libreria</a>.</p>
 <h2>Servizi esterni</h2>
 <ul>
 <li><strong>Supabase</strong> (database) e <strong>Vercel</strong> (server) trattano i dati per nostro conto. Vercel registra dati tecnici delle richieste, come l'indirizzo IP.</li>
 <li><strong>Scryfall</strong> fornisce dati e immagini delle carte. Riceve i nomi cercati e l'indirizzo IP, non il tuo nome né la tua email.</li>
-<li><strong>Google</strong> gestisce l'accesso.</li>
+<li><strong>Google</strong> gestisce l'accesso, se scegli di accedere.</li>
 </ul>
 <h2>Conservazione ed eliminazione</h2>
 <p>I dati restano finché esiste l'account. Puoi <a href="/elimina-account">eliminare l'account</a> in ogni momento.</p>
@@ -36,7 +38,9 @@ export const privacyPage = page({
 <p>Puoi chiedere accesso, correzione, copia o eliminazione dei tuoi dati a ${mail}, e rivolgerti all'autorità garante del tuo Paese.</p>`
       : `<h1>Koollector privacy policy</h1>
 <p>Data controller: ${who.name}. Contact: ${mail}. Last updated: ${UPDATED.en}.</p>
-<h2>Data stored online</h2>
+<h2>Without an account</h2>
+<p>You can use the app without signing up. Cards and decks stay only on your device and we never receive them. Uninstalling the app deletes them.</p>
+<h2>With an account: data stored online</h2>
 <ul>
 <li><strong>Account:</strong> the name, email and identifier Google provides when you sign in. We use them to recognise you.</li>
 <li><strong>Collection and decks:</strong> cards, printings, quantities and lists, with a random device identifier. We use them to keep your devices in sync.</li>
@@ -44,14 +48,14 @@ export const privacyPage = page({
 </ul>
 <p>There are no ads and no profiling tools, and your data is not sold.</p>
 <h2>Who can see your data</h2>
-<p>Only you. If you share a deck, the person you invite sees the deck and your account name, not your email or your collection. If you accept an invite, the person who invited you sees your name.</p>
+<p>In the app, only you. If you share a deck, the person you invite sees the deck and your account name, not your email or your collection. If you accept an invite, the person who invited you sees your name.</p>
 <h2>Data that stays on your phone</h2>
 <p>A copy of your collection and decks, for offline use. Scan photos are read on the phone and then deleted: we never receive them. Reading uses Google's ML Kit, which may send Google <a href="${ML_KIT}">technical data about how the library works</a>.</p>
 <h2>External services</h2>
 <ul>
 <li><strong>Supabase</strong> (database) and <strong>Vercel</strong> (server) process data on our behalf. Vercel logs technical request data, such as the IP address.</li>
 <li><strong>Scryfall</strong> provides card data and images. It receives the names you search and your IP address, not your name or email.</li>
-<li><strong>Google</strong> handles sign-in.</li>
+<li><strong>Google</strong> handles sign-in, if you choose to sign in.</li>
 </ul>
 <h2>Retention and deletion</h2>
 <p>Data is kept while your account exists. You can <a href="/elimina-account">delete your account</a> at any time.</p>

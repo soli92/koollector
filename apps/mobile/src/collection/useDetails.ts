@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import type { OwnedCard } from "./collection";
 import { downloadDetails, listDetails, type Details } from "./details";
+import { t } from "../i18n/t";
 
 const NONE: string[] = [];
 
@@ -36,7 +37,7 @@ export function useDetails(userId: string, cards: OwnedCard[] | null, others = N
   const note = isComplete
     ? ""
     : state === "failed"
-      ? "Colori e tipi di alcune carte non sono stati scaricati. Controlla la connessione."
-      : "Sto scaricando colori e tipi delle carte: i filtri si completano da soli.";
+      ? t`Colori e tipi di alcune carte non sono stati scaricati. Controlla la connessione.`
+      : t`Sto scaricando colori e tipi delle carte: i filtri si completano da soli.`;
   return { known, note, state };
 }

@@ -19,6 +19,7 @@ import { hasPanel, PANEL_WIDTH } from "@/src/layout/sizeClass";
 import { useSizeClass } from "@/src/layout/useSizeClass";
 import { useSync } from "@/src/sync/SyncContext";
 import { useColors, useTheme } from "@/src/theme/ThemeContext";
+import { t } from "@/src/i18n/t";
 
 export default function DecksScreen() {
   const { session } = useAuth();
@@ -51,7 +52,7 @@ function Decks({ userId }: { userId: string }) {
   if (!decks || (!decks.length && !shared.length && isSyncing)) {
     return (
       <ThemedView style={styles.screen}>
-        <Loading label="Carico i tuoi mazzi…" />
+        <Loading label={t`Carico i tuoi mazzi…`} />
       </ThemedView>
     );
   }
@@ -63,7 +64,9 @@ function Decks({ userId }: { userId: string }) {
       key={deck.id}
       deck={deck}
       // null: chi condivide non ha un nome da mostrare.
-      note={ownerName === undefined ? undefined : `Condiviso da ${ownerName ?? "un altro utente"}`}
+      note={
+        ownerName === undefined ? undefined : t`Condiviso da ${ownerName ?? t`un altro utente`}`
+      }
       selected={isSplit && deck.id === shown?.id}
       onOpen={() => {
         if (isSplit) setChosen(deck.id);
@@ -86,9 +89,9 @@ function Decks({ userId }: { userId: string }) {
           ListFooterComponent={
             shared.length > 0 ? (
               <View style={styles.shared}>
-                <ThemedText type="subtitle" accessibilityRole="header">
-                  Condivisi con me
-                </ThemedText>
+                <ThemedText
+                  type="subtitle"
+                  accessibilityRole="header">{t`Condivisi con me`}</ThemedText>
                 {shared.map((d) => tile(d, d.ownerName))}
               </View>
             ) : null
@@ -96,22 +99,23 @@ function Decks({ userId }: { userId: string }) {
           ListEmptyComponent={
             <View style={styles.empty}>
               <Mark size={112} />
-              <ThemedText style={styles.centered}>
-                Non hai ancora nessun mazzo. Creane uno con le carte della tua collezione.
-              </ThemedText>
+              <ThemedText
+                style={
+                  styles.centered
+                }>{t`Non hai ancora nessun mazzo. Creane uno con le carte della tua collezione.`}</ThemedText>
               <View>
-                <TextButton icon="import" label="Importa mazzi" onPress={openImport} />
+                <TextButton icon="import" label={t`Importa mazzi`} onPress={openImport} />
               </View>
             </View>
           }
           ListHeaderComponent={
-            <ScreenTitle title="Mazzi">
-              <IconButton icon="import" label="Importa mazzi" onPress={openImport} />
+            <ScreenTitle title={t`Mazzi`}>
+              <IconButton icon="import" label={t`Importa mazzi`} onPress={openImport} />
             </ScreenTitle>
           }
         />
         <View style={[styles.create, { bottom: bottom + 16 }]}>
-          <MainButton icon="plus" label="Crea un mazzo" onPress={() => router.push("/build")} />
+          <MainButton icon="plus" label={t`Crea un mazzo`} onPress={() => router.push("/build")} />
         </View>
       </View>
       {isSplit && shown && (
@@ -140,7 +144,7 @@ function DeckTile(props: {
   const tint = deckTint(deck.tinta, isDark);
   return (
     <Pressable
-      accessibilityHint="Mostra il mazzo"
+      accessibilityHint={t`Mostra il mazzo`}
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onOpen}
@@ -161,8 +165,9 @@ function DeckTile(props: {
         {deck.commander !== deck.nome && (
           <ThemedText style={{ color: tint.muted }}>{deck.commander}</ThemedText>
         )}
-        <ManaCost cost={deck.ci.map((c) => `{${c}}`).join("")} label="Colori" />
-        <ThemedText style={{ color: tint.accent, fontWeight: "600" }}>{deck.tot} carte</ThemedText>
+        <ManaCost cost={deck.ci.map((c) => `{${c}}`).join("")} label={t`Colori`} />
+        <ThemedText
+          style={{ color: tint.accent, fontWeight: "600" }}>{t`${deck.tot} carte`}</ThemedText>
         {note && <ThemedText style={{ color: tint.muted }}>{note}</ThemedText>}
       </View>
     </Pressable>

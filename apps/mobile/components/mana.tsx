@@ -1,6 +1,7 @@
 import { Image, StyleSheet, View, type TextStyle } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
+import { t } from "@/src/i18n/t";
 
 // Simboli di Scryfall. Mancano quelli senza fondo ({P}, {PW}, {CHAOS}, {TK}), invisibili sui temi
 // scuri: restano scritti come nel testo della carta.
@@ -77,15 +78,15 @@ const SYMBOLS: Record<string, number> = {
 
 const NAMES: Record<string, string> = {
   W: "bianco",
-  U: "blu",
-  B: "nero",
-  R: "rosso",
-  G: "verde",
-  C: "incolore",
-  S: "neve",
-  T: "tappa",
-  Q: "stappa",
-  E: "energia",
+  U: t`blu`,
+  B: t`nero`,
+  R: t`rosso`,
+  G: t`verde`,
+  C: t`incolore`,
+  S: t`neve`,
+  T: t`tappa`,
+  Q: t`stappa`,
+  E: t`energia`,
   P: "Phyrexia",
 };
 
@@ -97,12 +98,12 @@ export const spoken = (text: string) =>
     symbol
       .split("/")
       .map((s) => NAMES[s] ?? s)
-      .join(" o ")
+      .join(` ${t`o`} `)
   );
 
 /** Costo di mana su una riga: «{2}{R}». */
 export function ManaCost(props: { cost: string; size?: number; label?: string }) {
-  const { cost, size = 20, label = "Costo" } = props;
+  const { cost, size = 20, label = t`Costo` } = props;
   if (!cost) return null;
   return (
     <View accessible accessibilityLabel={`${label}: ${spoken(cost)}`} style={styles.cost}>

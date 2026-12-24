@@ -13,8 +13,10 @@ import { Loading } from "@/components/loading";
 import { SideBar } from "@/components/navigation";
 import { ThemedView } from "@/components/themed-view";
 import { AuthProvider, useAuth } from "@/src/auth/AuthContext";
+import { isGuest } from "@/src/auth/storage";
 import { sizeClass } from "@/src/layout/sizeClass";
 import { AppThemeProvider, useTheme } from "@/src/theme/ThemeContext";
+import { t } from "@/src/i18n/t";
 
 /** Anche aprendo direttamente una carta o un mazzo, sotto ci sono le sezioni. */
 export const unstable_settings = { anchor: "(tabs)" };
@@ -87,37 +89,44 @@ function RootStack() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "Koollector" }} />
             <Stack.Screen
               name="add"
-              options={{ title: "Aggiungi carte", headerBackButtonDisplayMode: "minimal" }}
+              options={{ title: t`Aggiungi carte`, headerBackButtonDisplayMode: "minimal" }}
             />
             <Stack.Screen
               name="build"
-              options={{ title: "Componi il mazzo", headerBackButtonDisplayMode: "minimal" }}
+              options={{ title: t`Componi il mazzo`, headerBackButtonDisplayMode: "minimal" }}
             />
             <Stack.Screen
               name="import"
-              options={{ title: "Importa carte", headerBackButtonDisplayMode: "minimal" }}
+              options={{ title: t`Importa carte`, headerBackButtonDisplayMode: "minimal" }}
             />
             <Stack.Screen
               name="import-decks"
-              options={{ title: "Importa mazzi", headerBackButtonDisplayMode: "minimal" }}
+              options={{ title: t`Importa mazzi`, headerBackButtonDisplayMode: "minimal" }}
             />
             <Stack.Screen
               name="deck"
-              options={{ title: "Mazzo", headerBackButtonDisplayMode: "minimal" }}
+              options={{ title: t`Mazzo`, headerBackButtonDisplayMode: "minimal" }}
             />
             <Stack.Screen
               name="share"
-              options={{ title: "Condividi il mazzo", headerBackButtonDisplayMode: "minimal" }}
+              options={{ title: t`Condividi il mazzo`, headerBackButtonDisplayMode: "minimal" }}
             />
             <Stack.Screen
               name="scan"
-              options={{ title: "Scansiona carte", headerBackButtonDisplayMode: "minimal" }}
+              options={{ title: t`Scansiona carte`, headerBackButtonDisplayMode: "minimal" }}
             />
             <Stack.Screen name="card" options={{ headerBackButtonDisplayMode: "minimal" }} />
             <Stack.Screen name="editions" options={{ headerBackButtonDisplayMode: "minimal" }} />
           </Stack.Protected>
-          <Stack.Protected guard={session === null}>
-            <Stack.Screen name="login" options={{ headerShown: false }} />
+          <Stack.Protected guard={session === null || isGuest(session)}>
+            <Stack.Screen
+              name="login"
+              options={{
+                headerShown: session !== null,
+                title: t`Accedi`,
+                headerBackButtonDisplayMode: "minimal",
+              }}
+            />
           </Stack.Protected>
           {/* Il link dell'invito si apre anche prima dell'accesso. In fondo: la prima e' quella iniziale. */}
           <Stack.Screen name="invite" options={{ headerShown: false }} />

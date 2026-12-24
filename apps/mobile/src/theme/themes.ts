@@ -1,13 +1,14 @@
 import tokens from "@soli92/solids/tokens";
+import { t } from "../i18n/t";
 
 /** I temi di SoliDS nell'ordine della schermata: prima i due di base, poi per nome. */
 export const THEME_LABELS = {
-  light: "Chiaro",
-  dark: "Scuro",
+  light: t`Chiaro`,
+  dark: t`Scuro`,
   "captain-america": "Capitan America",
   cyberpunk: "Cyberpunk",
   fantasy: "Fantasy",
-  "90s-party": "Festa anni ’90",
+  "90s-party": t`Festa anni ’90`,
   ichigo: "Ichigo",
   inuyasha: "Inuyasha",
   sasuke: "Sasuke",

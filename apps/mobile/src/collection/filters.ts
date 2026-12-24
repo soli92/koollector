@@ -1,5 +1,6 @@
 import type { Card, OwnedCard } from "./collection";
 import type { Details } from "./details";
+import { t } from "../i18n/t";
 
 /** Dentro un gruppo basta una scelta (vedi `matchColors` per «Multicolore»); i gruppi scelti devono valere tutti. */
 export type Filters = { colors: string[]; types: string[]; sets: string[]; langs: string[] };
@@ -9,24 +10,24 @@ export const NO_FILTERS: Filters = { colors: [], types: [], sets: [], langs: [] 
 export const NO_EDITION = "";
 
 export const COLORS: Record<string, string> = {
-  W: "Bianco",
-  U: "Blu",
-  B: "Nero",
-  R: "Rosso",
-  G: "Verde",
-  none: "Incolore",
-  multi: "Multicolore",
+  W: t`Bianco`,
+  U: t`Blu`,
+  B: t`Nero`,
+  R: t`Rosso`,
+  G: t`Verde`,
+  none: t`Incolore`,
+  multi: t`Multicolore`,
 };
 
 export const TYPES: Record<string, string> = {
-  Creature: "Creatura",
-  Instant: "Istantaneo",
-  Sorcery: "Stregoneria",
-  Artifact: "Artefatto",
-  Enchantment: "Incantesimo",
+  Creature: t`Creatura`,
+  Instant: t`Istantaneo`,
+  Sorcery: t`Stregoneria`,
+  Artifact: t`Artefatto`,
+  Enchantment: t`Incantesimo`,
   Planeswalker: "Planeswalker",
-  Battle: "Battaglia",
-  Land: "Terra",
+  Battle: t`Battaglia`,
+  Land: t`Terra`,
 };
 
 export const countFilters = (f: Filters) => Object.values(f).reduce((n, g) => n + g.length, 0);

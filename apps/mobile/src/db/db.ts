@@ -1,6 +1,8 @@
 import * as SQLite from "expo-sqlite";
 
 const open = new Map<string, Promise<SQLite.SQLiteDatabase>>();
+/** Gli archivi si aprono uno alla volta: nel browser due aperture insieme falliscono. */
+let lastOpening: Promise<unknown> = Promise.resolve();
 
 /**
  * Archivio locale di un account. Ogni account ha il suo file: chi entra dopo sullo stesso telefono
@@ -9,12 +11,20 @@ const open = new Map<string, Promise<SQLite.SQLiteDatabase>>();
 export function getDb(userId: string): Promise<SQLite.SQLiteDatabase> {
   let db = open.get(userId);
   if (!db) {
-    db = openDb(userId);
+    db = lastOpening.then(() => openDb(userId));
+    lastOpening = db.catch(() => {});
     open.set(userId, db);
     // Un'apertura fallita non va ricordata: la prossima chiamata riprova.
     db.catch(() => open.delete(userId));
   }
   return db;
+}
+
+/** Dopo l'eliminazione dell'account. L'archivio resta in `open`: una lettura in ritardo fallisce e non lo ricrea. */
+export async function deleteDb(userId: string): Promise<void> {
+  const db = await getDb(userId);
+  await db.closeAsync();
+  await SQLite.deleteDatabaseAsync(`koollector-${userId}.db`);
 }
 
 /** Schema locale allineato a collection.ts e syncService.ts. */

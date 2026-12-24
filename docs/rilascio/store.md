@@ -2,75 +2,118 @@
 
 Verificato il 2026-12-24 sulle pagine ufficiali indicate in fondo. Le regole cambiano: ricontrollarle prima dell'invio.
 
-## Cosa blocca la pubblicazione
+## A che punto siamo
 
-| | Cosa manca | Perché | Google | Apple |
+| | Requisito | Stato | Google | Apple |
 |---|---|---|---|---|
-| 1 | **Accesso obbligatorio** (rischio accettato) | Il 2026-12-24 si è deciso di mantenerlo: la collezione deve seguire la persona su ogni dispositivo. Wizards però vieta di chiedere una registrazione per i contenuti dei fan, e Apple accetta l'accesso obbligatorio solo se le funzioni legate all'account sono importanti | da motivare | da motivare |
-| 2 | **Eliminare l'account** dall'app, con i dati online | Obbligatorio se l'app crea account. Oggi non esiste, e il ruolo del database non può cancellare | sì, anche da una pagina web | sì |
-| 3 | **Informativa sulla privacy** a un indirizzo pubblico | Richiesta dai due store e dalla schermata di consenso di Google. Bozza in [privacy-bozza.md](privacy-bozza.md) | sì | sì |
-| 4 | **Firma di pubblicazione** e formato AAB | L'APK di prova usa la chiave di sviluppo, che è pubblica | sì | — |
-| 5 | **Impronta SHA-1 di Google Play** nel client OAuth Android | Google Play firma di nuovo l'app: senza la sua impronta l'accesso con Google fallisce | sì | — |
-| 6 | **Client OAuth iOS**, accesso con Apple provato | Il codice c'è, ma non è mai stato eseguito su un iPhone | — | sì |
-| 7 | **Ventaglio dei mazzi** | Fatto il 2026-12-24: nessuna carta ne copre più un'altra | – | – |
-| 8 | Descrizione, schermate, questionari su età e dati | Bozza qui sotto | sì | sì |
+| 1 | Uso senza registrazione | Fatto nella 1.6.0 | – | sì |
+| 2 | Eliminare l'account dall'app e da una pagina web | Fatto nella 1.6.0. Online serve `scripts/prod-005-delete-account.sql` | sì | sì |
+| 3 | Informativa sulla privacy pubblica | Pagina `/privacy` pronta. Si accende con `PUBLISHER_NAME` e `CONTACT_EMAIL` su Vercel | sì | sì |
+| 4 | Permessi ridotti | Fatto nella 1.6.0: restano fotocamera, rete e quelli delle librerie | sì | – |
+| 5 | AAB con chiave di caricamento | Compilato con una chiave nuova, consegnata alla persona | sì | – |
+| 6 | Impronte SHA-1 nel client OAuth Android | Da aggiungere: chiave di caricamento e chiave di firma di Google Play. Senza, l'accesso con Google fallisce | sì | – |
+| 7 | Client OAuth iOS e prima prova su iPhone | Da fare: il codice c'è, ma non è mai stato eseguito | – | sì |
+| 8 | Revoca del token di Apple all'eliminazione dell'account | Da fare | – | sì |
+| 9 | Schermate della scheda | Da fare sul telefono vero | sì | sì |
 
-Già a posto: Android 16 (API 36), richiesto alle app nuove; nessun pagamento e nessun prezzo; nota Fan Content Policy;
-nome e logo senza marchi di Wizards; accesso con Apple nel codice, richiesto accanto a quello con Google.
-
-Da togliere prima dell'invio: i permessi Android non usati (`SYSTEM_ALERT_WINDOW`, lettura e scrittura della memoria esterna, `VIBRATE`),
-dopo aver verificato che nessuna libreria ne abbia bisogno.
-
-Su iPhone la scansione non c'è ancora: il lettore di testo è solo per Android. L'app nasconde già il pulsante, quindi non blocca.
+Su iPhone la scansione non c'è ancora: il lettore di testo è solo per Android. L'app nasconde il pulsante, quindi non blocca.
 
 ## Cosa serve dalla persona
 
-- **Google Play:** account sviluppatore. Se è personale e nuovo, prima della pubblicazione serve una prova chiusa con **almeno 12 persone per 14 giorni di fila**, poi si chiede l'accesso alla produzione.
-- **Apple:** Apple Developer Program, 99 dollari l'anno. Un Mac non è indispensabile: EAS Build compila nel cloud (il piano gratuito indica 15 compilazioni iOS al mese). Serve un account Expo.
-- Un indirizzo email pubblico per assistenza e privacy.
-- Le chiavi di firma e gli accessi restano alla persona: mai nel repository, che è pubblico.
+- **Google Play:** account sviluppatore. Se è personale e nuovo, serve una prova chiusa con **almeno 12 persone per 14 giorni di fila**, poi si chiede l'accesso alla produzione.
+- **Apple:** Apple Developer Program, 99 dollari l'anno, e un account Expo: EAS Build compila nel cloud, un Mac non è indispensabile.
+- Il nome da mostrare come titolare e un indirizzo email pubblico.
+- Le chiavi di firma restano alla persona: mai nel repository, che è pubblico.
 
 ## Ordine di lavoro
 
-1. Nuova navigazione e versione web (EP-037), mazzi online e condivisione (EP-038): rendono l'account una funzione vera, ed è la motivazione da dare ad Apple.
-2. Eliminazione dell'account: comando nelle Impostazioni, API, permessi del database, pagina web.
-3. Privacy pubblicata, permessi ripuliti.
-4. AAB firmato e prova interna su Google Play; poi prova chiusa, da avviare presto per i 14 giorni.
-5. Prima compilazione iOS e prova con TestFlight; correzioni; invio ad Apple.
+1. Online: funzione `delete_account`, variabili, pubblicazione dell'API.
+2. Google Play Console: nuova app, caricamento dell'AAB nella **prova interna**, attivazione della firma di Google Play.
+3. Copiare le due impronte SHA-1 dalla pagina sulla firma dell'app nel client OAuth Android; provare l'accesso dall'app installata da Google Play.
+4. Compilare scheda, questionari e sicurezza dei dati con le risposte qui sotto; avviare subito la **prova chiusa**.
+5. Prima compilazione iOS, prova con TestFlight, invio ad Apple.
 
-La versione installata dall'APK va disinstallata prima di passare a quella di Google Play, perché la firma cambia. La collezione
-torna dalla sincronizzazione; i mazzi si importano di nuovo.
+L'APK di prova va disinstallato prima di installare la versione di Google Play, perché la firma cambia. **Chi usa l'app senza account
+perde i dati**: prima conviene accedere e portarli nell'account. Collezione e mazzi di chi ha un account tornano da soli.
 
 ## Rischi
 
-- **Accesso obbligatorio.** Se uno store lo rifiuta, la via d'uscita è permettere la ricerca delle carte senza accedere, tenendo l'account per collezione e mazzi.
-- **Contenuti di Wizards e Scryfall.** Apple può chiedere la prova del permesso (regola 5.2.2). Si rimanda alla Fan Content Policy e alle regole di Scryfall, ma la decisione è del revisore e Wizards può sempre chiedere di ritirare l'app.
+- **Simboli di mana.** La Fan Content Policy li elenca fra i marchi di Wizards. L'app li usa nei filtri, nei costi e nei mazzi: è una scelta, e Wizards può chiedere di toglierli.
+- **Contenuti di Wizards e Scryfall.** Apple può chiedere la prova del permesso (regola 5.2.2). Si rimanda alla Fan Content Policy e alle regole di Scryfall, ma decide il revisore, e Wizards può sempre chiedere di ritirare l'app.
 - **L'app resta gratuita**, senza abbonamenti né funzioni a pagamento legate alle carte.
 
-## Scheda dello store (bozza)
+## Scheda dello store
 
-- **Nome:** Koollector
-- **Descrizione breve (massimo 80 caratteri):** La tua collezione di carte sempre con te, anche senza rete.
-- **Descrizione:**
+Categoria: Intrattenimento. Immagine in evidenza: `docs/rilascio/immagine-in-evidenza.png`. Icona: `docs/rilascio/icona-512.png`.
+Schermate: collezione, filtri, carta, elenco mazzi, mazzo, scansione.
 
-  > Koollector tiene in ordine la tua collezione di carte Magic: The Gathering.
-  >
-  > • Cerca una carta in italiano o in inglese e scegli edizione e lingua.
-  > • Inquadra una carta con la fotocamera per riconoscerla (Android).
-  > • Filtra per colore, tipo, edizione e lingua.
-  > • Importa un file CSV o una lista di testo.
-  > • Consulta i tuoi mazzi, con comandante, numeri e lista completa.
-  > • Usala senza rete: si sincronizza quando la connessione torna.
-  >
-  > Gratuita e senza pubblicità.
-  >
-  > Koollector è un contenuto non ufficiale dei fan, consentito dalla Fan Content Policy. Non è approvato né sostenuto da Wizards. Parte dei materiali è di proprietà di Wizards of the Coast. ©Wizards of the Coast LLC. Dati e immagini delle carte da Scryfall, che non approva né sostiene l'app.
+### Italiano
 
-- **Categoria:** Intrattenimento o Strumenti (da scegliere).
-- **Schermate:** collezione, filtri, dettaglio carta, elenco mazzi, mazzo, scansione. Dal telefono vero, dopo il punto 3.
+**Nome:** Koollector
+
+**Descrizione breve:** La tua collezione di carte sempre con te, anche senza rete.
+
+**Descrizione:**
+
+> Koollector tiene in ordine la tua collezione di carte Magic: The Gathering.
+>
+> • Cerca una carta in italiano o in inglese e scegli edizione e lingua.
+> • Inquadra una carta con la fotocamera per riconoscerla.
+> • Filtra per colore, tipo, edizione e lingua.
+> • Importa un file CSV o una lista di testo.
+> • Componi mazzi Commander con le carte che possiedi.
+> • Usala senza rete e senza registrarti.
+>
+> Con un account, collezione e mazzi ti seguono su ogni dispositivo e puoi mostrare un mazzo a chi vuoi, in sola lettura.
+>
+> Gratuita e senza pubblicità.
+>
+> Koollector è un contenuto non ufficiale dei fan, consentito dalla Fan Content Policy. Non è approvato né sostenuto da Wizards. Parte dei materiali è di proprietà di Wizards of the Coast. ©Wizards of the Coast LLC. Dati e immagini delle carte da Scryfall, che non approva né sostiene l'app.
+
+### Inglese
+
+**Name:** Koollector
+
+**Short description:** Your card collection always with you, even offline.
+
+**Full description:**
+
+> Koollector keeps your Magic: The Gathering card collection in order.
+>
+> • Search for a card in English or Italian and choose its printing and language.
+> • Point your camera at a card to recognize it.
+> • Filter by color, type, set and language.
+> • Import a CSV file or a text list.
+> • Build Commander decks with the cards you own.
+> • Use it offline and without signing up.
+>
+> With an account, your collection and decks follow you on every device, and you can show a deck to anyone you like, read-only.
+>
+> Free, with no ads.
+>
+> Koollector is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Card data and images from Scryfall, which does not endorse or sponsor the app.
+
+Per Apple togliere la riga sulla fotocamera finché la scansione non esiste su iPhone.
+
+## Risposte ai questionari di Google Play
+
+**Accesso all'app:** tutte le funzioni si provano senza credenziali, tranne sincronizzazione e condivisione, che usano l'accesso con Google. Chiede credenziali di prova funzionanti: serve un account Google dedicato.
+
+**Annunci:** no. **Pubblico:** dai 13 anni in su. **Contenuti generati dagli utenti:** un mazzo si mostra solo a chi riceve l'invito; non ci sono messaggi né contenuti pubblici.
+
+**Sicurezza dei dati** (dati cifrati in transito; eliminazione dall'app o da `/elimina-account`; nessun dato venduto):
+
+| Dato | Perché | Obbligatorio |
+|---|---|---|
+| Nome, email, ID utente | Gestione dell'account | No: solo con un account |
+| Altri contenuti generati dagli utenti (carte e mazzi) | Funzioni dell'app | No: solo con un account |
+| Identificativi del dispositivo o altri ID (casuale, creato dall'app) | Sincronizzazione | No: solo con un account |
+| Dati diagnostici e ID di installazione raccolti da ML Kit | Analisi, da parte di Google | Sì, se si usa la scansione. Ricontrollare la [pagina di ML Kit](https://developers.google.com/ml-kit/android-data-disclosure) |
+
+Le foto non si dichiarano: si leggono sul telefono e non vengono inviate.
 
 ## Fonti
 
 - Google: [prova chiusa](https://support.google.com/googleplay/android-developer/answer/14151465), [eliminazione account](https://support.google.com/googleplay/android-developer/answer/13327111), [livello API](https://support.google.com/googleplay/android-developer/answer/11926878)
-- Apple: [linee guida, 4.8, 5.1.1(v) e 5.2.2](https://developer.apple.com/app-store/review/guidelines/), [requisiti SDK](https://developer.apple.com/news/upcoming-requirements/)
+- Apple: [linee guida, 4.8, 5.1.1(v) e 5.2.2](https://developer.apple.com/app-store/review/guidelines/), [eliminazione account](https://developer.apple.com/support/offering-account-deletion-in-your-app), [requisiti SDK](https://developer.apple.com/news/upcoming-requirements/)
 - [Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy), [regole di Scryfall](https://scryfall.com/docs/api), [piani Expo](https://expo.dev/pricing)
