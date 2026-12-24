@@ -15,3 +15,4 @@
 | 2026-12-24 | anteriorità | **STOP sul segno**: Kollect (App Store) usa la stessa idea, sei carte in una pagina 3 × 3 che fanno una K. Vedi `tests/anteriorita.md` | agente |
 | 2026-12-24 | G3 | revisione separata: **conditional** (`master/revisione-g3.md`). Correzioni sospese finché non si decide se tenere il segno | revisore separato |
 | 2026-12-24 | F2 | «Nove tasche» abbandonata. Seconda esplorazione senza K né doppia «o»: tre finaliste in `esplorazione-2/` | autore, agente |
+| 2026-12-24 | F2 | chiocciola «c’entra poco», occhiali «troppo scherzosa». Terzo giro: scrigno, drago custode, carta a spirale | autore, agente |

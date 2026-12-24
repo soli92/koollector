@@ -1,0 +1,1 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><path d="M3 45V34Q3 7 31 7H65Q93 7 93 34V45Z" fill="currentColor"/><path d="M7 53H89V80Q89 91 78 91H18Q7 91 7 80Z" fill="currentColor"/><g transform="rotate(-9 48 48)"><rect x="31" y="24" width="34" height="48" rx="8" fill="var(--dot)" stroke="var(--bg)" stroke-width="8" paint-order="stroke"/></g></svg>
