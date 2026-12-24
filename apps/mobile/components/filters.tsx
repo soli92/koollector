@@ -4,7 +4,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Chip, MainButton, TextButton } from "@/components/buttons";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { useThemeColor } from "@/hooks/use-theme-color";
 import type { OwnedCard } from "@/src/collection/collection";
 import {
   COLORS,
@@ -16,6 +15,7 @@ import {
   type Option,
 } from "@/src/collection/filters";
 import { LANGUAGES } from "@/src/collection/scryfall";
+import { useColors } from "@/src/theme/ThemeContext";
 
 const fixed = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));
@@ -33,7 +33,7 @@ export function FiltersModal(props: {
 }) {
   const { cards, filters, onChange } = props;
   const insets = useSafeAreaInsets();
-  const muted = useThemeColor({}, "icon");
+  const { muted, divider } = useColors();
 
   const sets = countBy(cards, (c) =>
     c.setCode
@@ -95,7 +95,7 @@ export function FiltersModal(props: {
           {group("Lingua", "langs", withCount(langs))}
           {group("Edizione", "sets", withCount(sets))}
         </ScrollView>
-        <View style={[styles.footer, { borderColor: muted, paddingBottom: insets.bottom + 12 }]}>
+        <View style={[styles.footer, { borderColor: divider, paddingBottom: insets.bottom + 12 }]}>
           <MainButton
             label={props.found === 1 ? "Mostra 1 carta" : `Mostra ${props.found} carte`}
             onPress={props.onClose}

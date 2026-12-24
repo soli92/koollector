@@ -86,3 +86,12 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - Filtri per colore, tipo, lingua ed edizione; la ricerca ignora accenti e punteggiatura.
 - Scansione con `expo-camera` e il modulo locale `text-reader` (ML Kit, modello latino incluso). Scartato `@infinitered/react-native-mlkit-text-recognition`: portava un secondo React e dipendenze di test.
 - Misura su 28 immagini Scryfall lette con Tesseract, non con ML Kit: 21 stampe esatte (9 da confermare), 2 solo per nome, 5 non lette, 0 sbagliate.
+
+---
+
+## Aggiornamento 2026-12-24 — Temi di SoliDS (app 1.5.0)
+
+- 12 temi più «Come il telefono», scelti dalla nuova schermata Impostazioni, dove si è spostato anche «Esci».
+- Usati i ruoli `color.role` di SoliDS e non `color.text`/`color.primary`: hanno coppie testo/sfondo dichiarate, tutte sopra 4,5:1.
+- I fogli di stile e i componenti di SoliDS sono per il web: qui servono solo i token.
+- Tolti `constants/theme.ts` e `hooks/`, rimasti dal modello di Expo.

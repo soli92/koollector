@@ -134,6 +134,16 @@ La ricerca guarda prima nella collezione, poi propone da Scryfall le carte da ag
 
 Colori e tipi non fanno parte della collezione. `src/collection/details.ts` li scarica da Scryfall una volta sola e li tiene nella tabella locale `card_details`, che non si sincronizza.
 
+### Aspetto
+
+I temi sono quelli di [SoliDS](https://github.com/soli92/solids) (`@soli92/solids/tokens`): colori, caratteri e raggi. Si scelgono in `app/settings.tsx`; «Come il telefono» alterna Chiaro e Scuro.
+
+- `src/theme/themes.ts` traduce i token per React Native, `src/theme/ThemeContext.tsx` conserva la scelta. La scelta resta sul telefono e vale per tutti gli account.
+- Le schermate prendono i colori da `useColors()`: nessun colore scritto a mano, tranne nel pulsante di Google e sopra la fotocamera.
+- I test controllano che ogni tema abbia un contrasto di almeno 4,5:1 per i testi e 3:1 per i bordi. Se SoliDS aggiunge un tema, il test fallisce finché non ha un nome in `THEME_LABELS`.
+- I caratteri sono file inclusi nella build (`expo-font` in `app.json`). Un carattere nuovo richiede di rigenerarla.
+- Su iOS i caratteri si chiamano in un altro modo (`Inter-Regular`, non `Inter_400Regular`): da sistemare prima della versione iOS.
+
 ### Scansione
 
 `app/scan.tsx` fotografa una carta alla volta e aggiunge solo dopo la conferma dell'utente.

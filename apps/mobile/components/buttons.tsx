@@ -2,13 +2,12 @@ import type { ReactNode } from "react";
 import { Pressable, StyleSheet } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
-import { useThemeColor } from "@/hooks/use-theme-color";
+import { useColors } from "@/src/theme/ThemeContext";
 
 type Props = { label: string; disabled?: boolean; onPress: () => void };
 
 export function MainButton({ icon, ...props }: Props & { icon?: ReactNode }) {
-  const text = useThemeColor({}, "text");
-  const background = useThemeColor({}, "background");
+  const colors = useColors();
   return (
     <Pressable
       accessibilityLabel={props.label}
@@ -18,17 +17,17 @@ export function MainButton({ icon, ...props }: Props & { icon?: ReactNode }) {
       onPress={props.onPress}
       style={({ pressed }) => [
         styles.main,
-        { backgroundColor: text },
+        { backgroundColor: colors.primary },
         (pressed || props.disabled) && styles.dimmed,
       ]}>
       {icon}
-      <ThemedText style={{ color: background, fontWeight: "600" }}>{props.label}</ThemedText>
+      <ThemedText style={{ color: colors.onPrimary, fontWeight: "600" }}>{props.label}</ThemedText>
     </Pressable>
   );
 }
 
 export function TextButton(props: Props) {
-  const tint = useThemeColor({}, "tint");
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
@@ -36,21 +35,26 @@ export function TextButton(props: Props) {
       disabled={props.disabled}
       onPress={props.onPress}
       style={({ pressed }) => [styles.text, (pressed || props.disabled) && styles.dimmed]}>
-      <ThemedText style={{ color: tint, fontWeight: "600" }}>{props.label}</ThemedText>
+      <ThemedText style={{ color: colors.primary, fontWeight: "600" }}>{props.label}</ThemedText>
     </Pressable>
   );
 }
 
 export function Chip(props: { label: string; selected: boolean; onPress: () => void }) {
-  const text = useThemeColor({}, "text");
-  const background = useThemeColor({}, "background");
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: props.selected }}
       onPress={props.onPress}
-      style={[styles.chip, { borderColor: text }, props.selected && { backgroundColor: text }]}>
-      <ThemedText style={{ color: props.selected ? background : text }}>{props.label}</ThemedText>
+      style={[
+        styles.chip,
+        { borderColor: colors.outline },
+        props.selected && { backgroundColor: colors.primary, borderColor: colors.primary },
+      ]}>
+      <ThemedText style={{ color: props.selected ? colors.onPrimary : colors.text }}>
+        {props.label}
+      </ThemedText>
     </Pressable>
   );
 }

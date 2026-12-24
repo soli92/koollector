@@ -9,7 +9,6 @@ import { CardImage, IconButton, Quantity } from "@/components/card";
 import { FiltersModal } from "@/components/filters";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { useThemeColor } from "@/hooks/use-theme-color";
 import textReader from "@/modules/text-reader";
 import { SessionExpiredError, useAuth } from "@/src/auth/AuthContext";
 import {
@@ -24,6 +23,7 @@ import { downloadDetails, listDetails, type Details } from "@/src/collection/det
 import { countFilters, filterCards, NO_FILTERS, type Filters } from "@/src/collection/filters";
 import { editionLabel, searchCards } from "@/src/collection/scryfall";
 import { syncPersonal } from "@/src/sync/syncService";
+import { useColors, useTheme } from "@/src/theme/ThemeContext";
 
 export default function CollectionScreen() {
   const { session } = useAuth();
@@ -32,12 +32,10 @@ export default function CollectionScreen() {
 }
 
 function Collection({ userId }: { userId: string }) {
-  const { signOut } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const text = useThemeColor({}, "text");
-  const background = useThemeColor({}, "background");
-  const muted = useThemeColor({}, "icon");
+  const { colors, body, radius } = useTheme();
+  const { muted } = colors;
 
   const { cards, pending, reload } = useCards(userId);
   const sync = useSync(userId, reload);
@@ -93,10 +91,7 @@ function Collection({ userId }: { userId: string }) {
           La mia collezione
         </ThemedText>
         <TextButton label="Importa" onPress={() => router.push("/import")} />
-        <TextButton
-          label="Esci"
-          onPress={() => void signOut().catch((e) => console.warn("signOut", e))}
-        />
+        <IconButton icon="setting" label="Impostazioni" onPress={() => router.push("/settings")} />
       </View>
 
       <View style={styles.row}>
@@ -117,7 +112,7 @@ function Collection({ userId }: { userId: string }) {
       </View>
 
       <View style={styles.row}>
-        <View style={[styles.search, { borderColor: muted }]}>
+        <View style={[styles.search, { borderColor: colors.outline, borderRadius: radius }]}>
           <TextInput
             accessibilityLabel="Cerca una carta"
             autoCapitalize="none"
@@ -126,7 +121,7 @@ function Collection({ userId }: { userId: string }) {
             placeholder="Cerca una carta"
             placeholderTextColor={muted}
             returnKeyType="search"
-            style={[styles.input, { color: text }]}
+            style={[styles.input, { color: colors.text, fontFamily: body?.regular }]}
             value={query}
           />
           {query !== "" && (
@@ -168,7 +163,7 @@ function Collection({ userId }: { userId: string }) {
         <View style={[styles.scan, { bottom: insets.bottom + 16 }]}>
           <MainButton
             label="Scansiona"
-            icon={<AntDesign name="camera" size={20} color={background} />}
+            icon={<AntDesign name="camera" size={20} color={colors.onPrimary} />}
             onPress={() => router.push("/scan")}
           />
         </View>
@@ -207,14 +202,14 @@ function CardRow({
   onChange: (card: OwnedCard, delta: number) => void;
   onOpen: (card: OwnedCard) => void;
 }) {
-  const muted = useThemeColor({}, "icon");
+  const { muted, divider } = useColors();
   const isOwned = card.quantity > 0;
   const details = [
     card.printedName !== card.name && card.printedName,
     isOwned && editionLabel(card),
   ].filter(Boolean);
   return (
-    <View style={[styles.row, styles.card, { borderColor: muted }]}>
+    <View style={[styles.row, styles.card, { borderColor: divider }]}>
       <Pressable
         accessibilityHint="Mostra le edizioni"
         accessibilityRole="button"
@@ -394,7 +389,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
-    borderRadius: 12,
     minHeight: 50,
   },
   input: { flex: 1, minWidth: 0, fontSize: 16, paddingHorizontal: 14, paddingVertical: 12 },

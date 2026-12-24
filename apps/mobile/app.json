@@ -2,7 +2,7 @@
   "expo": {
     "name": "Koollector",
     "slug": "koollector",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "koollector",
@@ -23,7 +23,7 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.koollector.app",
       "blockedPermissions": ["android.permission.RECORD_AUDIO"],
-      "versionCode": 5
+      "versionCode": 6
     },
     "web": {
       "output": "static",
@@ -37,9 +37,9 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff",
+          "backgroundColor": "#F6F9FF",
           "dark": {
-            "backgroundColor": "#000000"
+            "backgroundColor": "#111317"
           }
         }
       ],
@@ -52,7 +52,32 @@
         }
       ],
       "expo-sqlite",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "../../node_modules/@expo-google-fonts/bebas-neue/400Regular/BebasNeue_400Regular.ttf",
+            "../../node_modules/@expo-google-fonts/cinzel/700Bold/Cinzel_700Bold.ttf",
+            "../../node_modules/@expo-google-fonts/crimson-text/700Bold/CrimsonText_700Bold.ttf",
+            "../../node_modules/@expo-google-fonts/dm-sans/700Bold/DMSans_700Bold.ttf",
+            "../../node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf",
+            "../../node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf",
+            "../../node_modules/@expo-google-fonts/libre-baskerville/400Regular/LibreBaskerville_400Regular.ttf",
+            "../../node_modules/@expo-google-fonts/libre-baskerville/700Bold/LibreBaskerville_700Bold.ttf",
+            "../../node_modules/@expo-google-fonts/merriweather/400Regular/Merriweather_400Regular.ttf",
+            "../../node_modules/@expo-google-fonts/merriweather/700Bold/Merriweather_700Bold.ttf",
+            "../../node_modules/@expo-google-fonts/orbitron/700Bold/Orbitron_700Bold.ttf",
+            "../../node_modules/@expo-google-fonts/oswald/600SemiBold/Oswald_600SemiBold.ttf",
+            "../../node_modules/@expo-google-fonts/rajdhani/700Bold/Rajdhani_700Bold.ttf",
+            "../../node_modules/@expo-google-fonts/russo-one/400Regular/RussoOne_400Regular.ttf",
+            "../../node_modules/@expo-google-fonts/source-serif-4/400Regular/SourceSerif4_400Regular.ttf",
+            "../../node_modules/@expo-google-fonts/source-serif-4/600SemiBold/SourceSerif4_600SemiBold.ttf",
+            "../../node_modules/@expo-google-fonts/space-grotesk/400Regular/SpaceGrotesk_400Regular.ttf",
+            "../../node_modules/@expo-google-fonts/space-grotesk/600SemiBold/SpaceGrotesk_600SemiBold.ttf"
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

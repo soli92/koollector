@@ -8,7 +8,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MainButton } from "@/components/buttons";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { useThemeColor } from "@/hooks/use-theme-color";
 import { useAuth } from "@/src/auth/AuthContext";
 import {
   hasEdition,
@@ -18,6 +17,7 @@ import {
   type OwnedCard,
 } from "@/src/collection/collection";
 import { parseCards, resolveCards, type ImportResult } from "@/src/collection/importFile";
+import { useColors } from "@/src/theme/ThemeContext";
 
 const MAX_FILE_BYTES = 5_000_000;
 
@@ -34,6 +34,7 @@ export default function ImportScreen() {
 }
 
 function Import({ userId }: { userId: string }) {
+  const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [step, setStep] = useState<Step>({ name: "start" });
@@ -68,7 +69,10 @@ function Import({ userId }: { userId: string }) {
     } catch (e) {
       if (current.signal.aborted) return;
       console.warn("import", e);
-      setStep({ name: "start", error: "Lettura non riuscita. Controlla la connessione e riprova." });
+      setStep({
+        name: "start",
+        error: "Lettura non riuscita. Controlla la connessione e riprova.",
+      });
     }
   }
 
@@ -79,7 +83,10 @@ function Import({ userId }: { userId: string }) {
       setStep({ name: "done", total: count(await listCards(userId)) });
     } catch (e) {
       console.warn("importCards", e);
-      setStep({ name: "start", error: "Importazione non riuscita: nessuna carta è stata aggiunta." });
+      setStep({
+        name: "start",
+        error: "Importazione non riuscita: nessuna carta è stata aggiunta.",
+      });
     }
   }
 
@@ -96,7 +103,11 @@ function Import({ userId }: { userId: string }) {
               Prima di salvare vedrai un riepilogo. Le carte che hai già non vengono sommate: la
               collezione arriva almeno alle quantità del file.
             </ThemedText>
-            {step.error && <ThemedText accessibilityRole="alert">{step.error}</ThemedText>}
+            {step.error && (
+              <ThemedText accessibilityRole="alert" style={{ color: colors.error }}>
+                {step.error}
+              </ThemedText>
+            )}
             <MainButton label="Scegli il file" onPress={() => void pick()} />
           </>
         )}
@@ -107,7 +118,9 @@ function Import({ userId }: { userId: string }) {
           </ThemedText>
         )}
 
-        {step.name === "review" && <Review step={step} onSave={() => void save(step.result.cards)} />}
+        {step.name === "review" && (
+          <Review step={step} onSave={() => void save(step.result.cards)} />
+        )}
 
         {step.name === "saving" && <ThemedText>Salvataggio in corso…</ThemedText>}
 
@@ -126,13 +139,7 @@ function Import({ userId }: { userId: string }) {
   );
 }
 
-function Review({
-  step,
-  onSave,
-}: {
-  step: Extract<Step, { name: "review" }>;
-  onSave: () => void;
-}) {
+function Review({ step, onSave }: { step: Extract<Step, { name: "review" }>; onSave: () => void }) {
   const { result, before, changes } = step;
   const inFile = count(result.cards);
   const withEdition = count(result.cards.filter(hasEdition));
@@ -173,7 +180,7 @@ function Review({
 const MAX_LINES = 100;
 
 function Lines(props: { title: string; hint: string; lines: string[] }) {
-  const muted = useThemeColor({}, "icon");
+  const { muted } = useColors();
   const { lines } = props;
   if (!lines.length) return null;
   return (

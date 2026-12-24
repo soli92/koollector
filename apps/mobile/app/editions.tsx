@@ -7,7 +7,6 @@ import { Chip } from "@/components/buttons";
 import { CardImage, Quantity } from "@/components/card";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { useThemeColor } from "@/hooks/use-theme-color";
 import { useAuth } from "@/src/auth/AuthContext";
 import {
   addEdition,
@@ -16,6 +15,7 @@ import {
   type Card,
 } from "@/src/collection/collection";
 import { editionLabel, editionsUrl, LANGUAGES, listEditions } from "@/src/collection/scryfall";
+import { useColors } from "@/src/theme/ThemeContext";
 
 // Chi aggiunge piu' carte di seguito di solito le ha nella stessa lingua.
 let lastLang = "it";
@@ -39,7 +39,7 @@ export default function EditionsScreen() {
 function Editions(props: { userId: string; oracleId: string; initialLang: string }) {
   const { userId, oracleId } = props;
   const insets = useSafeAreaInsets();
-  const muted = useThemeColor({}, "icon");
+  const { muted, divider } = useColors();
   const [lang, setLang] = useState(props.initialLang);
   const { editions, state, more, retry } = useEditions(oracleId, lang);
   const { quantities, reload } = useQuantities(userId);
@@ -89,7 +89,7 @@ function Editions(props: { userId: string; oracleId: string; initialLang: string
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 24 }}
         onEndReached={more}
         renderItem={({ item }) => (
-          <View style={[styles.edition, { borderColor: muted }]}>
+          <View style={[styles.edition, { borderColor: divider }]}>
             <CardImage card={item} width={130} />
             <View style={styles.details}>
               <ThemedText type="defaultSemiBold">{item.setName}</ThemedText>

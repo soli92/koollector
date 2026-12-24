@@ -21,6 +21,7 @@ import {
 } from "@/src/collection/collection";
 import { editionLabel } from "@/src/collection/scryfall";
 import { identify, type Match } from "@/src/scan/identify";
+import { useColors } from "@/src/theme/ThemeContext";
 
 type State =
   | { name: "ready"; message: string }
@@ -52,6 +53,7 @@ export default function ScanScreen() {
 function Scanner({ userId }: { userId: string }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { onPrimary } = useColors();
   const isFocused = useIsFocused();
   const camera = useRef<CameraView>(null);
   const controller = useRef<AbortController>(undefined);
@@ -145,7 +147,7 @@ function Scanner({ userId }: { userId: string }) {
               <MainButton
                 label="Scansiona"
                 disabled={state.name !== "ready" || !cameraReady}
-                icon={state.name !== "ready" && <ActivityIndicator />}
+                icon={state.name !== "ready" && <ActivityIndicator color={onPrimary} />}
                 onPress={() => void scan()}
               />
               <TextButton
