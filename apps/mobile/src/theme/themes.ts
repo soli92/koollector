@@ -24,11 +24,11 @@ type Font = { regular: string; bold: string };
 
 /** Caratteri inclusi nell'app (vedi app.json). Chi non e' in elenco diventa quello di sistema. */
 const FONTS: Record<string, Font> = {
-  Inter: { regular: "Inter_400Regular", bold: "Inter_600SemiBold" },
-  "Space Grotesk": { regular: "SpaceGrotesk_400Regular", bold: "SpaceGrotesk_600SemiBold" },
-  "Source Serif 4": { regular: "SourceSerif4_400Regular", bold: "SourceSerif4_600SemiBold" },
-  "Libre Baskerville": { regular: "LibreBaskerville_400Regular", bold: "LibreBaskerville_700Bold" },
-  Merriweather: { regular: "Merriweather_400Regular", bold: "Merriweather_700Bold" },
+  Inter: { regular: file("Inter_400Regular"), bold: file("Inter_600SemiBold") },
+  "Space Grotesk": { regular: file("SpaceGrotesk_400Regular"), bold: file("SpaceGrotesk_600SemiBold") },
+  "Source Serif 4": { regular: file("SourceSerif4_400Regular"), bold: file("SourceSerif4_600SemiBold") },
+  "Libre Baskerville": { regular: file("LibreBaskerville_400Regular"), bold: file("LibreBaskerville_700Bold") },
+  Merriweather: { regular: file("Merriweather_400Regular"), bold: file("Merriweather_700Bold") },
   // Solo per i titoli.
   "DM Sans": title("DMSans_700Bold"),
   Oswald: title("Oswald_600SemiBold"),
@@ -41,7 +41,12 @@ const FONTS: Record<string, Font> = {
 };
 
 function title(name: string): Font {
-  return { regular: name, bold: name };
+  return { regular: file(name), bold: file(name) };
+}
+
+/** iOS vuole il nome scritto dentro il carattere (Inter-Regular), Android quello del file. */
+export function file(name: string, os = process.env.EXPO_OS): string {
+  return os === "ios" ? name.replace(/_\d+/, "-") : name;
 }
 
 /** Il primo carattere dell'elenco CSS: «'Inter', ui-sans-serif, …». */

@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import tokens from "@soli92/solids/tokens";
-import { firstFamily, isBundled, isThemeId, luminance, THEME_IDS, THEMES } from "./themes";
+import { file, firstFamily, isBundled, isThemeId, luminance, THEME_IDS, THEMES } from "./themes";
 
 const contrast = (a: string, b: string) => {
   const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
@@ -39,4 +39,10 @@ test("i caratteri dei temi sono inclusi nell'app o di sistema", () => {
   const names = files.map((f) => f.split("/").at(-1)!.replace(".ttf", ""));
   const used = Object.values(THEMES).flatMap(({ body, heading }) => [body?.regular, body?.bold, heading?.bold]);
   assert.deepEqual([...new Set(used.filter(Boolean))].sort(), names.sort());
+});
+
+test("su iOS i caratteri hanno il nome scritto nel file", () => {
+  assert.equal(file("Inter_400Regular", "android"), "Inter_400Regular");
+  assert.equal(file("Inter_400Regular", "ios"), "Inter-Regular");
+  assert.equal(file("SourceSerif4_600SemiBold", "ios"), "SourceSerif4-SemiBold");
 });

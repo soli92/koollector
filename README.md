@@ -176,7 +176,6 @@ I temi sono quelli di [SoliDS](https://github.com/soli92/solids) (`@soli92/solid
 - Le schermate prendono i colori da `useColors()`: nessun colore scritto a mano, tranne nel pulsante di Google e sopra la fotocamera.
 - I test controllano che ogni tema abbia un contrasto di almeno 4,5:1 per i testi e 3:1 per i bordi. Se SoliDS aggiunge un tema, il test fallisce finché non ha un nome in `THEME_LABELS`.
 - I caratteri sono file inclusi nella build (`expo-font` in `app.json`). Un carattere nuovo richiede di rigenerarla.
-- Su iOS i caratteri si chiamano in un altro modo (`Inter-Regular`, non `Inter_400Regular`): da sistemare prima della versione iOS.
 
 ### Versioni
 

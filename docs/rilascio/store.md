@@ -7,14 +7,14 @@ Verificato il 2026-12-24 sulle pagine ufficiali indicate in fondo. Le regole cam
 | | Requisito | Stato | Google | Apple |
 |---|---|---|---|---|
 | 1 | Uso senza registrazione | Fatto nella 1.6.0 | – | sì |
-| 2 | Eliminare l'account dall'app e da una pagina web | Fatto nella 1.6.0. Online serve `scripts/prod-005-delete-account.sql` | sì | sì |
+| 2 | Eliminare l'account dall'app e da una pagina web | Fatto nella 1.6.0. Funzione online dal 2026-12-24 | sì | sì |
 | 3 | Informativa sulla privacy pubblica | Pagina `/privacy` pronta. Si accende con `PUBLISHER_NAME` e `CONTACT_EMAIL` su Vercel | sì | sì |
 | 4 | Permessi ridotti | Fatto nella 1.6.0: restano fotocamera, rete e quelli delle librerie | sì | – |
 | 5 | AAB con chiave di caricamento | Compilato con una chiave nuova, consegnata alla persona | sì | – |
-| 6 | Impronte SHA-1 nel client OAuth Android | Da aggiungere: chiave di caricamento e chiave di firma di Google Play. Senza, l'accesso con Google fallisce | sì | – |
+| 6 | Impronta SHA-1 nel client OAuth Android | Da aggiungere: chiave di firma di Google Play. Senza, l'accesso con Google fallisce | sì | – |
 | 7 | Client OAuth iOS e prima prova su iPhone | Da fare: il codice c'è, ma non è mai stato eseguito | – | sì |
 | 8 | Revoca del token di Apple all'eliminazione dell'account | Da fare | – | sì |
-| 9 | Schermate della scheda | Da fare sul telefono vero | sì | sì |
+| 9 | Schermate della scheda | Google Play: fatte, nel pacchetto consegnato. App Store: da rifare senza il pulsante della scansione | sì | sì |
 
 Su iPhone la scansione non c'è ancora: il lettore di testo è solo per Android. L'app nasconde il pulsante, quindi non blocca.
 
@@ -27,11 +27,9 @@ Su iPhone la scansione non c'è ancora: il lettore di testo è solo per Android.
 
 ## Ordine di lavoro
 
-1. Online: funzione `delete_account`, variabili, pubblicazione dell'API.
-2. Google Play Console: nuova app, caricamento dell'AAB nella **prova interna**, attivazione della firma di Google Play.
-3. Copiare le due impronte SHA-1 dalla pagina sulla firma dell'app nel client OAuth Android; provare l'accesso dall'app installata da Google Play.
-4. Compilare scheda, questionari e sicurezza dei dati con le risposte qui sotto; avviare subito la **prova chiusa**.
-5. Prima compilazione iOS, prova con TestFlight, invio ad Apple.
+Google Play: [guida passo per passo](guida-google-play.md).
+
+App Store, dopo l'iscrizione ad Apple: client OAuth iOS, revoca del token di Apple, prima compilazione con EAS, prova con TestFlight, schermate, invio.
 
 L'APK di prova va disinstallato prima di installare la versione di Google Play, perché la firma cambia. **Chi usa l'app senza account
 perde i dati**: prima conviene accedere e portarli nell'account. Collezione e mazzi di chi ha un account tornano da soli.
@@ -97,7 +95,7 @@ Per Apple togliere la riga sulla fotocamera finché la scansione non esiste su i
 
 ## Risposte ai questionari di Google Play
 
-**Accesso all'app:** tutte le funzioni si provano senza credenziali, tranne sincronizzazione e condivisione, che usano l'accesso con Google. Chiede credenziali di prova funzionanti: serve un account Google dedicato.
+**Accesso all'app:** istruzioni in [guida-google-play.md](guida-google-play.md). Se il revisore chiede credenziali, serve un account Google dedicato.
 
 **Annunci:** no. **Pubblico:** dai 13 anni in su. **Contenuti generati dagli utenti:** un mazzo si mostra solo a chi riceve l'invito; non ci sono messaggi né contenuti pubblici.
 
