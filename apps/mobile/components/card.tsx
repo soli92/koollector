@@ -2,6 +2,7 @@ import AntDesign from "@expo/vector-icons/AntDesign";
 import { Image } from "expo-image";
 import { Pressable, StyleSheet, View } from "react-native";
 
+import type { IconName } from "@/components/buttons";
 import { ThemedText } from "@/components/themed-text";
 import type { Card } from "@/src/collection/collection";
 import { imageAt } from "@/src/collection/scryfall";
@@ -24,8 +25,9 @@ export function CardImage({ card, width }: { card: Card; width: number }) {
 }
 
 export function IconButton(props: {
-  icon: "plus" | "minus" | "close" | "setting";
+  icon: IconName;
   label: string;
+  disabled?: boolean;
   onPress: () => void;
 }) {
   const { text: color } = useColors();
@@ -33,8 +35,10 @@ export function IconButton(props: {
     <Pressable
       accessibilityLabel={props.label}
       accessibilityRole="button"
+      accessibilityState={{ disabled: props.disabled }}
+      disabled={props.disabled}
       onPress={props.onPress}
-      style={({ pressed }) => [styles.icon, pressed && styles.dimmed]}>
+      style={({ pressed }) => [styles.icon, (pressed || props.disabled) && styles.dimmed]}>
       <AntDesign name={props.icon} size={20} color={color} />
     </Pressable>
   );

@@ -111,7 +111,7 @@ Crea un client Android per ogni impronta SHA-1 usata (debug, release, Play Store
 `app/index.tsx` è la schermata principale: elenco delle carte possedute, ricerca per nome su [Scryfall](https://scryfall.com/docs/api) (anche in italiano) e quantità. Toccando una carta si apre `app/editions.tsx`, con le stampe in ogni lingua e le loro immagini. La logica è in `src/collection/`.
 
 - Ogni utente ha una collezione personale, con lo stesso ID dell'utente, creata sul server alla prima sincronizzazione.
-- Le modifiche si salvano subito sul telefono, anche senza rete. L'app sincronizza all'apertura, quando ci torni e con il pulsante «Sincronizza».
+- Le modifiche si salvano subito sul telefono, anche senza rete. L'app sincronizza all'apertura, quando ci torni e con il pulsante delle due frecce.
 - Una carta è identificata dall'ID Scryfall della stampa: edizione, numero e lingua hanno quantità separate. `oracle_id` raggruppa le stampe della stessa carta.
 - Le carte salvate dalla versione 1.1.0 non hanno edizione: compaiono come «Edizione da scegliere» e si assegnano una copia alla volta, senza cambiare il totale.
 - Le immagini si mostrano intere e solo da `cards.scryfall.io`. Restano sul telefono dopo la prima visualizzazione.
@@ -148,7 +148,7 @@ I temi sono quelli di [SoliDS](https://github.com/soli92/solids) (`@soli92/solid
 
 ### Marchio
 
-Il logo è un drago arrotolato attorno alla sua carta, colore Vinaccia (fondo `#6A1B3F`, drago `#FFF1F5`, carta `#FF9A6B`). Master, decisioni e regole d'uso sono in `design/logo/`. Le immagini in `apps/mobile/assets/images` si rigenerano con `node design/logo/consegna/esporta.cjs`: non modificarle a mano. Nella schermata di accesso il logo prende i colori del tema (`components/logo.tsx`). I marchi Koollector e Soli non rientrano nella licenza MIT del codice.
+Il logo è un drago arrotolato attorno alla sua carta, colore Vinaccia (fondo `#6A1B3F`, drago `#FFF1F5`, carta `#FF9A6B`). Master, decisioni e regole d'uso sono in `design/logo/`. Le immagini in `apps/mobile/assets/images` si rigenerano con `node design/logo/consegna/esporta.cjs`: non modificarle a mano. Dentro l'app logo e drago prendono i colori del tema (`components/logo.tsx`). Le icone dei comandi vengono tutte da AntDesign: si passa il nome ai pulsanti di `components/buttons.tsx`. I marchi Koollector e Soli non rientrano nella licenza MIT del codice.
 
 ### Scansione
 

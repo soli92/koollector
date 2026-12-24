@@ -3,11 +3,12 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import { File } from "expo-file-system";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Linking, ScrollView, StyleSheet, View } from "react-native";
+import { Linking, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { MainButton, TextButton } from "@/components/buttons";
 import { CardImage } from "@/components/card";
+import { Mark } from "@/components/logo";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import textReader from "@/modules/text-reader";
@@ -21,7 +22,6 @@ import {
 } from "@/src/collection/collection";
 import { editionLabel } from "@/src/collection/scryfall";
 import { identify, type Match } from "@/src/scan/identify";
-import { useColors } from "@/src/theme/ThemeContext";
 
 type State =
   | { name: "ready"; message: string }
@@ -38,11 +38,13 @@ export default function ScanScreen() {
   if (permission.granted) return <Scanner userId={session.user.id} />;
   return (
     <ThemedView style={[styles.screen, styles.permission]}>
+      <Mark size={96} />
       <ThemedText>
         Per riconoscere le carte serve la fotocamera. Le foto vengono lette su questo telefono e poi
         cancellate: a Scryfall arriva solo il testo letto.
       </ThemedText>
       <MainButton
+        icon={permission.canAskAgain ? "camera" : "setting"}
         label={permission.canAskAgain ? "Consenti la fotocamera" : "Apri le impostazioni"}
         onPress={() => void (permission.canAskAgain ? ask() : Linking.openSettings())}
       />
@@ -53,7 +55,6 @@ export default function ScanScreen() {
 function Scanner({ userId }: { userId: string }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { onPrimary } = useColors();
   const isFocused = useIsFocused();
   const camera = useRef<CameraView>(null);
   const controller = useRef<AbortController>(undefined);
@@ -147,10 +148,12 @@ function Scanner({ userId }: { userId: string }) {
               <MainButton
                 label="Scansiona"
                 disabled={state.name !== "ready" || !cameraReady}
-                icon={state.name !== "ready" && <ActivityIndicator color={onPrimary} />}
+                icon="camera"
+                busy={state.name !== "ready"}
                 onPress={() => void scan()}
               />
               <TextButton
+                icon="bulb"
                 label={torch ? "Spegni la luce" : "Accendi la luce"}
                 onPress={() => setTorch(!torch)}
               />
@@ -196,18 +199,21 @@ function Found(props: {
         </ThemedText>
       )}
       <View style={styles.actions}>
-        {!known && <MainButton label="Scegli l’edizione" onPress={props.onEditions} />}
+        {!known && (
+          <MainButton icon="picture" label="Scegli l’edizione" onPress={props.onEditions} />
+        )}
         {known && unassigned > 0 && (
-          <MainButton label="È una che ho già" onPress={props.onAssign} />
+          <MainButton icon="check" label="È una che ho già" onPress={props.onAssign} />
         )}
         <MainButton
+          icon="plus"
           label={!known ? "Aggiungi senza edizione" : unassigned ? "È una copia nuova" : "Aggiungi"}
           onPress={props.onAdd}
         />
       </View>
       <View style={styles.actions}>
-        <TextButton label="Non è questa" onPress={props.onDiscard} />
-        {known && <TextButton label="Altre edizioni" onPress={props.onEditions} />}
+        <TextButton icon="close" label="Non è questa" onPress={props.onDiscard} />
+        {known && <TextButton icon="picture" label="Altre edizioni" onPress={props.onEditions} />}
       </View>
     </>
   );

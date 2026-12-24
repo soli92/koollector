@@ -6,6 +6,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { MainButton } from "@/components/buttons";
+import { Mark } from "@/components/logo";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useAuth } from "@/src/auth/AuthContext";
@@ -108,7 +109,7 @@ function Import({ userId }: { userId: string }) {
                 {step.error}
               </ThemedText>
             )}
-            <MainButton label="Scegli il file" onPress={() => void pick()} />
+            <MainButton icon="folder-open" label="Scegli il file" onPress={() => void pick()} />
           </>
         )}
 
@@ -126,12 +127,17 @@ function Import({ userId }: { userId: string }) {
 
         {step.name === "done" && (
           <>
+            <Mark size={96} />
             <ThemedText type="subtitle">Importazione completata</ThemedText>
             <ThemedText>
               La tua collezione ha {plural(step.total, "carta", "carte")}. Torna all’elenco e tocca
-              «Sincronizza» per salvarle online.
+              le due frecce per salvarle online.
             </ThemedText>
-            <MainButton label="Torna alla collezione" onPress={() => router.back()} />
+            <MainButton
+              icon="arrow-left"
+              label="Torna alla collezione"
+              onPress={() => router.back()}
+            />
           </>
         )}
       </ScrollView>
@@ -162,7 +168,7 @@ function Review({ step, onSave }: { step: Extract<Step, { name: "review" }>; onS
           : "Hai già tutte queste carte: non c’è nulla da aggiungere."}
         {assigned > 0 && ` Copie a cui assegnare l’edizione: ${assigned}.`}
       </ThemedText>
-      {changes.length > 0 && <MainButton label="Importa" onPress={onSave} />}
+      {changes.length > 0 && <MainButton icon="import" label="Importa" onPress={onSave} />}
       <Lines
         title="Edizione dubbia"
         hint="La carta è riconosciuta, l’edizione no: potrai sceglierla dopo."

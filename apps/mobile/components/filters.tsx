@@ -98,7 +98,7 @@ export function FiltersModal(props: {
           <ThemedText type="subtitle" accessibilityRole="header" style={styles.title}>
             Filtri
           </ThemedText>
-          <TextButton label="Azzera" onPress={() => onChange(NO_FILTERS)} />
+          <TextButton icon="undo" label="Azzera" onPress={() => onChange(NO_FILTERS)} />
         </View>
         <ScrollView contentContainerStyle={styles.content}>
           {props.note !== "" && <ThemedText style={{ color: muted }}>{props.note}</ThemedText>}
@@ -131,6 +131,7 @@ export function FiltersModal(props: {
         </ScrollView>
         <View style={[styles.footer, { borderColor: divider, paddingBottom: insets.bottom + 12 }]}>
           <MainButton
+            icon="check"
             label={props.found === 1 ? "Mostra 1 carta" : `Mostra ${props.found} carte`}
             onPress={props.onClose}
           />

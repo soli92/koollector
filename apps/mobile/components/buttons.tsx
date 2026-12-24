@@ -1,12 +1,16 @@
-import type { ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import AntDesign from "@expo/vector-icons/AntDesign";
+import type { ComponentProps, ReactNode } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
 import { useColors } from "@/src/theme/ThemeContext";
 
+export type IconName = ComponentProps<typeof AntDesign>["name"];
+
 type Props = { label: string; disabled?: boolean; onPress: () => void };
 
-export function MainButton({ icon, ...props }: Props & { icon?: ReactNode }) {
+/** `busy` prende il posto dell'icona mentre il lavoro e' in corso. */
+export function MainButton({ icon, busy, ...props }: Props & { icon?: IconName; busy?: boolean }) {
   const colors = useColors();
   return (
     <Pressable
@@ -20,21 +24,27 @@ export function MainButton({ icon, ...props }: Props & { icon?: ReactNode }) {
         { backgroundColor: colors.primary },
         (pressed || props.disabled) && styles.dimmed,
       ]}>
-      {icon}
+      {busy ? (
+        <ActivityIndicator color={colors.onPrimary} />
+      ) : (
+        icon && <AntDesign name={icon} size={20} color={colors.onPrimary} />
+      )}
       <ThemedText style={{ color: colors.onPrimary, fontWeight: "600" }}>{props.label}</ThemedText>
     </Pressable>
   );
 }
 
-export function TextButton(props: Props) {
+export function TextButton({ icon, ...props }: Props & { icon?: IconName }) {
   const colors = useColors();
   return (
     <Pressable
+      accessibilityLabel={props.label}
       accessibilityRole="button"
       accessibilityState={{ disabled: props.disabled }}
       disabled={props.disabled}
       onPress={props.onPress}
       style={({ pressed }) => [styles.text, (pressed || props.disabled) && styles.dimmed]}>
+      {icon && <AntDesign name={icon} size={18} color={colors.primary} />}
       <ThemedText style={{ color: colors.primary, fontWeight: "600" }}>{props.label}</ThemedText>
     </Pressable>
   );
@@ -88,7 +98,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignSelf: "flex-start",
   },
-  text: { minHeight: 48, justifyContent: "center", paddingHorizontal: 8 },
+  text: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8 },
   chip: {
     minHeight: 48,
     flexDirection: "row",

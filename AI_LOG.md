@@ -114,3 +114,8 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 
 - «Nove tasche» abbandonata: Kollect, app per carte sull'App Store, ha un'icona con la stessa idea. Il nuovo segno è un drago arrotolato a spirale attorno a una carta, scelto dall'utente al quarto giro.
 - Prima di disegnare si guardano le icone del settore: `design/logo/tests/anteriorita.md`.
+
+## Aggiornamento 2026-12-24 — Logo e icone dentro l'app (1.8.0)
+
+- Drago accanto al titolo, nella collezione vuota, a fine importazione e nella richiesta della fotocamera. Logo completo e versione in fondo alle Impostazioni.
+- Icone in tutti i comandi, da una sola famiglia (AntDesign). «Sincronizza» è solo un'icona, con il nome per i lettori di schermo.

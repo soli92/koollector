@@ -1,9 +1,9 @@
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, FlatList, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, FlatList, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Chip } from "@/components/buttons";
+import { Chip, TextButton } from "@/components/buttons";
 import { CardImage, Quantity } from "@/components/card";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -114,9 +114,7 @@ function Editions(props: { userId: string; oracleId: string; initialLang: string
               {state === "done" && !editions.length && "Nessuna edizione in questa lingua. Provane un’altra."}
             </ThemedText>
             {state === "failed" && (
-              <Pressable accessibilityRole="button" onPress={retry} style={styles.retry}>
-                <ThemedText type="defaultSemiBold">Riprova</ThemedText>
-              </Pressable>
+              <TextButton icon="reload" label="Riprova" onPress={retry} />
             )}
           </View>
         }
@@ -197,5 +195,4 @@ const styles = StyleSheet.create({
   details: { flex: 1, justifyContent: "center", alignItems: "flex-start" },
   quantity: { marginLeft: -14 }, // allinea l'icona al testo, non il bordo del pulsante
   footer: { paddingVertical: 24, alignItems: "center" },
-  retry: { minHeight: 48, justifyContent: "center", paddingHorizontal: 16 },
 });

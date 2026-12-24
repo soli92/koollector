@@ -1,7 +1,10 @@
+import AntDesign from "@expo/vector-icons/AntDesign";
+import Constants from "expo-constants";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { TextButton } from "@/components/buttons";
+import { TextButton, type IconName } from "@/components/buttons";
+import { Logo } from "@/components/logo";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useAuth } from "@/src/auth/AuthContext";
@@ -18,9 +21,7 @@ export default function SettingsScreen() {
   return (
     <ThemedView style={styles.screen}>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
-        <ThemedText type="subtitle" accessibilityRole="header">
-          Tema
-        </ThemedText>
+        <Title icon="bg-colors" text="Tema" />
         <View accessibilityRole="radiogroup" style={styles.themes}>
           <ThemeOption
             label="Come il telefono"
@@ -39,17 +40,22 @@ export default function SettingsScreen() {
           ))}
         </View>
 
-        <ThemedText type="subtitle" accessibilityRole="header" style={styles.section}>
-          Account
-        </ThemedText>
+        <Title icon="user" text="Account" />
         <ThemedText>{[displayName, email].filter(Boolean).join(" · ")}</ThemedText>
         <View style={styles.signOut}>
           <TextButton
+            icon="logout"
             label="Esci"
             onPress={() => void signOut().catch((e) => console.warn("signOut", e))}
           />
         </View>
 
+        <View style={styles.about}>
+          <Logo />
+          <ThemedText style={{ color: theme.colors.muted }}>
+            Versione {Constants.expoConfig?.version}
+          </ThemedText>
+        </View>
         <ThemedText style={[styles.legal, { color: theme.colors.muted }]}>
           Koollector è un contenuto non ufficiale dei fan, consentito dalla Fan Content Policy. Non
           è approvato né sostenuto da Wizards. Immagini delle carte e simboli di mana sono di
@@ -57,6 +63,18 @@ export default function SettingsScreen() {
         </ThemedText>
       </ScrollView>
     </ThemedView>
+  );
+}
+
+function Title({ icon, text }: { icon: IconName; text: string }) {
+  const { primary } = useColors();
+  return (
+    <View style={styles.title}>
+      <AntDesign name={icon} size={22} color={primary} />
+      <ThemedText type="subtitle" accessibilityRole="header">
+        {text}
+      </ThemedText>
+    </View>
   );
 }
 
@@ -88,9 +106,9 @@ function ThemeOption(props: {
         {[colors.primary, colors.selected, colors.muted].map((color, i) => (
           <View key={i} style={[styles.dot, { backgroundColor: color }]} />
         ))}
-        <ThemedText style={[styles.check, { color: colors.text }]}>
-          {props.selected ? "✓" : ""}
-        </ThemedText>
+        <View style={styles.check}>
+          {props.selected && <AntDesign name="check" size={18} color={colors.text} />}
+        </View>
       </View>
     </Pressable>
   );
@@ -111,8 +129,9 @@ const styles = StyleSheet.create({
   },
   label: { flex: 1 },
   dot: { width: 18, height: 18, borderRadius: 9 },
-  check: { width: 18, textAlign: "center" },
-  legal: { fontSize: 13, lineHeight: 18, paddingTop: 16 },
-  section: { paddingTop: 16 },
+  check: { width: 18 },
+  legal: { fontSize: 13, lineHeight: 18 },
+  title: { flexDirection: "row", alignItems: "center", gap: 10, paddingTop: 8 },
+  about: { alignItems: "center", gap: 12, paddingVertical: 24 },
   signOut: { marginLeft: -8, alignItems: "flex-start" },
 });

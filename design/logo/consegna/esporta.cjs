@@ -12,10 +12,10 @@ const square = (file, size, share, { bg = "transparent", mark = MARK, dot = DOT,
   file, w: size, h: size,
   html: `<div style="width:${size}px;height:${size}px;display:grid;place-items:center;background:${bg};color:${mark};--koollector-dot:${dot}"><div style="width:${size * share}px">${svg(name)}</div></div>`,
 });
-/** Il logo della schermata di accesso e' in due strati, che l'app colora con il tema. */
-const layer = (file, w, color, dot) => ({
-  file, w, h: Math.round((w * 64) / 84.24),
-  html: `<div style="width:${w}px;color:${color};--koollector-dot:${dot}">${svg("logo-soli-verticale")}</div>`,
+/** Dentro l'app il logo e' in due strati, che prendono i colori del tema. */
+const layer = (file, w, color, dot, name = "logo-soli-verticale", h = Math.round((w * 64) / 84.24)) => ({
+  file, w, h,
+  html: `<div style="width:${w}px;color:${color};--koollector-dot:${dot}">${svg(name)}</div>`,
 });
 
 const files = [
@@ -27,6 +27,8 @@ const files = [
   { file: "favicon.png", w: 48, h: 48, html: `<div style="width:48px;height:48px;border-radius:10px;background:${BG};color:${MARK};--koollector-dot:${DOT};display:grid;place-items:center"><div style="width:32px;height:32px">${svg("mark-32")}</div></div>` },
   layer("logo.png", 936, "#000", "transparent"),
   layer("logo-dot.png", 936, "transparent", "#000"),
+  layer("mark.png", 448, "#000", "transparent", "mark", 448),
+  layer("mark-dot.png", 448, "transparent", "#000", "mark", 448),
 ];
 
 (async () => {

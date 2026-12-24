@@ -1,26 +1,45 @@
-import { Image } from "expo-image";
+import { Image, type ImageSource } from "expo-image";
 import { StyleSheet, View } from "react-native";
 
 import { useColors } from "@/src/theme/ThemeContext";
 
-/** Logo con «powered by Soli»: il drago ha il colore del testo, la carta quello del tema. */
-export function Logo() {
+/** Due immagini sovrapposte: il drago ha il colore del testo, la carta quello del tema. */
+function Layers({ dragon, card }: { dragon: ImageSource; card: ImageSource }) {
   const { text, primary } = useColors();
+  return (
+    <>
+      <Image source={dragon} style={StyleSheet.absoluteFill} tintColor={text} />
+      <Image source={card} style={StyleSheet.absoluteFill} tintColor={primary} />
+    </>
+  );
+}
+
+/** Logo completo, con «powered by Soli». */
+export function Logo() {
   return (
     <View
       accessible
       accessibilityLabel="Koollector, powered by Soli"
       accessibilityRole="image"
       style={styles.logo}>
-      <Image
-        source={require("@/assets/images/logo.png")}
-        style={StyleSheet.absoluteFill}
-        tintColor={text}
+      <Layers
+        dragon={require("@/assets/images/logo.png")}
+        card={require("@/assets/images/logo-dot.png")}
       />
-      <Image
-        source={require("@/assets/images/logo-dot.png")}
-        style={StyleSheet.absoluteFill}
-        tintColor={primary}
+    </View>
+  );
+}
+
+/** Solo il drago, come decorazione: i lettori di schermo lo saltano. */
+export function Mark({ size }: { size: number }) {
+  return (
+    <View
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={{ width: size, height: size }}>
+      <Layers
+        dragon={require("@/assets/images/mark.png")}
+        card={require("@/assets/images/mark-dot.png")}
       />
     </View>
   );

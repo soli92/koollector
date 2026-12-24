@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MainButton, TextButton } from "@/components/buttons";
 import { CardImage, IconButton, Quantity } from "@/components/card";
 import { FiltersModal } from "@/components/filters";
+import { Mark } from "@/components/logo";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import textReader from "@/modules/text-reader";
@@ -56,6 +57,7 @@ function Collection({ userId }: { userId: string }) {
     { title: others.length ? "Da aggiungere" : "", data: others },
   ];
   const total = countCopies(owned);
+  const isEmpty = cards?.length === 0 && !wanted;
   const found = countCopies(matching);
 
   function change(card: OwnedCard, delta: number) {
@@ -86,11 +88,11 @@ function Collection({ userId }: { userId: string }) {
 
   return (
     <ThemedView style={[styles.screen, { paddingTop: insets.top + 12 }]}>
-      <View style={styles.row}>
+      <View style={[styles.row, styles.header]}>
+        <Mark size={40} />
         <ThemedText type="subtitle" accessibilityRole="header" style={styles.grow}>
           La mia collezione
         </ThemedText>
-        <TextButton label="Importa" onPress={() => router.push("/import")} />
         <IconButton icon="setting" label="Impostazioni" onPress={() => router.push("/settings")} />
       </View>
 
@@ -104,15 +106,18 @@ function Collection({ userId }: { userId: string }) {
             {syncLabel(sync.state, pending)}
           </ThemedText>
         </View>
-        <TextButton
+        <IconButton
+          icon="sync"
           label="Sincronizza"
           disabled={sync.state === "running"}
           onPress={() => void sync.run()}
         />
+        <TextButton icon="import" label="Importa" onPress={() => router.push("/import")} />
       </View>
 
       <View style={styles.row}>
         <View style={[styles.search, { borderColor: colors.outline, borderRadius: radius }]}>
+          <AntDesign name="search" size={18} color={muted} style={styles.lens} />
           <TextInput
             accessibilityLabel="Cerca una carta"
             autoCapitalize="none"
@@ -129,6 +134,7 @@ function Collection({ userId }: { userId: string }) {
           )}
         </View>
         <TextButton
+          icon="filter"
           label={active ? `Filtri (${active})` : "Filtri"}
           onPress={() => setShowFilters(true)}
         />
@@ -149,23 +155,22 @@ function Collection({ userId }: { userId: string }) {
           ) : null
         }
         ListFooterComponent={
-          <ThemedText accessibilityLiveRegion="polite" style={[styles.message, { color: muted }]}>
-            {cards?.length === 0 && !wanted
-              ? EMPTY
-              : active
-                ? matching.length === 0 && (details.note || NO_MATCH)
-                : wanted && searchLabel(search.state, matching.length + others.length)}
-          </ThemedText>
+          <View style={styles.footer}>
+            {isEmpty && <Mark size={112} />}
+            <ThemedText accessibilityLiveRegion="polite" style={[styles.message, { color: muted }]}>
+              {isEmpty
+                ? EMPTY
+                : active
+                  ? matching.length === 0 && (details.note || NO_MATCH)
+                  : wanted && searchLabel(search.state, matching.length + others.length)}
+            </ThemedText>
+          </View>
         }
       />
 
       {textReader && (
         <View style={[styles.scan, { bottom: insets.bottom + 16 }]}>
-          <MainButton
-            label="Scansiona"
-            icon={<AntDesign name="camera" size={20} color={colors.onPrimary} />}
-            onPress={() => router.push("/scan")}
-          />
+          <MainButton label="Scansiona" icon="camera" onPress={() => router.push("/scan")} />
         </View>
       )}
 
@@ -380,6 +385,7 @@ function searchLabel(state: SearchState, shown: number): string {
 const styles = StyleSheet.create({
   screen: { flex: 1, paddingHorizontal: 16, gap: 8 },
   row: { flexDirection: "row", alignItems: "center" },
+  header: { gap: 10 },
   grow: { flex: 1 },
   small: { fontSize: 14, lineHeight: 20 },
   section: { paddingTop: 16, paddingBottom: 4 },
@@ -391,9 +397,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     minHeight: 50,
   },
-  input: { flex: 1, minWidth: 0, fontSize: 16, paddingHorizontal: 14, paddingVertical: 12 },
+  input: { flex: 1, minWidth: 0, fontSize: 16, paddingHorizontal: 10, paddingVertical: 12 },
+  lens: { paddingLeft: 14 },
   card: { borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: 8 },
   open: { flex: 1, gap: 12 },
   dimmed: { opacity: 0.5 },
-  message: { paddingVertical: 24, textAlign: "center" },
+  footer: { alignItems: "center", gap: 16, paddingVertical: 24 },
+  message: { textAlign: "center" },
 });
