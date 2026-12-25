@@ -223,3 +223,9 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - «La lista» resta per il testo da inviare, ma parte chiusa.
 - Nei testi del report i nomi delle carte si toccano (`src/decks/richText.ts`), con le regole della vetrina. Nei mazzi condivisi giudizi e lavori mancano: il server non li manda, perché parlano della collezione del proprietario.
 - Scambi e carte da cercare sono proposte del report: l'app non cambia il mazzo né la collezione. Nessun prezzo.
+
+## Aggiornamento 2026-12-25 — Il mazzo contro la collezione
+
+- `src/decks/ownership.ts` confronta per `oracleId`, in sola lettura e senza rete; si ricalcola a ogni ritorno sulla pagina.
+- «Condivisa» solo se le copie non bastano per tutti i mazzi. Nella collezione reale 51 carte stanno in più mazzi, ma le copie bastano: segnalarle tutte sarebbe un falso allarme.
+- Le terre base non risultano mai mancanti, come quando si compone un mazzo.

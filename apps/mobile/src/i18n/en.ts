@@ -379,6 +379,25 @@ export const en: Record<string, string> = {
   "Alternative alla pari": "Even alternatives",
   "Valutate e non proposte": "Considered and not suggested",
   "Carte da cercare": "Cards to look for",
+  "Ne manca 1": "1 missing",
+  "Ne mancano {0}": "{0} missing",
+  "Senza edizione": "No edition",
+  "Condivisa con 1 mazzo": "Shared with 1 deck",
+  "Condivisa con {0} mazzi": "Shared with {0} decks",
+  "ne hai {0} su {1}": "you have {0} of {1}",
+  "Hai tutte le carte": "You have all the cards",
+  "Manca 1 carta": "1 card missing",
+  "Mancano {0} carte": "{0} cards missing",
+  "Per montare insieme tutti i tuoi mazzi serve un’altra copia di queste carte.":
+    "To keep all your decks built at once you need one more copy of these cards.",
+  "Per montare insieme tutti i tuoi mazzi servono altre {0} copie di queste carte.":
+    "To keep all your decks built at once you need {0} more copies of these cards.",
+  "1 carta non è riconosciuta: non si può confrontare.":
+    "1 card is not recognized: it cannot be compared.",
+  "{0} carte non sono riconosciute: non si possono confrontare.":
+    "{0} cards are not recognized: they cannot be compared.",
+  "Le terre base non sono contate.": "Basic lands are not counted.",
+  "Solo le mancanti": "Missing only",
   "Non c’è una copia libera in collezione.": "There is no free copy in the collection.",
   "Il mazzo, carta per carta": "The deck, card by card",
   "Da dove arriva il mana": "Where the mana comes from",

@@ -2,10 +2,12 @@ import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { CardImage } from "@/components/card";
-import type { SectionProps } from "@/components/deck-details";
+import type { CardsProps } from "@/components/deck-details";
+import { OwnershipNote, spokenOwnership } from "@/components/deck-ownership";
 import { SearchField } from "@/components/search-field";
 import { ThemedText } from "@/components/themed-text";
 import { findIn } from "@/src/decks/deckView";
+import { ownershipOf } from "@/src/decks/ownership";
 import { useColors } from "@/src/theme/ThemeContext";
 import { t, translate } from "@/src/i18n/t";
 
@@ -14,13 +16,13 @@ const GAP = 8;
 const IMAGE = 100;
 
 /** Le carte del mazzo divise per tipo, con l'immagine. Nessuna ne copre un'altra, come nel ventaglio. */
-export function DeckPiles({ deck, onOpen }: SectionProps) {
+export function DeckPiles({ deck, onOpen, shown, owned }: CardsProps) {
   const { primary, onPrimary } = useColors();
   const [text, setText] = useState("");
   const [width, setWidth] = useState(0);
   const columns = Math.max(2, Math.floor((width + GAP) / (IMAGE + GAP)));
   const tile = Math.floor((width - GAP * (columns - 1)) / columns);
-  const groups = findIn(deck, text);
+  const groups = findIn(shown, text);
   const found = groups.reduce((sum, g) => sum + g.lines.length, 0);
   return (
     <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={styles.all}>
@@ -45,11 +47,13 @@ export function DeckPiles({ deck, onOpen }: SectionProps) {
             <View style={styles.tiles}>
               {group.lines.map(({ cardId, nome, quantita }) => {
                 const card = deck.carte[cardId];
+                const copies = ownershipOf(deck, cardId, owned);
+                const label = quantita > 1 ? t`${nome}, ${quantita} copie` : nome;
                 return (
                   <Pressable
                     key={cardId}
                     accessibilityHint={card.oracleId ? t`Mostra la carta` : undefined}
-                    accessibilityLabel={quantita > 1 ? t`${nome}, ${quantita} copie` : nome}
+                    accessibilityLabel={copies ? `${label}, ${spokenOwnership(copies)}` : label}
                     accessibilityRole="button"
                     disabled={!card.oracleId}
                     onPress={() => onOpen(cardId)}
@@ -71,6 +75,7 @@ export function DeckPiles({ deck, onOpen }: SectionProps) {
                     <ThemedText numberOfLines={2} style={styles.name}>
                       {nome}
                     </ThemedText>
+                    {copies && <OwnershipNote card={copies} centered />}
                   </Pressable>
                 );
               })}
