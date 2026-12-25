@@ -29,6 +29,17 @@ export function holdArchive(onHeld: () => void, onWaiting: () => void): void {
   });
 }
 
+/** Nella navigazione privata Safari e Firefox non danno all'app un posto dove salvare i dati. */
+export async function hasStorage(): Promise<boolean> {
+  try {
+    await navigator.storage.getDirectory();
+    return true;
+  } catch (e) {
+    console.warn("storage", e);
+    return false;
+  }
+}
+
 /** Chiede alla scheda che usa l'archivio di cedere il posto. */
 export function askForArchive(): void {
   const c = channel();

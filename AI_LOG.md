@@ -210,4 +210,6 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - «Indietro» usciva dal sito passando da una schermata aperta sopra a un'altra sezione: `dismissTo` sostituiva la Collezione nella cronologia. Nel browser si torna prima alle sezioni e poi si cambia, in due passaggi separati.
 - «Avanti» del browser ricrea i componenti dalla radice: lo stato della scheda unica sta fuori da `OnlyTab`, altrimenti la pagina resta su «Un momento…».
 - Stati per i lettori di schermo: nel browser `accessibilityState` non arriva alla pagina; `components/a11y.ts` aggiunge l'attributo `aria-*` giusto.
+- Attesa con il marchio (`components/turning-mark.tsx`): la carta si gira e il drago fa un cenno; accanto a un testo si gira solo la carta. Ferma se il sistema riduce i movimenti. Nel browser `public/index.html` la mostra già prima che arrivi il codice.
+- Navigazione privata di Safari e Firefox: manca l'archivio locale (OPFS). L'app lo dice invece di restare in attesa.
 - Installabile dalla schermata Home: `public/` contiene pagina, manifest e icone. Senza service worker: senza rete il sito non si apre.
