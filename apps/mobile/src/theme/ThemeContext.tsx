@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { Appearance, useColorScheme } from "react-native";
 
 import { keepTheme, readTheme } from "./keepChoice";
+import { loadFonts } from "./loadFonts";
 import { isThemeId, THEMES, type Theme, type ThemeId } from "./themes";
 
 /** null: chiaro o scuro, come il telefono. */
@@ -19,6 +20,11 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
   // Tastiera e finestre di conferma sono del sistema: seguono il tema anche loro.
   const forced = choice && (theme.isDark ? "dark" : "light");
   useEffect(() => Appearance.setColorScheme?.(forced), [forced]);
+
+  useEffect(() => {
+    const { body, heading } = theme;
+    loadFonts([body?.regular, body?.bold, heading?.bold].filter((f) => f !== undefined));
+  }, [theme]);
 
   function choose(next: Choice) {
     setChoice(next);
