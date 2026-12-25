@@ -1,8 +1,9 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { Alert, Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, Share, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Alert } from "@/components/alert";
 import { MainButton, TextButton } from "@/components/buttons";
 import { DeckFan, DeckSection } from "@/components/deck-parts";
 import { Loading } from "@/components/loading";

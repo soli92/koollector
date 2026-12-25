@@ -1,15 +1,18 @@
 import { useRouter } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { Alert, Linking, ScrollView, StyleSheet, View } from "react-native";
+import { Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Alert } from "@/components/alert";
 import { MainButton, TextButton } from "@/components/buttons";
+import { GoogleButton } from "@/components/google-button";
 import { GuestData } from "@/components/guest-data";
 import { Loading } from "@/components/loading";
 import { ScreenTitle } from "@/components/screen-title";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { useAuth } from "@/src/auth/AuthContext";
+import { SessionExpiredError, useAuth } from "@/src/auth/AuthContext";
+import { ERASES_ON_SIGN_OUT } from "@/src/auth/departure";
 import { isGuest, type Session } from "@/src/auth/storage";
 import { PRIVACY_URL } from "@/src/config";
 import { syncLabel, useSync } from "@/src/sync/SyncContext";
@@ -29,7 +32,12 @@ export default function ProfileScreen() {
     } catch (e) {
       console.warn("deleteAccount", e);
       setIsDeleting(false);
-      Alert.alert(t`Account non eliminato`, t`Controlla la connessione e riprova.`);
+      Alert.alert(
+        t`Account non eliminato`,
+        e instanceof SessionExpiredError
+          ? t`Accesso scaduto: rientra con Google, poi riprova.`
+          : t`Controlla la connessione e riprova.`
+      );
     }
   }
 
@@ -70,7 +78,7 @@ function Guest() {
       <ThemedText
         style={{
           color: muted,
-        }}>{t`Carte e mazzi restano solo su questo dispositivo: se lo perdi o disinstalli l’app, si perdono. Con un account li ritrovi ovunque e puoi condividere i mazzi.`}</ThemedText>
+        }}>{Platform.OS === "web" ? t`Carte e mazzi restano solo in questo browser: si perdono se cancelli i dati di navigazione, e alcuni browser li cancellano da soli se non apri il sito per qualche giorno. Con un account li ritrovi ovunque e puoi condividere i mazzi.` : t`Carte e mazzi restano solo su questo dispositivo: se lo perdi o disinstalli l’app, si perdono. Con un account li ritrovi ovunque e puoi condividere i mazzi.`}</ThemedText>
       <View style={styles.main}>
         <MainButton icon="login" label={t`Accedi`} onPress={() => router.push("/login")} />
       </View>
@@ -79,11 +87,44 @@ function Guest() {
 }
 
 function Account({ user, onDelete }: { user: Session["user"]; onDelete: () => void }) {
-  const { signOut } = useAuth();
+  const { signIn, signOut } = useAuth();
+  const [isLeaving, setIsLeaving] = useState(false);
+  const [error, setError] = useState<string>();
   const colors = useColors();
   const sync = useSync();
   const { displayName, email } = user;
   const name = displayName || email || t`Il tuo account`;
+
+  const leave = () =>
+    signOut().catch((e) => {
+      console.warn("signOut", e);
+      setIsLeaving(false);
+    });
+
+  async function onSignOut() {
+    setIsLeaving(true);
+    // Dove l'uscita cancella l'archivio, prima si invia cio' che manca. Se non si sa, si avvisa.
+    const left = ERASES_ON_SIGN_OUT ? await sync.flush().catch(() => 1) : 0;
+    if (!left) return leave();
+    Alert.alert(
+      t`Uscire senza salvare online?`,
+      t`Alcune modifiche potrebbero non essere arrivate online. Uscendo, i dati si cancellano da questo browser e quelle modifiche si perdono.`,
+      [
+        { text: t`Annulla`, style: "cancel", onPress: () => setIsLeaving(false) },
+        { text: t`Esci`, style: "destructive", onPress: () => void leave() },
+      ]
+    );
+  }
+
+  /** Accesso scaduto: si rientra con lo stesso account, senza toccare l'archivio locale. */
+  async function onReturn(next: Session) {
+    if (next.user.id !== user.id) {
+      setError(t`Hai scelto un altro account. Per usarlo, prima esci da questo.`);
+      return;
+    }
+    await signIn(next);
+    await sync.run();
+  }
 
   const askDelete = () =>
     Alert.alert(
@@ -125,6 +166,21 @@ function Account({ user, onDelete }: { user: Session["user"]; onDelete: () => vo
           disabled={sync.state === "running"}
           onPress={() => void sync.run()}
         />
+        {sync.state === "expired" && (
+          <GoogleButton
+            onStart={() => setError(undefined)}
+            onSession={onReturn}
+            onError={(e) => {
+              console.warn("google sign-in", e);
+              setError(t`Accesso non riuscito. Controlla la connessione e riprova.`);
+            }}
+          />
+        )}
+        {error && (
+          <ThemedText accessibilityRole="alert" style={{ color: colors.error }}>
+            {error}
+          </ThemedText>
+        )}
       </Block>
 
       <GuestData userId={user.id} />
@@ -133,7 +189,8 @@ function Account({ user, onDelete }: { user: Session["user"]; onDelete: () => vo
         <TextButton
           icon="logout"
           label={t`Esci`}
-          onPress={() => void signOut().catch((e) => console.warn("signOut", e))}
+          disabled={isLeaving}
+          onPress={() => void onSignOut()}
         />
         <TextButton icon="delete" label={t`Elimina l’account`} onPress={askDelete} />
       </Block>

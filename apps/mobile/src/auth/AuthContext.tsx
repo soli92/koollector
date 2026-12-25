@@ -3,6 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { apolloClient } from "../graphql/client";
 import { deleteDb } from "../db/db";
 import { DELETE_ACCOUNT } from "../graphql/sync.gql";
+import { eraseDeparted, eraseLater, restart } from "./departure";
 import { disconnectGoogle, renewWithGoogle, signOutFromGoogle } from "./google";
 import {
   clearSession,
@@ -39,13 +40,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
 
   useEffect(() => {
-    loadSession()
+    // Prima di tutto: chi e' uscito da questo browser non lascia dati. Un errore non blocca l'app,
+    // ma blocca il prossimo accesso (vedi signIn).
+    eraseDeparted()
+      .catch((e) => console.warn("eraseDeparted", e))
+      .then(loadSession)
       .then(setSession)
       .catch((e) => console.warn("loadSession", e))
       .finally(() => setIsLoading(false));
   }, []);
 
   async function signIn(next: Session) {
+    await eraseDeparted();
     await saveSession(next);
     setSession(next);
   }
@@ -66,7 +72,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return next;
   }, []);
 
-  async function leave(forgetGoogle: () => Promise<void>) {
+  async function leave(userId: string, forgetGoogle: () => Promise<void>) {
+    await eraseLater(userId);
     await clearSession();
     setSession(null);
     // La sessione koollector e' gia' chiusa: un errore di Google qui non deve bloccare l'uscita.
@@ -74,7 +81,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await apolloClient.clearStore();
   }
 
-  const signOut = () => leave(signOutFromGoogle);
+  async function signOut() {
+    if (!session) return;
+    await leave(session.user.id, signOutFromGoogle);
+    restart();
+  }
 
   async function deleteAccount() {
     const { jwt, user } = await freshSession();
@@ -83,8 +94,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       context: { headers: { authorization: `Bearer ${jwt}` } },
       fetchPolicy: "no-cache",
     });
-    await leave(disconnectGoogle);
+    await leave(user.id, () => disconnectGoogle(user.email));
     await deleteDb(user.id).catch((e) => console.warn("deleteDb", e));
+    restart();
   }
 
   return (

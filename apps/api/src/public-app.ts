@@ -1,5 +1,6 @@
 import { ApolloServer } from "@apollo/server";
 import { expressMiddleware } from "@as-integrations/express5";
+import cors from "cors";
 import express, { type Express, type RequestHandler } from "express";
 import type { Pool } from "pg";
 
@@ -36,6 +37,21 @@ export function createPublicApp(pool: Pool): Express {
   app.get("/invito", invitePage);
   app.get("/privacy", privacyPage);
   app.get("/elimina-account", deleteAccountPage);
+
+  // Dal browser risponde solo ai siti elencati; l'app sul telefono non ne ha bisogno.
+  const webOrigins = (process.env.WEB_ORIGINS ?? "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  app.use(
+    ["/auth", "/graphql"],
+    cors({
+      origin: webOrigins,
+      methods: ["POST"],
+      allowedHeaders: ["content-type", "authorization"],
+      maxAge: 86400,
+    })
+  );
 
   app.use("/auth", express.json({ limit: "16kb" }), buildAuthRouter(pool));
 

@@ -1,6 +1,6 @@
-import * as SecureStore from "expo-secure-store";
+import { getItem, removeItem, setItem } from "./keep";
 
-const SESSION_KEY = "koollector_session";
+export const SESSION_KEY = "koollector_session";
 
 export type Session = {
   jwt: string;
@@ -19,7 +19,7 @@ export const GUEST: Session = {
 export const isGuest = (session: Session) => session.user.id === GUEST_ID;
 
 export async function saveSession(session: Session): Promise<void> {
-  await SecureStore.setItemAsync(SESSION_KEY, JSON.stringify(session));
+  await setItem(SESSION_KEY, JSON.stringify(session));
 }
 
 /** Il token vale ancora almeno un minuto: abbastanza per una sincronizzazione. */
@@ -31,7 +31,7 @@ export const isFresh = (session: Session): boolean =>
  * aprire l'archivio locale senza rete; per parlare con il server va prima rinnovata.
  */
 export async function loadSession(): Promise<Session | null> {
-  const raw = await SecureStore.getItemAsync(SESSION_KEY);
+  const raw = await getItem(SESSION_KEY);
   if (!raw) return null;
   try {
     const session = JSON.parse(raw) as Session;
@@ -47,5 +47,5 @@ export async function loadJwt(): Promise<string | null> {
 }
 
 export async function clearSession(): Promise<void> {
-  await SecureStore.deleteItemAsync(SESSION_KEY);
+  await removeItem(SESSION_KEY);
 }
