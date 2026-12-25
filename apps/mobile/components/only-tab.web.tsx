@@ -1,0 +1,65 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
+
+import { MainButton } from "@/components/buttons";
+import { Loading } from "@/components/loading";
+import { Mark } from "@/components/logo";
+import { ThemedText } from "@/components/themed-text";
+import { ThemedView } from "@/components/themed-view";
+import { t } from "@/src/i18n/t";
+import { askForArchive, holdArchive } from "@/src/tabLock";
+
+let isAsked = false; // il posto si chiede una volta per pagina, anche se il componente si rimonta
+
+/** Mostra l'app in una scheda sola: due insieme non possono usare lo stesso archivio locale. */
+export function OnlyTab({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<"starting" | "waiting" | "asked" | "held">("starting");
+  useEffect(() => {
+    if (isAsked) return;
+    isAsked = true;
+    holdArchive(
+      () => setState("held"),
+      () => setState("waiting")
+    );
+  }, []);
+
+  if (state === "held") return children;
+  if (state === "starting") {
+    return (
+      <ThemedView style={styles.full}>
+        <Loading />
+      </ThemedView>
+    );
+  }
+  return (
+    <ThemedView style={[styles.full, styles.message]}>
+      <Mark size={96} />
+      <ThemedText type="subtitle" accessibilityRole="header" style={styles.text}>
+        {t`Koollector è aperto in un’altra scheda`}
+      </ThemedText>
+      <ThemedText style={styles.text}>
+        {state === "asked"
+          ? t`Se non si apre, chiudi l’altra scheda: qui continua da solo.`
+          : t`Si può usare in una scheda alla volta.`}
+      </ThemedText>
+      <View>
+        <MainButton
+          busy={state === "asked"}
+          disabled={state === "asked"}
+          icon="swap"
+          label={t`Usa qui`}
+          onPress={() => {
+            setState("asked");
+            askForArchive();
+          }}
+        />
+      </View>
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  full: { flex: 1 },
+  message: { alignItems: "center", justifyContent: "center", padding: 24, gap: 16 },
+  text: { textAlign: "center", maxWidth: 400 },
+});

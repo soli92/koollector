@@ -1,6 +1,6 @@
 import AntDesign from "@expo/vector-icons/AntDesign";
 import { usePathname, useRouter } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { IconName } from "@/components/buttons";
@@ -31,7 +31,12 @@ function useSections() {
   const current = sectionOf(usePathname());
   const open = (href: Section["href"]) => {
     // Da una schermata aperta sopra le sezioni si torna alle sezioni, in un solo passaggio.
-    if (router.canDismiss()) router.dismissTo(href);
+    if (Platform.OS === "web" && router.canDismiss()) {
+      // Nel browser `dismissTo` toglie la Collezione dalla cronologia, e «indietro» uscirebbe dal sito.
+      // I due passaggi restano separati: insieme diventerebbero uno solo, con lo stesso difetto.
+      router.dismissAll();
+      setTimeout(() => router.navigate(href));
+    } else if (router.canDismiss()) router.dismissTo(href);
     else router.navigate(href);
   };
   return { current, open };

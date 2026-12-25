@@ -1,6 +1,6 @@
 import { getItem, removeItem, setItem } from "./keep";
 
-export const SESSION_KEY = "koollector_session";
+const SESSION_KEY = "koollector_session";
 
 export type Session = {
   jwt: string;
