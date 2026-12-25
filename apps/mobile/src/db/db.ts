@@ -103,6 +103,14 @@ async function openDb(userId: string): Promise<SQLite.SQLiteDatabase> {
       data TEXT NOT NULL
     );
 
+    -- Partite al tavolo: restano su questo dispositivo. ended_at NULL: in corso.
+    CREATE TABLE IF NOT EXISTS games (
+      id TEXT NOT NULL PRIMARY KEY,
+      started_at TEXT NOT NULL,
+      ended_at TEXT,
+      data TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS outbox (
       id TEXT PRIMARY KEY,
       entity_type TEXT NOT NULL,

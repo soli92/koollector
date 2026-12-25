@@ -229,3 +229,9 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - `src/decks/ownership.ts` confronta per `oracleId`, in sola lettura e senza rete; si ricalcola a ogni ritorno sulla pagina.
 - «Condivisa» solo se le copie non bastano per tutti i mazzi. Nella collezione reale 51 carte stanno in più mazzi, ma le copie bastano: segnalarle tutte sarebbe un falso allarme.
 - Le terre base non risultano mai mancanti, come quando si compone un mazzo.
+
+## Aggiornamento 2026-12-25 — Partita al tavolo (EP-040)
+
+- Nuova sezione «Partita»: punti vita, danni da comandante, veleno, energia, esperienza, monarca e iniziativa, da soli o per tutto il tavolo (2-6 giocatori, riquadri girati verso chi gioca).
+- Le partite sono nella tabella locale `games`: non si sincronizzano. Passano all'account insieme a carte e mazzi salvati senza.
+- Lo storico conta partite e vittorie di chi usa l'app, in tutto e per mazzo.

@@ -14,6 +14,7 @@ export default function SectionsLayout() {
       <Tabs screenOptions={{ headerShown: false }} tabBar={() => <BottomBar />}>
         <Tabs.Screen name="index" options={{ title: t`Collezione` }} />
         <Tabs.Screen name="decks" options={{ title: t`Mazzi` }} />
+        <Tabs.Screen name="play" options={{ title: t`Partita` }} />
         <Tabs.Screen name="profile" options={{ title: t`Profilo` }} />
         <Tabs.Screen name="settings" options={{ title: t`Impostazioni` }} />
       </Tabs>

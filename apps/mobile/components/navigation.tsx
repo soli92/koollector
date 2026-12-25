@@ -11,11 +11,12 @@ import { navWidth } from "@/src/layout/sizeClass";
 import { useColors } from "@/src/theme/ThemeContext";
 import { t } from "@/src/i18n/t";
 
-type Section = { href: "/" | "/decks" | "/profile" | "/settings"; label: string; icon: IconName };
+type Section = { href: "/" | "/decks" | "/play" | "/profile" | "/settings"; label: string; icon: IconName };
 
 const SECTIONS: Section[] = [
   { href: "/", label: t`Collezione`, icon: "book" },
   { href: "/decks", label: t`Mazzi`, icon: "switcher" },
+  { href: "/play", label: t`Partita`, icon: "trophy" },
   { href: "/profile", label: t`Profilo`, icon: "user" },
   { href: "/settings", label: t`Impostazioni`, icon: "setting" },
 ];
@@ -23,10 +24,11 @@ const SECTIONS: Section[] = [
 /** La sezione a cui appartiene una schermata aperta sopra le altre. */
 function sectionOf(pathname: string): Section["href"] {
   if (["/decks", "/deck", "/import-decks"].includes(pathname)) return "/decks";
+  if (["/play", "/game", "/new-game"].includes(pathname)) return "/play";
   return pathname === "/profile" || pathname === "/settings" ? pathname : "/";
 }
 
-function useSections() {
+export function useSections() {
   const router = useRouter();
   const current = sectionOf(usePathname());
   const open = (href: Section["href"]) => {
@@ -42,7 +44,7 @@ function useSections() {
   return { current, open };
 }
 
-/** Telefono: quattro voci in basso, dentro la schermata delle sezioni. */
+/** Telefono: cinque voci in basso, dentro la schermata delle sezioni. */
 export function BottomBar() {
   const { container } = useColors();
   const insets = useSafeAreaInsets();
@@ -67,7 +69,9 @@ export function SideBar() {
   const insets = useSafeAreaInsets();
   const { current, open } = useSections();
   const size = useSizeClass();
-  if (size === "compact") return null;
+  // Durante una partita lo spazio serve ai giocatori.
+  const isPlaying = usePathname() === "/game";
+  if (size === "compact" || isPlaying) return null;
   const isWide = size === "large";
   const Item = isWide ? WideItem : StackedItem;
   return (
@@ -114,8 +118,10 @@ function StackedItem({ section, selected, onPress }: ItemProps) {
         />
       </View>
       <ThemedText
+        // Cinque voci: su uno schermo stretto la piu' lunga si rimpicciolisce.
+        adjustsFontSizeToFit
         numberOfLines={1}
-        maxFontSizeMultiplier={1.3}
+        maxFontSizeMultiplier={1.2}
         style={[styles.label, { color: selected ? colors.text : colors.muted }]}>
         {section.label}
       </ThemedText>
@@ -158,7 +164,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  label: { fontSize: 12, lineHeight: 16, fontWeight: "600" },
+  label: { fontSize: 11, lineHeight: 16, fontWeight: "600" },
   wide: {
     flexDirection: "row",
     alignItems: "center",
