@@ -1,8 +1,11 @@
+import { knowsMana } from "./mana";
 import type { DeckCard, DeckLine, SavedDeck } from "./store";
-import { t } from "../i18n/t";
+import { t, translate } from "../i18n/t";
 
 /** Le sezioni della pagina, nell'ordine dei report. Una sezione senza dati non si mostra. */
 const SECTIONS = [
+  { id: "pile", title: t`Il mazzo, carta per carta`, has: (d: SavedDeck) => d.lista.length > 0 },
+  { id: "mana", title: t`Da dove arriva il mana`, has: knowsMana },
   { id: "lista", title: t`La lista`, has: (d: SavedDeck) => d.lista.length > 0 },
   { id: "fonti", title: t`Fonti e data`, has: () => true },
 ] as const;
@@ -24,6 +27,21 @@ export function groupsOf(deck: SavedDeck): DeckGroup[] {
     groups.set(line.sezione, group);
   }
   return [...groups.values()];
+}
+
+/** I gruppi con le sole carte che hanno il testo nel nome o nel tipo, in inglese o come titolo del gruppo. */
+export function findIn(deck: SavedDeck, text: string): DeckGroup[] {
+  const wanted = text.trim().toLowerCase();
+  if (!wanted) return groupsOf(deck);
+  return groupsOf({
+    ...deck,
+    lista: deck.lista.filter((l) =>
+      [l.nome, deck.carte[l.cardId]?.tipo, translate(l.sezione)]
+        .join("\n")
+        .toLowerCase()
+        .includes(wanted)
+    ),
+  });
 }
 
 /** Le carte accanto al comandante, al massimo quattro. Quelle senza dati si saltano. */

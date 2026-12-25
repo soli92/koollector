@@ -5,7 +5,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Alert } from "@/components/alert";
 import { MainButton, TextButton } from "@/components/buttons";
+import { DeckMana } from "@/components/deck-mana";
 import { DeckFan, DeckSection } from "@/components/deck-parts";
+import { DeckPiles } from "@/components/deck-piles";
 import { Loading } from "@/components/loading";
 import { ManaCost, ManaText } from "@/components/mana";
 import { ThemedText } from "@/components/themed-text";
@@ -19,9 +21,11 @@ import { FAN_CONTENT } from "@/src/fanContent";
 import { useColors, useTheme } from "@/src/theme/ThemeContext";
 import { LANG, t, translate } from "@/src/i18n/t";
 
-type SectionProps = { deck: SavedDeck; onOpen: (cardId: string) => void };
+export type SectionProps = { deck: SavedDeck; onOpen: (cardId: string) => void };
 
 const CONTENT: Record<SectionId, (props: SectionProps) => React.ReactNode> = {
+  pile: DeckPiles,
+  mana: DeckMana,
   lista: CardList,
   fonti: Sources,
 };
@@ -147,7 +151,8 @@ export function DeckDetails({ userId, id, shared = false, onRemoved }: Props) {
         {sectionsOf(deck).map(({ id, title }) => {
           const Content = CONTENT[id];
           return (
-            <DeckSection key={id} title={title}>
+            // La lista ripete le carte delle pile: si apre quando serve.
+            <DeckSection key={id} title={title} startsClosed={id === "lista"}>
               <Content deck={deck} onOpen={openCard} />
             </DeckSection>
           );

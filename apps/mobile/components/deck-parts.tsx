@@ -9,9 +9,14 @@ import type { SavedDeck } from "@/src/decks/store";
 import { useColors } from "@/src/theme/ThemeContext";
 
 /** Sezione della pagina del mazzo, che si apre e si chiude toccando il titolo. */
-export function DeckSection({ title, children }: { title: string; children: ReactNode }) {
+export function DeckSection(props: {
+  title: string;
+  startsClosed?: boolean;
+  children: ReactNode;
+}) {
+  const { title, startsClosed = false, children } = props;
   const { text, divider } = useColors();
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(!startsClosed);
   return (
     <View style={[styles.section, { borderColor: divider }]}>
       <Pressable

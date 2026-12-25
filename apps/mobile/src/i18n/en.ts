@@ -354,6 +354,18 @@ export const en: Record<string, string> = {
   "Sto scaricando colori e tipi delle carte: i filtri si completano da soli.":
     "Downloading card colors and types: the filters will complete on their own.",
   "La lista": "The list",
+  "Il mazzo, carta per carta": "The deck, card by card",
+  "Da dove arriva il mana": "Where the mana comes from",
+  "Cerca nome o tipo": "Search by name or type",
+  "1 carta trovata": "1 card found",
+  "{0} carte trovate": "{0} cards found",
+  "{0}, {1} copie": "{0}, {1} copies",
+  "1 simbolo nei costi": "1 symbol in costs",
+  "{0} simboli nei costi": "{0} symbols in costs",
+  "1 terra su {0}": "1 land out of {0}",
+  "{0} terre su {1}": "{0} lands out of {1}",
+  "Le terre che cercano altre terre non sono contate come fonti. Quelle che danno mana di qualsiasi colore contano per tutti, anche se con condizioni.":
+    "Lands that search for other lands are not counted as sources. Lands that make mana of any color count for all of them, even with conditions.",
   "Fonti e data": "Sources and date",
   "Questo file non è un pacchetto di mazzi. Serve il file JSON preparato dalla factory.":
     "This file isn’t a deck package. You need the JSON file prepared by the factory.",
