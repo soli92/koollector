@@ -1,5 +1,4 @@
 import { eraseDb } from "../db/db";
-import { SESSION_KEY } from "./storage";
 
 /**
  * Un browser puo' essere condiviso: chi esce non lascia l'archivio locale a chi viene dopo.
@@ -24,11 +23,4 @@ export async function eraseDeparted(): Promise<void> {
 
 export function restart(): void {
   window.location.replace("/");
-}
-
-// Uscita da un'altra scheda: anche questa smette di mostrare i dati. `window` manca nell'esportazione.
-if (typeof window !== "undefined") {
-  window.addEventListener("storage", (e) => {
-    if (e.key === SESSION_KEY && e.oldValue && !e.newValue) restart();
-  });
 }

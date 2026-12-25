@@ -390,6 +390,11 @@ export const en: Record<string, string> = {
   "Uscire senza salvare online?": "Sign out without saving online?",
   "Alcune modifiche potrebbero non essere arrivate online. Uscendo, i dati si cancellano da questo browser e quelle modifiche si perdono.":
     "Some changes may not have been saved online. Signing out erases the data from this browser, and those changes will be lost.",
+  "Koollector è aperto in un’altra scheda": "Koollector is open in another tab",
+  "Si può usare in una scheda alla volta.": "It can be used in one tab at a time.",
+  "Se non si apre, chiudi l’altra scheda: qui continua da solo.":
+    "If it doesn’t open, close the other tab: this one will continue on its own.",
+  "Usa qui": "Use here",
   "Accesso con Google…": "Signing in with Google…",
   "Senza account carte e mazzi restano solo in questo browser: si perdono se cancelli i dati di navigazione, e alcuni browser li cancellano da soli se non apri il sito per qualche giorno. Puoi accedere anche dopo e portarli con te.":
     "Without an account, cards and decks stay only in this browser: they are lost if you clear your browsing data, and some browsers delete them on their own if you don’t open the site for a few days. You can sign in later and bring them with you.",

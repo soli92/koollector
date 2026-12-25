@@ -206,4 +206,6 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - `Alert` di React Native nel browser non fa nulla: si importa da `components/alert`.
 - `expo-sqlite` chiede COOP/COEP solo per le chiamate sincrone. L'unica era il tema, che ora sul web sta in `localStorage`: quelle intestazioni bloccherebbero la finestra di Google, quindi non vanno aggiunte.
 - Esportazione web a pagina singola: il prerender statico fallisce con Apollo.
-- Limite noto: con due schede aperte solo la prima apre l'archivio; l'altra mostra errori di sincronizzazione.
+- Una scheda alla volta (`src/tabLock.ts`, Web Locks): SQLite nel browser tiene i file aperti in esclusiva. La seconda scheda lo dice e può subentrare; l'altra si ricarica e aspetta.
+- «Indietro» usciva dal sito passando da una schermata aperta sopra a un'altra sezione: `dismissTo` sostituiva la Collezione nella cronologia. Nel browser si torna prima alle sezioni e poi si cambia, in due passaggi separati.
+- Installabile dalla schermata Home: `public/` contiene pagina, manifest e icone. Senza service worker: senza rete il sito non si apre.

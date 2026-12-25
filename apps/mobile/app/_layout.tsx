@@ -11,6 +11,7 @@ import { ApolloProvider } from "@apollo/client/react";
 import { apolloClient } from "@/src/graphql/client";
 import { Loading } from "@/components/loading";
 import { SideBar } from "@/components/navigation";
+import { OnlyTab } from "@/components/only-tab";
 import { ThemedView } from "@/components/themed-view";
 import { AuthProvider, useAuth } from "@/src/auth/AuthContext";
 import { isGuest } from "@/src/auth/storage";
@@ -62,9 +63,11 @@ function Navigation() {
   };
   return (
     <ThemeProvider value={navigation}>
-      <AuthProvider>
-        <RootStack />
-      </AuthProvider>
+      <OnlyTab>
+        <AuthProvider>
+          <RootStack />
+        </AuthProvider>
+      </OnlyTab>
       <StatusBar style={isDark ? "light" : "dark"} />
     </ThemeProvider>
   );
