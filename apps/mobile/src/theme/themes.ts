@@ -44,8 +44,12 @@ function title(name: string): Font {
   return { regular: file(name), bold: file(name) };
 }
 
-/** iOS vuole il nome scritto dentro il carattere (Inter-Regular), Android quello del file. */
+/**
+ * iOS vuole il nome scritto dentro il carattere (Inter-Regular), Android quello del file. Nel browser
+ * serve anche che cosa usare finche' il file non arriva.
+ */
 export function file(name: string, os = process.env.EXPO_OS): string {
+  if (os === "web") return `${name}, system-ui, sans-serif`;
   return os === "ios" ? name.replace(/_\d+/, "-") : name;
 }
 

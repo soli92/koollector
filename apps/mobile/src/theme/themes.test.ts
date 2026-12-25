@@ -41,6 +41,15 @@ test("i caratteri dei temi sono inclusi nell'app o di sistema", () => {
   assert.deepEqual([...new Set(used.filter(Boolean))].sort(), names.sort());
 });
 
+test("nel browser si caricano gli stessi file, con un carattere di riserva", () => {
+  const { plugins } = JSON.parse(readFileSync("app.json", "utf8")).expo;
+  const files: string[] = plugins.find((p: string[]) => p[0] === "expo-font")[1].fonts;
+  const web = [...readFileSync("src/theme/loadFonts.web.ts", "utf8").matchAll(/(\w+): require\("(.+?)"\)/g)];
+  assert.deepEqual(web.map((m) => `../../node_modules/${m[2]}`), files);
+  for (const [, name, path] of web) assert.ok(path.endsWith(`/${name}.ttf`), name);
+  assert.equal(file("Inter_400Regular", "web"), "Inter_400Regular, system-ui, sans-serif");
+});
+
 test("su iOS i caratteri hanno il nome scritto nel file", () => {
   assert.equal(file("Inter_400Regular", "android"), "Inter_400Regular");
   assert.equal(file("Inter_400Regular", "ios"), "Inter-Regular");

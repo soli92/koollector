@@ -1,5 +1,6 @@
 import AntDesign from "@expo/vector-icons/AntDesign";
 import Constants from "expo-constants";
+import { useEffect } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -10,6 +11,7 @@ import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useAuth } from "@/src/auth/AuthContext";
 import { FAN_CONTENT } from "@/src/fanContent";
+import { loadFonts } from "@/src/theme/loadFonts";
 import { useColors, useThemeChoice } from "@/src/theme/ThemeContext";
 import { THEME_IDS, THEMES, type Theme } from "@/src/theme/themes";
 import { t } from "@/src/i18n/t";
@@ -77,6 +79,10 @@ function ThemeOption(props: {
 }) {
   const { colors, heading, radius } = props.theme;
   const current = useColors();
+  const font = heading?.bold;
+  useEffect(() => {
+    if (font) loadFonts([font]);
+  }, [font]);
   return (
     <Pressable
       accessibilityLabel={props.label}
@@ -90,7 +96,7 @@ function ThemeOption(props: {
           { backgroundColor: colors.background, borderColor: colors.outline, borderRadius: radius },
         ]}>
         <ThemedText
-          style={[styles.label, { color: colors.text, fontFamily: heading?.bold ?? "System" }]}>
+          style={[styles.label, { color: colors.text, fontFamily: font ?? "System" }]}>
           {props.label}
         </ThemedText>
         {[colors.primary, colors.selected, colors.muted].map((color, i) => (

@@ -213,6 +213,7 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - Attesa con il marchio (`components/turning-mark.tsx`): la carta si gira e il drago fa un cenno; accanto a un testo si gira solo la carta. Ferma se il sistema riduce i movimenti. Nel browser `public/index.html` la mostra già prima che arrivi il codice.
 - Navigazione privata di Safari e Firefox: manca l'archivio locale (OPFS). L'app lo dice invece di restare in attesa.
 - Installabile dalla schermata Home: `public/` contiene pagina, manifest e icone. Senza service worker: senza rete il sito non si apre.
+- Caratteri dei temi: il plugin `expo-font` li mette solo nelle app native. Nel browser li scarica `src/theme/loadFonts.web.ts`, solo per il tema in uso (nelle Impostazioni anche quelli dei titoli degli altri); un test confronta l'elenco con `app.json`.
 
 ## Aggiornamento 2026-12-25 — Pagina del mazzo: carta per carta e fonti di mana
 
