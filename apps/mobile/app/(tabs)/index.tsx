@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { Pressable, SectionList, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { currentState } from "@/components/a11y";
 import { MainButton, TextButton } from "@/components/buttons";
 import { CardImage, IconButton } from "@/components/card";
 import { CardDetails } from "@/components/card-details";
@@ -251,7 +252,7 @@ const copiesOf = (n: number) => (n === 1 ? t`1 copia` : t`${n} copie`);
 const cardButton = ({ card, selected, onOpen }: CardProps) => ({
   accessibilityHint: card.quantity > 0 ? t`Mostra la carta` : t`Mostra le edizioni`,
   accessibilityRole: "button" as const,
-  accessibilityState: { selected },
+  ...currentState(selected),
   onPress: () => onOpen(card),
 });
 

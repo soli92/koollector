@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { currentState } from "@/components/a11y";
 import { TextButton } from "@/components/buttons";
 import { CardImage, Quantity } from "@/components/card";
 import { changeCopies } from "@/components/change-copies";
@@ -121,7 +122,7 @@ export function CardDetails(props: Props) {
               <Pressable
                 accessibilityHint={t`Mostra questa edizione`}
                 accessibilityRole="button"
-                accessibilityState={{ selected: copy === shown }}
+                {...currentState(copy === shown)}
                 onPress={() => {
                   setChosen(copy.cardId);
                   setIsBack(false);

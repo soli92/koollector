@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { currentState } from "@/components/a11y";
 import { MainButton, TextButton } from "@/components/buttons";
 import { CardImage, IconButton } from "@/components/card";
 import { DeckDetails } from "@/components/deck-details";
@@ -146,7 +147,7 @@ function DeckTile(props: {
     <Pressable
       accessibilityHint={t`Mostra il mazzo`}
       accessibilityRole="button"
-      accessibilityState={{ selected }}
+      {...currentState(selected)}
       onPress={onOpen}
       style={({ pressed }) => [
         styles.tile,
