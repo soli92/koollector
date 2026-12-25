@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { fanOf, findIn, groupsOf, listAsText, marksOf, sectionsOf } from "./deckView";
+import { fanOf, findIn, groupsOf, listAsText, marksOf, sectionsOf, swapAsText } from "./deckView";
 import type { SavedDeck } from "./store";
 
 const carta = { nome: "x" };
@@ -28,6 +28,21 @@ test("giudizi e lavori compaiono solo se ci sono", () => {
   assert.deepEqual(ids({ pro: ["Veloce"] }), ["pile", "giudizi", "lista", "fonti"]);
   const lavori = [{ priorita: "ALTA", titolo: "T", testo: "x" }];
   assert.deepEqual(ids({ lavori }), ["pile", "lavori", "lista", "fonti"]);
+});
+
+test("scambi e carte da cercare: titolo al singolare o al plurale, niente se mancano", () => {
+  const titles = (extra: object) => sectionsOf({ ...minimal, ...extra }).slice(1, -2).map((s) => s.title);
+  const swap = { esce: "A", entra: "B", fiducia: "alta", motivo: "" };
+  assert.deepEqual(titles({ scambi: [], pari: ["x"], desideri: [] }), []);
+  assert.deepEqual(titles({ scambi: [swap] }), ["Uno scambio proposto"]);
+  const desideri = [{ nome: "A", motivo: "", voce: "D1" }];
+  assert.deepEqual(titles({ scambi: [swap, swap], desideri }), ["2 scambi proposti", "Carte da cercare"]);
+});
+
+test("alternative alla pari in parole", () => {
+  assert.equal(swapAsText("−Gallia, the Merrymaker / +Anthropological Mission"), "Anthropological Mission al posto di Gallia, the Merrymaker");
+  assert.equal(swapAsText("−Languish / +Killing Wave: gli avversari possono pagare: vita"), "Killing Wave al posto di Languish: gli avversari possono pagare: vita");
+  assert.equal(swapAsText("Nessuna."), "Nessuna.");
 });
 
 test("voti della rubrica: forti, nella norma, deboli, poi quelli sconosciuti", () => {

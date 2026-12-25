@@ -13,6 +13,13 @@ const SECTIONS = [
   { id: "mana", title: t`Da dove arriva il mana`, has: knowsMana },
   { id: "giudizi", title: t`Come sta il mazzo`, has: hasJudgement },
   { id: "lavori", title: t`Su cosa lavorare`, has: (d: SavedDeck) => !!d.lavori?.length },
+  {
+    id: "scambi",
+    title: ({ scambi }: SavedDeck) =>
+      scambi?.length === 1 ? t`Uno scambio proposto` : t`${scambi?.length} scambi proposti`,
+    has: (d: SavedDeck) => !!d.scambi?.length,
+  },
+  { id: "desideri", title: t`Carte da cercare`, has: (d: SavedDeck) => !!d.desideri?.length },
   { id: "lista", title: t`La lista`, has: (d: SavedDeck) => d.lista.length > 0 },
   { id: "fonti", title: t`Fonti e data`, has: () => true },
 ] as const;
@@ -20,7 +27,16 @@ const SECTIONS = [
 export type SectionId = (typeof SECTIONS)[number]["id"];
 
 export const sectionsOf = (deck: SavedDeck): { id: SectionId; title: string }[] =>
-  SECTIONS.filter((s) => s.has(deck)).map(({ id, title }) => ({ id, title }));
+  SECTIONS.filter((s) => s.has(deck)).map(({ id, title }) => ({
+    id,
+    title: typeof title === "function" ? title(deck) : title,
+  }));
+
+/** «−A / +B: motivo» diventa «B al posto di A: motivo». Un testo scritto in altro modo resta com'e'. */
+export function swapAsText(text: string): string {
+  const [, out, into, why = ""] = /^[−-](.+?) \/ \+([^:]+)(:.*)?$/.exec(text) ?? [];
+  return out ? t`${into} al posto di ${out}` + why : text;
+}
 
 const MARKS: Record<string, string> = {
   Forte: t`Punti forti`,
