@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Alert } from "@/components/alert";
 import { MainButton, TextButton } from "@/components/buttons";
+import { DeckJudgement, DeckWork } from "@/components/deck-judgement";
 import { DeckMana } from "@/components/deck-mana";
 import { DeckFan, DeckSection } from "@/components/deck-parts";
 import { DeckPiles } from "@/components/deck-piles";
@@ -14,7 +15,13 @@ import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useAuth } from "@/src/auth/AuthContext";
 import { deckTint } from "@/src/decks/deckTint";
-import { groupsOf, listAsText, sectionsOf, type SectionId } from "@/src/decks/deckView";
+import {
+  groupsOf,
+  hasJudgement,
+  listAsText,
+  sectionsOf,
+  type SectionId,
+} from "@/src/decks/deckView";
 import { leaveShared, sharingError } from "@/src/decks/sharing";
 import { deleteDeck, getDeck, getShared, type SavedDeck } from "@/src/decks/store";
 import { FAN_CONTENT } from "@/src/fanContent";
@@ -26,6 +33,8 @@ export type SectionProps = { deck: SavedDeck; onOpen: (cardId: string) => void }
 const CONTENT: Record<SectionId, (props: SectionProps) => React.ReactNode> = {
   pile: DeckPiles,
   mana: DeckMana,
+  giudizi: DeckJudgement,
+  lavori: DeckWork,
   lista: CardList,
   fonti: Sources,
 };
@@ -261,7 +270,8 @@ function Sources({ deck }: SectionProps) {
         {deck.origine === "app" ? t`Composto nell’app. Ultima modifica:` : t`Lista e giudizi al`}{" "}
         {longDate(deck.data)}.
       </ThemedText>
-      {!!deck.limiti && <ThemedText>{deck.limiti}</ThemedText>}
+      {/* Con i giudizi, i limiti stanno accanto a loro. */}
+      {!!deck.limiti && !hasJudgement(deck) && <ThemedText>{deck.limiti}</ThemedText>}
       {deck.fonti?.map((f) => (
         <ThemedText key={f.percorso} style={[styles.small, { color: muted }]}>
           {f.descrizione}: {f.percorso}

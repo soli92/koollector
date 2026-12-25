@@ -2,10 +2,17 @@ import { knowsMana } from "./mana";
 import type { DeckCard, DeckLine, SavedDeck } from "./store";
 import { t, translate } from "../i18n/t";
 
+/** Il solo bracket non basta: e' gia' in cima alla pagina, ed e' cio' che resta a un mazzo condiviso. */
+export function hasJudgement({ rubrica, pro, contro }: SavedDeck): boolean {
+  return [rubrica, pro, contro].some((part) => !!part?.length);
+}
+
 /** Le sezioni della pagina, nell'ordine dei report. Una sezione senza dati non si mostra. */
 const SECTIONS = [
   { id: "pile", title: t`Il mazzo, carta per carta`, has: (d: SavedDeck) => d.lista.length > 0 },
   { id: "mana", title: t`Da dove arriva il mana`, has: knowsMana },
+  { id: "giudizi", title: t`Come sta il mazzo`, has: hasJudgement },
+  { id: "lavori", title: t`Su cosa lavorare`, has: (d: SavedDeck) => !!d.lavori?.length },
   { id: "lista", title: t`La lista`, has: (d: SavedDeck) => d.lista.length > 0 },
   { id: "fonti", title: t`Fonti e data`, has: () => true },
 ] as const;
@@ -14,6 +21,20 @@ export type SectionId = (typeof SECTIONS)[number]["id"];
 
 export const sectionsOf = (deck: SavedDeck): { id: SectionId; title: string }[] =>
   SECTIONS.filter((s) => s.has(deck)).map(({ id, title }) => ({ id, title }));
+
+const MARKS: Record<string, string> = {
+  Forte: t`Punti forti`,
+  Ok: t`Nella norma`,
+  Debole: t`Punti deboli`,
+};
+
+/** Le voci della rubrica divise per giudizio. Uno sconosciuto resta, in fondo, con il suo nome. */
+export function marksOf({ rubrica }: SavedDeck) {
+  const all = rubrica ?? [];
+  return [...new Set([...Object.keys(MARKS), ...all.map((r) => r.giudizio)])]
+    .map((g) => ({ name: MARKS[g] ?? g, marks: all.filter((r) => r.giudizio === g) }))
+    .filter(({ marks }) => marks.length > 0);
+}
 
 export type DeckGroup = { name: string; count: number; lines: DeckLine[] };
 
