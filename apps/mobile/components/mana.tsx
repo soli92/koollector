@@ -131,7 +131,7 @@ export function ManaText({ text, style }: { text: string; style?: TextStyle }) {
   );
 }
 
-function Symbol({ name, size }: { name: string; size: number }) {
+export function Symbol({ name, size }: { name: string; size: number }) {
   const source = SYMBOLS[name];
   if (!source) return <ThemedText>{`{${name}}`}</ThemedText>;
   return <Image source={source} style={{ width: size, height: size }} accessible={false} />;

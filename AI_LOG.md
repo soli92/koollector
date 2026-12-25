@@ -213,3 +213,11 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - Attesa con il marchio (`components/turning-mark.tsx`): la carta si gira e il drago fa un cenno; accanto a un testo si gira solo la carta. Ferma se il sistema riduce i movimenti. Nel browser `public/index.html` la mostra già prima che arrivi il codice.
 - Navigazione privata di Safari e Firefox: manca l'archivio locale (OPFS). L'app lo dice invece di restare in attesa.
 - Installabile dalla schermata Home: `public/` contiene pagina, manifest e icone. Senza service worker: senza rete il sito non si apre.
+
+## Aggiornamento 2026-12-25 — Pagina del mazzo: carta per carta e fonti di mana
+
+- `src/decks/mana.ts` fa lo stesso conto della vetrina della factory; il test lo confronta su due mazzi veri (`mana.fixture.json`, senza nomi).
+- Nei mazzi composti nell'app `produce` è vuoto: la sezione del mana si omette, perché mostrerebbe zero fonti.
+- Le carte non si sovrappongono come nella vetrina: artista e copyright devono restare visibili. Le immagini sono quelle piccole, perché un mazzo ne mostra più di settanta insieme.
+- «La lista» resta per il testo da inviare, ma parte chiusa.
+- Nei testi del report i nomi delle carte si toccano (`src/decks/richText.ts`), con le regole della vetrina. Nei mazzi condivisi giudizi e lavori mancano: il server non li manda, perché parlano della collezione del proprietario.
