@@ -8,6 +8,7 @@ import { MainButton, TextButton } from "@/components/buttons";
 import { DeckJudgement, DeckWork } from "@/components/deck-judgement";
 import { DeckMana } from "@/components/deck-mana";
 import { DeckFan, DeckSection } from "@/components/deck-parts";
+import { OwnershipNote, OwnershipSummary } from "@/components/deck-ownership";
 import { DeckPiles } from "@/components/deck-piles";
 import { DeckSwaps } from "@/components/deck-swaps";
 import { DeckWants } from "@/components/deck-wants";
@@ -24,6 +25,13 @@ import {
   sectionsOf,
   type SectionId,
 } from "@/src/decks/deckView";
+import {
+  deckOwnership,
+  onlyMissing,
+  ownershipOf,
+  summaryOf,
+  type DeckOwnership,
+} from "@/src/decks/ownership";
 import { leaveShared, sharingError } from "@/src/decks/sharing";
 import { deleteDeck, getDeck, getShared, type SavedDeck } from "@/src/decks/store";
 import { FAN_CONTENT } from "@/src/fanContent";
@@ -31,8 +39,10 @@ import { useColors, useTheme } from "@/src/theme/ThemeContext";
 import { LANG, t, translate } from "@/src/i18n/t";
 
 export type SectionProps = { deck: SavedDeck; onOpen: (cardId: string) => void };
+/** Per le sezioni con le carte: `shown` ha solo quelle da mostrare; `owned` manca se non si legge. */
+export type CardsProps = SectionProps & { shown: SavedDeck; owned?: DeckOwnership };
 
-const CONTENT: Record<SectionId, (props: SectionProps) => React.ReactNode> = {
+const CONTENT: Record<SectionId, (props: CardsProps) => React.ReactNode> = {
   pile: DeckPiles,
   mana: DeckMana,
   giudizi: DeckJudgement,
@@ -59,15 +69,22 @@ export function DeckDetails({ userId, id, shared = false, onRemoved }: Props) {
   const { muted } = useColors();
   /** null: il mazzo non c'e' o non si legge. */
   const [deck, setDeck] = useState<SavedDeck | null>();
+  const [owned, setOwned] = useState<DeckOwnership>();
+  const [wantsMissing, setWantsMissing] = useState(false);
   const [ownerName, setOwnerName] = useState<string | null>(null);
 
-  // Si rilegge a ogni ritorno: le carte si cambiano in un'altra schermata.
+  // Si rilegge a ogni ritorno: le carte e la collezione si cambiano in un'altra schermata.
   const reload = useCallback(() => {
     const load = async () => {
-      if (!shared) return setDeck(await getDeck(userId, id));
-      const found = await getShared(userId, id);
+      const found = shared
+        ? await getShared(userId, id)
+        : { deck: await getDeck(userId, id), ownerName: null };
+      const deck = found?.deck ?? null;
+      // Il mazzo si legge anche se il confronto non riesce.
+      const owned = deck && (await deckOwnership(userId, deck, shared).catch(warn));
       setOwnerName(found?.ownerName ?? null);
-      setDeck(found?.deck ?? null);
+      setOwned(owned ?? undefined);
+      setDeck(deck);
     };
     load().catch((e) => {
       console.warn("getDeck", e);
@@ -134,10 +151,21 @@ export function DeckDetails({ userId, id, shared = false, onRemoved }: Props) {
     const { oracleId, nome } = deck.carte[cardId];
     if (oracleId) router.push({ pathname: "/card", params: { oracleId, name: nome } });
   };
+  // Se intanto le carte sono arrivate tutte, il filtro non c'e' piu'.
+  const isFiltered = wantsMissing && !!owned && summaryOf(deck, owned).mancanti > 0;
+  const shown = isFiltered ? onlyMissing(deck, owned) : deck;
   return (
     <ThemedView style={styles.screen}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
         <Opening deck={deck} onOpen={openCard} />
+        {owned && (
+          <OwnershipSummary
+            deck={deck}
+            owned={owned}
+            isFiltered={isFiltered}
+            onFilter={() => setWantsMissing(!isFiltered)}
+          />
+        )}
         <View style={styles.access}>
           {shared ? (
             <ThemedText
@@ -166,7 +194,7 @@ export function DeckDetails({ userId, id, shared = false, onRemoved }: Props) {
           return (
             // La lista ripete le carte delle pile: si apre quando serve.
             <DeckSection key={id} title={title} startsClosed={id === "lista"}>
-              <Content deck={deck} onOpen={openCard} />
+              <Content deck={deck} onOpen={openCard} shown={shown} owned={owned} />
             </DeckSection>
           );
         })}
@@ -181,6 +209,8 @@ export function DeckDetails({ userId, id, shared = false, onRemoved }: Props) {
     </ThemedView>
   );
 }
+
+const warn = (e: unknown) => console.warn("deckOwnership", e);
 
 function Opening({ deck, onOpen }: SectionProps) {
   // Lo spazio della pagina, che accanto a menu ed elenco non e' tutta la finestra.
@@ -223,7 +253,7 @@ function Opening({ deck, onOpen }: SectionProps) {
   );
 }
 
-function CardList({ deck, onOpen }: SectionProps) {
+function CardList({ deck, onOpen, shown, owned }: CardsProps) {
   const { divider } = useColors();
   return (
     <>
@@ -234,13 +264,14 @@ function CardList({ deck, onOpen }: SectionProps) {
           Share.share({ message: listAsText(deck) }).catch((e) => console.warn("share", e));
         }}
       />
-      {groupsOf(deck).map((group) => (
+      {groupsOf(shown).map((group) => (
         <View key={group.name} style={styles.group}>
           <ThemedText type="defaultSemiBold" accessibilityRole="header">
             {translate(group.name)} ({group.count})
           </ThemedText>
           {group.lines.map((line) => {
             const card = deck.carte[line.cardId];
+            const copies = ownershipOf(deck, line.cardId, owned);
             return (
               <Pressable
                 key={line.cardId}
@@ -254,7 +285,10 @@ function CardList({ deck, onOpen }: SectionProps) {
                   pressed && styles.dimmed,
                 ]}>
                 <ThemedText style={styles.count}>{line.quantita}</ThemedText>
-                <ThemedText style={styles.grow}>{line.nome}</ThemedText>
+                <View style={styles.grow}>
+                  <ThemedText>{line.nome}</ThemedText>
+                  {copies && <OwnershipNote card={copies} />}
+                </View>
                 {/* Per le carte doppie basta il costo del fronte. */}
                 <ManaCost cost={card.costo.split(" // ")[0]} size={18} />
               </Pressable>
