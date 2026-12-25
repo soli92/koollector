@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
+import { TurningCard, TurningMark } from "@/components/turning-mark";
 import { useColors } from "@/src/theme/ThemeContext";
 import { t } from "@/src/i18n/t";
 
@@ -10,7 +11,7 @@ const DELAY_MS = 250;
 
 /** `inline`: accanto al testo, dentro una pagina che ha gia' dell'altro. */
 export function Loading({ label = t`Un momento…`, inline }: { label?: string; inline?: boolean }) {
-  const { muted, primary } = useColors();
+  const { muted } = useColors();
   const [isVisible, setIsVisible] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setIsVisible(true), DELAY_MS);
@@ -20,7 +21,7 @@ export function Loading({ label = t`Un momento…`, inline }: { label?: string; 
     <View accessibilityLiveRegion="polite" style={inline ? styles.inline : styles.page}>
       {isVisible && (
         <>
-          <ActivityIndicator color={primary} size={inline ? "small" : "large"} />
+          {inline ? <TurningCard height={20} /> : <TurningMark size={96} />}
           <ThemedText style={{ color: muted }}>{label}</ThemedText>
         </>
       )}
