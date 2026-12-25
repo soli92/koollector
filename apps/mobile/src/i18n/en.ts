@@ -381,8 +381,20 @@ export const en: Record<string, string> = {
   "{0} modifiche da inviare": "{0} changes to upload",
   "Solo su questo dispositivo": "Only on this device",
   "Sincronizzazione in corso…": "Syncing…",
-  "Accesso scaduto: esci e rientra per sincronizzare":
-    "Session expired: sign out and back in to sync",
+  "Accesso scaduto: rientra dal Profilo per sincronizzare":
+    "Session expired: sign in again from Profile to sync",
+  "Accesso scaduto: rientra con Google, poi riprova.":
+    "Session expired: sign in with Google again, then retry.",
+  "Hai scelto un altro account. Per usarlo, prima esci da questo.":
+    "You chose a different account. To use it, sign out of this one first.",
+  "Uscire senza salvare online?": "Sign out without saving online?",
+  "Alcune modifiche potrebbero non essere arrivate online. Uscendo, i dati si cancellano da questo browser e quelle modifiche si perdono.":
+    "Some changes may not have been saved online. Signing out erases the data from this browser, and those changes will be lost.",
+  "Accesso con Google…": "Signing in with Google…",
+  "Senza account carte e mazzi restano solo in questo browser: si perdono se cancelli i dati di navigazione, e alcuni browser li cancellano da soli se non apri il sito per qualche giorno. Puoi accedere anche dopo e portarli con te.":
+    "Without an account, cards and decks stay only in this browser: they are lost if you clear your browsing data, and some browsers delete them on their own if you don’t open the site for a few days. You can sign in later and bring them with you.",
+  "Carte e mazzi restano solo in questo browser: si perdono se cancelli i dati di navigazione, e alcuni browser li cancellano da soli se non apri il sito per qualche giorno. Con un account li ritrovi ovunque e puoi condividere i mazzi.":
+    "Cards and decks stay only in this browser: they are lost if you clear your browsing data, and some browsers delete them on their own if you don’t open the site for a few days. With an account you’ll find them everywhere and can share decks.",
   "Non sincronizzata. {0}": "Not synced. {0}",
   "Non sincronizzata. Controlla la connessione": "Not synced. Check your connection",
   Sincronizzata: "Synced",

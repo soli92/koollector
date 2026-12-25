@@ -6,7 +6,8 @@ let lastOpening: Promise<unknown> = Promise.resolve();
 
 /**
  * Archivio locale di un account. Ogni account ha il suo file: chi entra dopo sullo stesso telefono
- * non vede i dati degli altri e non invia le loro modifiche in attesa. All'uscita non si cancella nulla.
+ * non vede i dati degli altri e non invia le loro modifiche in attesa. All'uscita non si cancella nulla;
+ * nel browser si' (`auth/departure.web.ts`).
  */
 export function getDb(userId: string): Promise<SQLite.SQLiteDatabase> {
   let db = open.get(userId);
@@ -25,6 +26,18 @@ export async function deleteDb(userId: string): Promise<void> {
   const db = await getDb(userId);
   await db.closeAsync();
   await SQLite.deleteDatabaseAsync(`koollector-${userId}.db`);
+}
+
+/** Cancella l'archivio di un account che qui nessuno sta usando: chi rientra ne avra' uno nuovo. */
+export async function eraseDb(userId: string): Promise<void> {
+  const erasing = lastOpening.then(async () => {
+    // Aprirlo lo crea, se manca: cosi' la cancellazione riesce comunque.
+    const db = await SQLite.openDatabaseAsync(`koollector-${userId}.db`);
+    await db.closeAsync();
+    await SQLite.deleteDatabaseAsync(`koollector-${userId}.db`);
+  });
+  lastOpening = erasing.catch(() => {});
+  await erasing;
 }
 
 /** Schema locale allineato a collection.ts e syncService.ts. */

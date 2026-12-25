@@ -1,9 +1,10 @@
 import { randomUUID } from "expo-crypto";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Alert, FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Alert } from "@/components/alert";
 import { Chip, MainButton } from "@/components/buttons";
 import { CardImage, IconButton } from "@/components/card";
 import { FiltersModal } from "@/components/filters";

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Alert, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
+import { Alert } from "@/components/alert";
 import { MainButton } from "@/components/buttons";
 import { ThemedText } from "@/components/themed-text";
 import { GUEST_ID } from "@/src/auth/storage";

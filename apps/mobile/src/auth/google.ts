@@ -39,7 +39,7 @@ export async function renewWithGoogle(): Promise<Session | null> {
 }
 
 /** Dopo l'eliminazione dell'account: koollector sparisce anche dalle app collegate a Google. */
-export async function disconnectGoogle(): Promise<void> {
+export async function disconnectGoogle(_email: string): Promise<void> {
   await GoogleSignin.revokeAccess();
   await GoogleSignin.signOut();
 }

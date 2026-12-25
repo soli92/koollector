@@ -1,4 +1,4 @@
-import { Alert } from "react-native";
+import { Alert } from "@/components/alert";
 
 import { changeQuantity, type OwnedCard } from "@/src/collection/collection";
 import { editionLabel } from "@/src/collection/scryfall";

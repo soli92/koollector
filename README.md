@@ -105,7 +105,7 @@ In [Google Cloud Console](https://console.cloud.google.com/apis/credentials), ne
 
 | Tipo | Dati richiesti | Dove va |
 |------|----------------|---------|
-| Web | nessun URI | `GOOGLE_CLIENT_IDS` in `apps/api/.env` **e** `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` in `apps/mobile/.env` |
+| Web | origini JavaScript: vedi «Versione web» | `GOOGLE_CLIENT_IDS` in `apps/api/.env` **e** `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` in `apps/mobile/.env` |
 | iOS | bundle ID `com.koollector.app` | `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` in `apps/mobile/.env` |
 | Android | package `com.koollector.app` e impronta SHA-1 | da nessuna parte: basta che esista |
 
@@ -242,3 +242,11 @@ Non sono definiti workflow GitHub Actions in questo repo: esegui `typecheck:api`
 ## Licenza
 
 Vedi `LICENSE`.
+
+## Versione web
+
+`npm --workspace apps/mobile run web` in sviluppo; `npx expo export -p web` da `apps/mobile` per la pubblicazione.
+
+- **Google Cloud** → client OAuth «web» → **Origini JavaScript autorizzate**: l'indirizzo del sito e, in sviluppo, `http://localhost` e `http://localhost:8081`. Senza, Google non mostra il pulsante.
+- **API online**: `WEB_ORIGINS` con gli indirizzi ammessi, separati da virgole (es. `https://esempio.it`). Senza, il browser rifiuta le risposte. L'app sul telefono non ne ha bisogno.
+- Non aggiungere le intestazioni COOP/COEP: bloccano la finestra di accesso di Google.

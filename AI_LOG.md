@@ -196,3 +196,14 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - `delete_account` è una funzione `security definer`: il ruolo dell'API continua a non avere DELETE.
 - Con `renew: true` lo scambio del token non ricrea un account eliminato da un altro dispositivo.
 - Da fare per iOS: revocare il token di Apple quando si elimina l'account.
+
+## Aggiornamento 2026-12-25 — Accesso con Google nel browser
+
+- Il pulsante lo disegna Google (Google Identity Services): sul web non dà il token a un pulsante nostro. Il client ID è lo stesso del telefono, quindi la verifica sul server non cambia.
+- Sessione in `localStorage`. Rischio accettato: uno script estraneo nella pagina potrebbe leggerla, ma leggerebbe anche l'archivio locale. Il token dura 24 ore.
+- Nel browser la sessione non si rinnova da sola: ogni 24 ore si rientra dal Profilo, senza perdere le modifiche in attesa. L'app continua a funzionare in locale.
+- All'uscita l'archivio si cancella. Si annota chi è uscito, si ricarica la pagina e si cancella all'avvio: nessuna sincronizzazione in corso può riscriverlo. Se restano modifiche da inviare, prima si avvisa.
+- `Alert` di React Native nel browser non fa nulla: si importa da `components/alert`.
+- `expo-sqlite` chiede COOP/COEP solo per le chiamate sincrone. L'unica era il tema, che ora sul web sta in `localStorage`: quelle intestazioni bloccherebbero la finestra di Google, quindi non vanno aggiunte.
+- Esportazione web a pagina singola: il prerender statico fallisce con Apollo.
+- Limite noto: con due schede aperte solo la prima apre l'archivio; l'altra mostra errori di sincronizzazione.

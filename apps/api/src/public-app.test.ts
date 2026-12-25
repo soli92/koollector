@@ -27,6 +27,7 @@ let base: string;
 
 before(async () => {
   process.env.JWT_SECRET = "test-secret";
+  process.env.WEB_ORIGINS = "https://app.example, http://localhost:8081";
   for (const f of [
     "prod-setup.sql",
     "prod-002-sync.sql",
@@ -217,4 +218,31 @@ test("eliminare l'account cancella tutti i suoi dati e nessuno di altri", async 
   const again = await gql(ANNA, CREATE, { id: ANNA, name: "Di Anna" });
   assert.equal(again.body.errors[0].extensions.code, "UNAUTHENTICATED");
   assert.equal((await db(`SELECT 1 FROM k.collections WHERE id = '${ANNA}'`)).rowCount, 0);
+});
+
+test("dal browser risponde solo ai siti elencati", async () => {
+  for (const path of ["/auth/exchange", "/graphql"]) {
+    const ask = async (origin: string) => {
+      const res = await fetch(base + path, {
+        method: "OPTIONS",
+        headers: {
+          origin,
+          "access-control-request-method": "POST",
+          "access-control-request-headers": "authorization,content-type",
+        },
+      });
+      return res.headers.get("access-control-allow-origin");
+    };
+    assert.equal(await ask("https://app.example"), "https://app.example", path);
+    assert.equal(await ask("http://localhost:8081"), "http://localhost:8081", path);
+    assert.equal(await ask("https://altro.example"), null, path);
+    assert.equal(await ask("https://app.example.altro.example"), null, path);
+  }
+  // Anche un errore va letto dal sito, altrimenti sembrerebbe un guasto di rete.
+  const res = await fetch(`${base}/graphql`, {
+    method: "POST",
+    headers: { origin: "https://app.example" },
+  });
+  assert.equal(res.status, 401);
+  assert.equal(res.headers.get("access-control-allow-origin"), "https://app.example");
 });
