@@ -394,6 +394,9 @@ export const en: Record<string, string> = {
   "Si può usare in una scheda alla volta.": "It can be used in one tab at a time.",
   "Se non si apre, chiudi l’altra scheda: qui continua da solo.":
     "If it doesn’t open, close the other tab: this one will continue on its own.",
+  "Qui Koollector non può salvare i dati": "Koollector can’t save data here",
+  "Succede nella navigazione privata. Apri il sito in una finestra normale.":
+    "This happens in private browsing. Open the site in a normal window.",
   "Usa qui": "Use here",
   "Accesso con Google…": "Signing in with Google…",
   "Senza account carte e mazzi restano solo in questo browser: si perdono se cancelli i dati di navigazione, e alcuni browser li cancellano da soli se non apri il sito per qualche giorno. Puoi accedere anche dopo e portarli con te.":

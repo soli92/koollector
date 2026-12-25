@@ -7,9 +7,9 @@ import { Mark } from "@/components/logo";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { t } from "@/src/i18n/t";
-import { askForArchive, holdArchive } from "@/src/tabLock";
+import { askForArchive, hasStorage, holdArchive } from "@/src/tabLock";
 
-type State = "starting" | "waiting" | "asked" | "held";
+type State = "starting" | "blocked" | "waiting" | "asked" | "held";
 
 // Fuori dal componente: «avanti» del browser lo ricrea, ma il posto della scheda resta lo stesso.
 let state: State | null = null;
@@ -26,10 +26,13 @@ function subscribe(notify: () => void): () => void {
   listeners.add(notify);
   if (state === null) {
     state = "starting";
-    holdArchive(
-      () => setState("held"),
-      () => setState("waiting")
-    );
+    void hasStorage().then((isGiven) => {
+      if (!isGiven) return setState("blocked");
+      holdArchive(
+        () => setState("held"),
+        () => setState("waiting")
+      );
+    });
   }
   return () => void listeners.delete(notify);
 }
@@ -43,6 +46,26 @@ export function OnlyTab({ children }: { children: ReactNode }) {
     return (
       <ThemedView style={styles.full}>
         <Loading />
+      </ThemedView>
+    );
+  }
+  if (state === "blocked") {
+    return (
+      <ThemedView style={[styles.full, styles.message]}>
+        <Mark size={96} />
+        <ThemedText type="subtitle" accessibilityRole="header" style={styles.text}>
+          {t`Qui Koollector non può salvare i dati`}
+        </ThemedText>
+        <ThemedText style={styles.text}>
+          {t`Succede nella navigazione privata. Apri il sito in una finestra normale.`}
+        </ThemedText>
+        <View>
+          <MainButton
+            icon="reload"
+            label={t`Riprova`}
+            onPress={() => window.location.reload()}
+          />
+        </View>
       </ThemedView>
     );
   }
