@@ -2,6 +2,7 @@ import AntDesign from "@expo/vector-icons/AntDesign";
 import type { ComponentProps, ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
+import { pressedState } from "@/components/a11y";
 import { ThemedText } from "@/components/themed-text";
 import { useColors } from "@/src/theme/ThemeContext";
 
@@ -57,7 +58,7 @@ export function Chip({ icon, ...props }: ChipProps & { icon?: ReactNode }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected: props.selected }}
+      {...pressedState(props.selected)}
       onPress={props.onPress}
       style={[
         styles.chip,
@@ -79,7 +80,7 @@ export function SymbolChip({ icon, ...props }: ChipProps & { icon: ReactNode }) 
     <Pressable
       accessibilityLabel={props.label}
       accessibilityRole="button"
-      accessibilityState={{ selected: props.selected }}
+      {...pressedState(props.selected)}
       onPress={props.onPress}
       style={[styles.symbol, props.selected && { borderColor: colors.primary }]}>
       <View style={!props.selected && styles.faded}>{icon}</View>

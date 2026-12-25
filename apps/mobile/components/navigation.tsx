@@ -103,7 +103,7 @@ function StackedItem({ section, selected, onPress }: ItemProps) {
     <Pressable
       accessibilityLabel={section.label}
       accessibilityRole="tab"
-      accessibilityState={{ selected }}
+      aria-selected={selected}
       onPress={onPress}
       style={({ pressed }) => [styles.stacked, pressed && styles.dimmed]}>
       <View style={[styles.pill, selected && { backgroundColor: colors.selected }]}>
@@ -130,7 +130,7 @@ function WideItem({ section, selected, onPress }: ItemProps) {
     <Pressable
       accessibilityLabel={section.label}
       accessibilityRole="tab"
-      accessibilityState={{ selected }}
+      aria-selected={selected}
       onPress={onPress}
       style={({ pressed }) => [
         styles.wide,

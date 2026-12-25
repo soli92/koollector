@@ -16,7 +16,7 @@ export function DeckSection({ title, children }: { title: string; children: Reac
     <View style={[styles.section, { borderColor: divider }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ expanded: isOpen }}
+        aria-expanded={isOpen}
         onPress={() => setIsOpen(!isOpen)}
         style={({ pressed }) => [styles.title, pressed && styles.dimmed]}>
         <ThemedText type="subtitle" style={styles.grow}>

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { MainButton } from "@/components/buttons";
@@ -9,19 +9,34 @@ import { ThemedView } from "@/components/themed-view";
 import { t } from "@/src/i18n/t";
 import { askForArchive, holdArchive } from "@/src/tabLock";
 
-let isAsked = false; // il posto si chiede una volta per pagina, anche se il componente si rimonta
+type State = "starting" | "waiting" | "asked" | "held";
 
-/** Mostra l'app in una scheda sola: due insieme non possono usare lo stesso archivio locale. */
-export function OnlyTab({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<"starting" | "waiting" | "asked" | "held">("starting");
-  useEffect(() => {
-    if (isAsked) return;
-    isAsked = true;
+// Fuori dal componente: «avanti» del browser lo ricrea, ma il posto della scheda resta lo stesso.
+let state: State | null = null;
+const listeners = new Set<() => void>();
+
+function setState(next: State): void {
+  state = next;
+  listeners.forEach((notify) => notify());
+}
+
+const getState = (): State => state ?? "starting";
+
+function subscribe(notify: () => void): () => void {
+  listeners.add(notify);
+  if (state === null) {
+    state = "starting";
     holdArchive(
       () => setState("held"),
       () => setState("waiting")
     );
-  }, []);
+  }
+  return () => void listeners.delete(notify);
+}
+
+/** Mostra l'app in una scheda sola: due insieme non possono usare lo stesso archivio locale. */
+export function OnlyTab({ children }: { children: ReactNode }) {
+  const state = useSyncExternalStore(subscribe, getState);
 
   if (state === "held") return children;
   if (state === "starting") {
