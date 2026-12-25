@@ -9,6 +9,8 @@ import { DeckJudgement, DeckWork } from "@/components/deck-judgement";
 import { DeckMana } from "@/components/deck-mana";
 import { DeckFan, DeckSection } from "@/components/deck-parts";
 import { DeckPiles } from "@/components/deck-piles";
+import { DeckSwaps } from "@/components/deck-swaps";
+import { DeckWants } from "@/components/deck-wants";
 import { Loading } from "@/components/loading";
 import { ManaCost, ManaText } from "@/components/mana";
 import { ThemedText } from "@/components/themed-text";
@@ -35,6 +37,8 @@ const CONTENT: Record<SectionId, (props: SectionProps) => React.ReactNode> = {
   mana: DeckMana,
   giudizi: DeckJudgement,
   lavori: DeckWork,
+  scambi: DeckSwaps,
+  desideri: DeckWants,
   lista: CardList,
   fonti: Sources,
 };

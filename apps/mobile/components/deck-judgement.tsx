@@ -44,7 +44,8 @@ export function DeckJudgement({ deck, onOpen }: SectionProps) {
   );
 }
 
-function Points({ title, points, ...rest }: SectionProps & { title: string; points?: string[] }) {
+/** Elenco puntato con un titolo. Senza voci non si mostra. */
+export function Points({ title, points, ...rest }: SectionProps & { title: string; points?: string[] }) {
   if (!points?.length) return null;
   return (
     <View style={styles.points}>

@@ -222,3 +222,4 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - Le carte non si sovrappongono come nella vetrina: artista e copyright devono restare visibili. Le immagini sono quelle piccole, perché un mazzo ne mostra più di settanta insieme.
 - «La lista» resta per il testo da inviare, ma parte chiusa.
 - Nei testi del report i nomi delle carte si toccano (`src/decks/richText.ts`), con le regole della vetrina. Nei mazzi condivisi giudizi e lavori mancano: il server non li manda, perché parlano della collezione del proprietario.
+- Scambi e carte da cercare sono proposte del report: l'app non cambia il mazzo né la collezione. Nessun prezzo.
