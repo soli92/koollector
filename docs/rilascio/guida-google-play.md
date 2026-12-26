@@ -24,14 +24,14 @@ I file citati sono nel pacchetto `koollector-google-play.zip`; l'AAB si consegna
 
 1. **Test e rilascio → Test → Test interno → Crea nuova release**.
 2. Lasciare a Google la chiave di firma dell'app (scelta predefinita).
-3. Caricare `koollector-1.6.0-16.aab` e incollare le note di rilascio:
+3. Caricare `koollector-1.8.0-18.aab` e incollare le note di rilascio:
 
    ```
    <it-IT>
-   Prima versione: collezione, scansione delle carte, mazzi Commander e uso senza account.
+   Prima versione: collezione, scansione delle carte, mazzi Commander, segnapunti con segnalini e token, uso senza account.
    </it-IT>
    <en-US>
-   First release: collection, card scanning, Commander decks and use without an account.
+   First release: collection, card scanning, Commander decks, life counter with counters and tokens, use without an account.
    </en-US>
    ```
 4. Aggiungere il proprio indirizzo fra i tester e salvare.
@@ -72,7 +72,7 @@ Testi in [store.md](store.md), sezione «Scheda dello store». Aggiungere la tra
 Istruzioni per chi controlla l'app:
 
 ```
-No login is required. On the first screen tap "Continue without an account" to use the collection, card search, camera scanning, imports and deck building. All data stays on the device.
+No login is required. On the first screen tap "Continue without an account" to use the collection, card search, camera scanning, imports, deck building, life counter and tokens. All data stays on the device.
 Signing in with Google is optional. It only adds online sync and read-only deck sharing. Any Google account works; an account is created automatically at first sign-in. To delete it: Profile > Delete account.
 ```
 

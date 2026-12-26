@@ -8,9 +8,9 @@ Verificato il 2026-12-24 sulle pagine ufficiali indicate in fondo. Le regole cam
 |---|---|---|---|---|
 | 1 | Uso senza registrazione | Fatto nella 1.6.0 | – | sì |
 | 2 | Eliminare l'account dall'app e da una pagina web | Fatto nella 1.6.0. Funzione online dal 2026-12-24 | sì | sì |
-| 3 | Informativa sulla privacy pubblica | Pagina `/privacy` pronta. Si accende con `PUBLISHER_NAME` e `CONTACT_EMAIL` su Vercel | sì | sì |
+| 3 | Informativa sulla privacy pubblica | Online: `/privacy` risponde dal 2026-12-26 | sì | sì |
 | 4 | Permessi ridotti | Fatto nella 1.6.0: restano fotocamera, rete e quelli delle librerie | sì | – |
-| 5 | AAB con chiave di caricamento | Compilato con una chiave nuova, consegnata alla persona | sì | – |
+| 5 | AAB con chiave di caricamento | Ultimo: 1.8.0 (18). La chiave di caricamento è della persona | sì | – |
 | 6 | Impronta SHA-1 nel client OAuth Android | Da aggiungere: chiave di firma di Google Play. Senza, l'accesso con Google fallisce | sì | – |
 | 7 | Client OAuth iOS e prima prova su iPhone | Da fare: il codice c'è, ma non è mai stato eseguito | – | sì |
 | 8 | Revoca del token di Apple all'eliminazione dell'account | Da fare | – | sì |
@@ -43,7 +43,7 @@ perde i dati**: prima conviene accedere e portarli nell'account. Collezione e ma
 ## Scheda dello store
 
 Categoria: Intrattenimento. Immagine in evidenza: `docs/rilascio/immagine-in-evidenza.png`. Icona: `docs/rilascio/icona-512.png`.
-Schermate: collezione, filtri, carta, elenco mazzi, mazzo, scansione.
+Schermate: collezione, filtri, carta, elenco mazzi, mazzo, partita al tavolo, token.
 
 ### Italiano
 
@@ -60,6 +60,8 @@ Schermate: collezione, filtri, carta, elenco mazzi, mazzo, scansione.
 > • Filtra per colore, tipo, edizione e lingua.
 > • Importa un file CSV o una lista di testo.
 > • Componi mazzi Commander con le carte che possiedi.
+> • Segna punti vita, danni da comandante e segnalini, da solo o per tutto il tavolo.
+> • Tieni in campo i token del tuo mazzo e ritrova le partite giocate.
 > • Usala senza rete e senza registrarti.
 >
 > Con un account, collezione e mazzi ti seguono su ogni dispositivo e puoi mostrare un mazzo a chi vuoi, in sola lettura.
@@ -83,6 +85,8 @@ Schermate: collezione, filtri, carta, elenco mazzi, mazzo, scansione.
 > • Filter by color, type, set and language.
 > • Import a CSV file or a text list.
 > • Build Commander decks with the cards you own.
+> • Track life, commander damage and counters, for yourself or the whole table.
+> • Keep your deck's tokens on the battlefield and look back at the games you played.
 > • Use it offline and without signing up.
 >
 > With an account, your collection and decks follow you on every device, and you can show a deck to anyone you like, read-only.
