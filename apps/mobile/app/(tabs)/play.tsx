@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Alert } from "@/components/alert";
-import { MainButton } from "@/components/buttons";
+import { MainButton, TextButton } from "@/components/buttons";
 import { IconButton } from "@/components/card";
 import { Loading } from "@/components/loading";
 import { ScreenTitle } from "@/components/screen-title";
@@ -122,6 +122,11 @@ function Play({ userId }: { userId: string }) {
           >{t`Segna punti vita, danni da comandante e segnalini: solo i tuoi, o quelli di tutto il tavolo.`}</ThemedText>
         )}
         <MainButton icon="plus" label={t`Nuova partita`} onPress={startNew} />
+        <TextButton
+          icon="appstore"
+          label={t`I miei token`}
+          onPress={() => router.push("/tokens")}
+        />
 
         {played.length > 0 && (
           <>

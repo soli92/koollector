@@ -84,14 +84,17 @@ export function GameCounters(props: {
   );
 }
 
-function Stepper(props: {
+/** `subject`: di chi si parla, per chi usa la lettura dello schermo. */
+export function Stepper(props: {
   label: string;
+  subject?: string;
   detail?: string;
   value: number;
   onChange: (by: number) => void;
 }) {
   const { label, detail, value, onChange } = props;
   const { muted } = useColors();
+  const spoken = props.subject ? `${props.subject}, ${label}` : label;
   return (
     <View style={styles.row}>
       <View style={styles.label}>
@@ -107,7 +110,7 @@ function Stepper(props: {
       </View>
       <IconButton
         icon="minus"
-        label={t`${label}: togli 1`}
+        label={t`${spoken}: togli 1`}
         onPress={() => onChange(-1)}
       />
       <ThemedText aria-live="polite" style={styles.value}>
@@ -115,7 +118,7 @@ function Stepper(props: {
       </ThemedText>
       <IconButton
         icon="plus"
-        label={t`${label}: aggiungi 1`}
+        label={t`${spoken}: aggiungi 1`}
         onPress={() => onChange(1)}
       />
     </View>

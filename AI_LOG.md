@@ -235,3 +235,10 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - Nuova sezione «Partita»: punti vita, danni da comandante, veleno, energia, esperienza, monarca e iniziativa, da soli o per tutto il tavolo (2-6 giocatori, riquadri girati verso chi gioca).
 - Le partite sono nella tabella locale `games`: non si sincronizzano. Passano all'account insieme a carte e mazzi salvati senza.
 - Lo storico conta partite e vittorie di chi usa l'app, in tutto e per mazzo.
+
+## Aggiornamento 2026-12-26 — Token digitali (EP-040)
+
+- «I miei token», dalla sezione «Partita» e dalla partita in corso: i token e gli emblemi che un mazzo puo' creare (campo `all_parts` di Scryfall), la ricerca di qualsiasi altro e le copie di carte.
+- In campo i token uguali stanno in un gruppo con quantita', tappati e segnalini. Il campo si svuota quando inizia una nuova partita.
+- I token di un mazzo si scaricano una volta (tabella locale `deck_tokens`).
+- Ogni richiesta a Scryfall fallisce dopo 15 secondi senza risposta, invece di restare appesa.

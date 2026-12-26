@@ -67,7 +67,9 @@ export default function GameScreen() {
 }
 
 function Playing({ userId, saved }: { userId: string; saved: Game }) {
+  const router = useRouter();
   const { open } = useSections();
+  const openTokens = () => router.push("/tokens");
   const insets = useSafeAreaInsets();
   /** L'ultima e' quella mostrata; le altre servono ad annullare. */
   const [states, setStates] = useState([saved]);
@@ -203,6 +205,11 @@ function Playing({ userId, saved }: { userId: string; saved: Game }) {
               onPress={undo}
             />
             <TextButton
+              icon="appstore"
+              label={t`I miei token`}
+              onPress={openTokens}
+            />
+            <TextButton
               icon="flag"
               label={t`Fine partita`}
               onPress={() => setIsEnding(true)}
@@ -274,6 +281,11 @@ function Playing({ userId, saved }: { userId: string; saved: Game }) {
             label={t`Annulla l’ultima modifica`}
             disabled={!canUndo}
             onPress={undo}
+          />
+          <IconButton
+            icon="appstore"
+            label={t`I miei token`}
+            onPress={openTokens}
           />
           <IconButton
             icon="flag"

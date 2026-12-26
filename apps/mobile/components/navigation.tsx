@@ -24,7 +24,7 @@ const SECTIONS: Section[] = [
 /** La sezione a cui appartiene una schermata aperta sopra le altre. */
 function sectionOf(pathname: string): Section["href"] {
   if (["/decks", "/deck", "/import-decks"].includes(pathname)) return "/decks";
-  if (["/play", "/game", "/new-game"].includes(pathname)) return "/play";
+  if (["/play", "/game", "/new-game", "/tokens"].includes(pathname)) return "/play";
   return pathname === "/profile" || pathname === "/settings" ? pathname : "/";
 }
 

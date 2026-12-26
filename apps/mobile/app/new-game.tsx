@@ -21,6 +21,7 @@ import {
   type Seat,
 } from "@/src/game/game";
 import { listGames, removeGame, saveGame } from "@/src/game/store";
+import { saveBoard } from "@/src/game/tokenStore";
 import { useColors, useTheme } from "@/src/theme/ThemeContext";
 import { t } from "@/src/i18n/t";
 
@@ -102,6 +103,7 @@ function NewGame({ userId }: { userId: string }) {
       for (const game of await listGames(userId)) {
         if (!game.endedAt) await removeGame(userId, game.id);
       }
+      await saveBoard(userId, { deckId: named[ME].deckId, groups: [] });
       await saveGame(userId, newGame(randomUUID(), mode, life, named));
       router.replace("/game");
     } catch (e) {

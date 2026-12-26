@@ -56,3 +56,23 @@ test("il retro e' la stessa stampa dall'altro lato", () => {
   assert.equal(imageAt(backOf(front), "normal"), "https://cards.scryfall.io/normal/back/6/9/6904.jpg?1");
   assert.equal(backOf(null), null);
 });
+
+test("una richiesta appesa fallisce da sola, e si puo' annullare prima", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  t.mock.method(globalThis, "fetch", (_: string, { signal }: RequestInit) =>
+    new Promise((_, reject) => {
+      const stop = () => reject(new Error("interrotta"));
+      if (signal!.aborted) stop();
+      signal!.addEventListener("abort", stop);
+    })
+  );
+  const { findByName } = await import("./scryfall");
+  const hanging = assert.rejects(findByName("Opt"), /interrotta/);
+  t.mock.timers.tick(15_000);
+  await hanging;
+
+  const controller = new AbortController();
+  const cancelled = assert.rejects(findByName("Opt", controller.signal), /interrotta/);
+  controller.abort();
+  await cancelled;
+});
