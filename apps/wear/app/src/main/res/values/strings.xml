@@ -3,8 +3,7 @@
     <string name="app_name" translatable="false">Koollector</string>
     <string name="me">Me</string>
     <string name="player">Player %1$d</string>
-    <string name="players">Players</string>
-    <string name="life">Life</string>
+    <string name="players">players</string>
     <string name="start">Start</string>
     <string name="back">Back</string>
     <string name="undo">Undo</string>
@@ -33,5 +32,9 @@
     <string name="won">%1$s won</string>
     <string name="i_won">You won</string>
     <string name="no_winner">No winner</string>
-    <string name="goes_to_phone">Saved. Open Koollector on your phone for the history.</string>
+    <string name="goes_to_phone">For the history, open</string>
+    <string name="fewer">One player fewer</string>
+    <string name="more">One player more</string>
+    <string name="lives">%1$d life</string>
+    <string name="open_phone">Koollector on your phone</string>
 </resources>

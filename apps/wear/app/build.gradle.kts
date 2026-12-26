@@ -16,8 +16,8 @@ android {
         minSdk = 30
         targetSdk = 35
         // Google Play non accetta due pacchetti con lo stesso numero: quelli dell'orologio partono da un milione.
-        versionCode = 1_000_002
-        versionName = "1.1.0"
+        versionCode = 1_000_003
+        versionName = "1.1.1"
     }
 
     signingConfigs {

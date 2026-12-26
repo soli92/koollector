@@ -76,7 +76,7 @@ class ScoreViewTest {
         val t = Table(nameFor = { if (it == 0) "Io" else "Giocatore ${it + 1}" })
         val v = view(t)
         v.shot("01-inizio")
-        v.press(Action.PLAYERS, 5); v.press(Action.START_LIFE, 40); v.press(Action.START)
+        v.press(Action.PLAYERS, 5); assertEquals(5, t.players); v.press(Action.START_LIFE, 40); v.press(Action.START)
         v.press(Action.DOWN); v.press(Action.DOWN); v.press(Action.UP)
         assertEquals(39, t.value)
         v.press(Action.SEAT, 2); v.press(Action.DOWN)
@@ -116,6 +116,58 @@ class ScoreViewTest {
         assertEquals(30, t.value)
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3))
         assertEquals(30, t.value)
+    }
+
+    private fun ScoreView.swipe() {
+        touch(MotionEvent.ACTION_DOWN, PX * .3f, PX * .6f)
+        for (i in 1..8) touch(MotionEvent.ACTION_MOVE, PX * (.3f + .06f * i), PX * .6f)
+        touch(MotionEvent.ACTION_UP, PX * .78f, PX * .6f)
+    }
+
+    @Test fun `scorrendo si torna indietro, dalla partita si esce, e i punti non cambiano`() {
+        val t = Table(game(4))
+        var isClosed = false
+        val v = ScoreView(context, t, {}, { isClosed = true }).apply { layout(0, 0, PX, PX) }
+        t.tap(Action.POISON, 0, 0)
+        v.swipe()
+        assertEquals(Screen.LIFE, t.screen); assertFalse(isClosed); assertEquals(0, t.now.players[0].poison)
+        v.swipe()
+        assertTrue(isClosed); assertEquals(40, t.value)
+    }
+
+    /** 192 dp e' lo schermo piu' piccolo ammesso: 400 unita' di disegno, quindi 48 dp sono 100. */
+    @Test fun `i pulsanti sono grandi e nessuno si sovrappone o esce dal bordo`() {
+        val t = Table(game(6))
+        val v = view(t)
+        for (open in listOf(Action.NEW_GAME, Action.GAME_MENU, Action.FINISH)) {
+            t.tap(open, 0, 0)
+            if (t.screen == Screen.WINNER) t.tap(Action.SEAT, 0, 0)
+            val all = v.targets().filter { it.action != Action.BACK }
+            for (a in all) {
+                for (y in listOf(a.box.centerY() - 49.5f, a.box.centerY() + 49.5f)) assertEquals(a.label, a.action, v.targetAt(a.box.centerX() * PX / 400, y * PX / 400)?.action)
+                assertTrue("${a.label} ${a.box}", a.box.height() >= 94 && a.box.width() >= 94)
+                // Il punto piu' lontano di un pulsante arrotondato.
+                val r = a.box.height() / 2
+                val x = maxOf(Math.abs(a.box.left + r - 200), Math.abs(a.box.right - r - 200))
+                assertTrue("${a.label} esce dal bordo", Math.hypot(x.toDouble(), a.box.centerY() - 200.0) + r <= 200)
+                for (b in all) assertTrue("${a.label} su ${b.label}", a === b || !android.graphics.RectF.intersects(a.box, b.box))
+            }
+        }
+        t.tap(Action.UNDO, 0, 0); t.tap(Action.SEAT, 0, 0)
+        assertEquals(Screen.PLAYER_MENU, t.screen)
+        for (a in v.targets().drop(1)) assertTrue(a.label, a.box.height() >= 94 && v.targetAt(a.box.centerX() * PX / 400, a.box.centerY() * PX / 400) == a)
+    }
+
+    @Test fun `con i caratteri piu' grandi`() {
+        context.resources.configuration.fontScale = 1.24f
+        val t = Table(readGame(JSONObject(javaClass.getResource("/partita.json")!!.readText())))
+        val v = view(t)
+        v.shot("20-grandi-partita")
+        t.tap(Action.SEAT, 0, 0); v.shot("21-grandi-menu")
+        t.tap(Action.COMMANDER, 0, 0); v.shot("22-grandi-comandante")
+        t.tap(Action.NEW_GAME, 0, 0); v.shot("23-grandi-inizio")
+        t.tap(Action.BACK, 0, 0); t.tap(Action.FINISH, 0, 0); t.tap(Action.NO_WINNER, 0, 0); v.shot("24-grandi-fine")
+        context.resources.configuration.fontScale = 1f
     }
 
     @Test fun `il dito che scivola via non conta`() {
@@ -226,4 +278,24 @@ class ScoreViewTest {
         t.tap(Action.POISON, 0, 0); t.change(3, 0)
         v.shot("10-veleno")
     }
+
+    /** Le immagini della scheda di Google Play, in `build/schermate/store`. */
+    private fun store(folder: String, vararg names: String) {
+        val t = Table(newGame(names.map { Seat(it) }, 40))
+        val v = view(t)
+        fun shot(name: String) = v.shot("store/$folder/$name")
+        File("build/schermate/store/$folder").mkdirs()
+        for ((i, by) in listOf(-9, -22, 3, -14).withIndex()) { t.tap(Action.SEAT, i, 0); if (t.screen == Screen.PLAYER_MENU) t.tap(Action.BACK, 0, 0); t.change(by, 0) }
+        t.tap(Action.SEAT, 1, 0); t.tap(Action.SEAT, 1, 0); t.tap(Action.MONARCH, 0, 0)
+        if (t.screen == Screen.PLAYER_MENU) t.tap(Action.BACK, 0, 0)
+        t.tap(Action.SEAT, 0, 0); shot("1-partita")
+        t.tap(Action.SEAT, 0, 0); shot("3-menu")
+        t.tap(Action.COMMANDER, 0, 0); t.tap(Action.SEAT, 3, 0); t.change(8, 0); shot("2-comandante")
+        t.tap(Action.FINISH, 0, 0); t.tap(Action.SEAT, 0, 0); shot("5-fine")
+        t.tap(Action.NEW_GAME, 0, 0); shot("4-inizio")
+    }
+
+    @Test fun `immagini per lo store in italiano`() = store("it", "Io", "Anna", "Luca", "Sara")
+
+    @Test @Config(qualifiers = "en") fun `immagini per lo store in inglese`() = store("en", "Me", "Anna", "Luke", "Sara")
 }

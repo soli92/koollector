@@ -261,3 +261,9 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - `Game.rev` cresce a ogni modifica: tra due copie vale la piu' alta; a parita' eliminazione, poi telefono. Chi riceve una partita finita o eliminata la salva e toglie il dato.
 - Il formato e' uno solo: `apps/wear/app/src/test/resources/partita.json` e' letto dai test di tutte e due le app. Un campo nuovo in `Game` va aggiunto li' e in `Game.kt`.
 - `res/raw/keep.xml` protegge `android_wear_capabilities`: senza, la riduzione del pacchetto la toglie e il telefono non vede l'orologio.
+
+## Aggiornamento 2026-12-26 — Orologio 1.1.1 per la revisione di Google Play
+
+- Scorrere verso destra torna indietro e dalla partita esce; la partita resta salvata. Lo gestisce `ScoreView`, non `windowSwipeToDismiss`: cosi' il gesto non toglie punti.
+- Pulsanti e testi ingranditi secondo la guida alla qualita' di Wear OS; i testi seguono la dimensione scelta nelle impostazioni. Regole in `apps/wear/README.md`.
+- Materiale e passi per lo store in `docs/rilascio`.
