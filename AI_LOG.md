@@ -242,3 +242,9 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - In campo i token uguali stanno in un gruppo con quantita', tappati e segnalini. Il campo si svuota quando inizia una nuova partita.
 - I token di un mazzo si scaricano una volta (tabella locale `deck_tokens`).
 - Ogni richiesta a Scryfall fallisce dopo 15 secondi senza risposta, invece di restare appesa.
+
+## Aggiornamento 2026-12-26 — Campo dei token (1.9.0) e mana nei mazzi composti
+
+- Token: i gruppi si distinguono per contenuto (`keyOf`) e si dividono e riuniscono da soli. `readBoard` legge anche i campi salvati prima della 1.9.0.
+- `card_details.produces`: mana prodotto, da Scryfall. NULL nelle righe precedenti; si completa solo per le terre dei mazzi composti nell'app, all'apertura del mazzo.
+- Il dato non entra nel mazzo salvato: vale anche per quelli già composti e per quelli condivisi. Se manca una terra, la sezione sul mana non si mostra.
