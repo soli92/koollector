@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name" translatable="false">Koollector</string>
     <string name="me">Me</string>
-    <string name="player">P%1$d</string>
+    <string name="player">Player %1$d</string>
     <string name="players">Players</string>
     <string name="life">Life</string>
     <string name="start">Start</string>
@@ -26,4 +26,12 @@
     <string name="say_selected">selected</string>
     <string name="add">Add 1. Now %1$d</string>
     <string name="remove">Take away 1. Now %1$d</string>
+    <string name="short_player">P%1$d</string>
+    <string name="finish">End game</string>
+    <string name="who_won">Who won?</string>
+    <string name="nobody">Nobody</string>
+    <string name="won">%1$s won</string>
+    <string name="i_won">You won</string>
+    <string name="no_winner">No winner</string>
+    <string name="goes_to_phone">Saved. Open Koollector on your phone for the history.</string>
 </resources>

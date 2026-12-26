@@ -20,9 +20,10 @@ import {
   type Game,
   type Seat,
 } from "@/src/game/game";
-import { listGames, removeGame, saveGame } from "@/src/game/store";
+import { listGames } from "@/src/game/store";
 import { EMPTY_BOARD } from "@/src/game/tokens";
 import { saveBoard } from "@/src/game/tokenStore";
+import { dropGame, keepGame } from "@/src/game/watch";
 import { HAS_MOUSE } from "@/src/layout/pointer";
 import { evenColumns } from "@/src/layout/sizeClass";
 import { useColors, useTheme } from "@/src/theme/ThemeContext";
@@ -100,10 +101,10 @@ function NewGame({ userId }: { userId: string }) {
       }));
       // Una sola partita in corso: chi arriva qui ha gia' confermato di lasciare l'altra.
       for (const game of await listGames(userId)) {
-        if (!game.endedAt) await removeGame(userId, game.id);
+        if (!game.endedAt) await dropGame(userId, game);
       }
       await saveBoard(userId, { ...EMPTY_BOARD, deckId: named[ME].deckId });
-      await saveGame(userId, newGame(randomUUID(), mode, life, named));
+      await keepGame(userId, newGame(randomUUID(), mode, life, named));
       router.replace("/game");
     } catch (e) {
       console.warn("start game", e);

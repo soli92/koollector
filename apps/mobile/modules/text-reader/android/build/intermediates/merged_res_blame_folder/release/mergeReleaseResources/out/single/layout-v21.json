@@ -1,0 +1,18 @@
+[
+    {
+        "merged": "com.koollector.textreader.text-reader-release-3:/layout-v21/notification_template_icon_group.xml",
+        "source": "com.koollector.textreader.text-reader-core-1.9.0-6:/layout-v21/notification_template_icon_group.xml"
+    },
+    {
+        "merged": "com.koollector.textreader.text-reader-release-3:/layout-v21/notification_action.xml",
+        "source": "com.koollector.textreader.text-reader-core-1.9.0-6:/layout-v21/notification_action.xml"
+    },
+    {
+        "merged": "com.koollector.textreader.text-reader-release-3:/layout-v21/notification_template_custom_big.xml",
+        "source": "com.koollector.textreader.text-reader-core-1.9.0-6:/layout-v21/notification_template_custom_big.xml"
+    },
+    {
+        "merged": "com.koollector.textreader.text-reader-release-3:/layout-v21/notification_action_tombstone.xml",
+        "source": "com.koollector.textreader.text-reader-core-1.9.0-6:/layout-v21/notification_action_tombstone.xml"
+    }
+]

@@ -13,6 +13,7 @@ import java.time.Duration
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,6 +31,8 @@ private const val PX = 432
 class ScoreViewTest {
     private val context get() = RuntimeEnvironment.getApplication()
     private var buzz = Buzz.NONE
+
+    private fun again() = Store(context).load().let { Table(it.lastOrNull(), it.dropLast(1)) }
 
     private fun view(table: Table) = ScoreView(context, table, { buzz = it }, {}).apply { layout(0, 0, PX, PX) }
 
@@ -60,7 +63,7 @@ class ScoreViewTest {
 
     @Test fun `ogni spicchio si tocca al centro e vicino ai bordi`() {
         for (n in PLAYERS) {
-            val v = view(Table(newGame(n, 40)))
+            val v = view(Table(game(n)))
             for (i in 0 until n) for (off in listOf(-.45, 0.0, .45)) for (r in listOf(.6, .75, .97)) {
                 val a = PI / 2 + (i + off) * 2 * PI / n
                 val at = v.targetAt((PX / 2 * (1 + r * cos(a))).toFloat(), (PX / 2 * (1 + r * sin(a))).toFloat())
@@ -70,22 +73,22 @@ class ScoreViewTest {
     }
 
     @Test fun `una partita intera con le dita`() {
-        val t = Table()
+        val t = Table(nameFor = { if (it == 0) "Io" else "Giocatore ${it + 1}" })
         val v = view(t)
         v.shot("01-inizio")
         v.press(Action.PLAYERS, 5); v.press(Action.START_LIFE, 40); v.press(Action.START)
         v.press(Action.DOWN); v.press(Action.DOWN); v.press(Action.UP)
         assertEquals(39, t.value)
         v.press(Action.SEAT, 2); v.press(Action.DOWN)
-        assertEquals(39, t.game.players[2].life)
+        assertEquals(39, t.now.players[2].life)
         v.press(Action.SEAT, 2)
         v.shot("02-menu-giocatore")
         v.press(Action.MONARCH)
         v.press(Action.SEAT, 2); v.press(Action.COMMANDER); v.press(Action.SEAT, 4)
         repeat(14) { v.press(Action.UP) }
         v.shot("03-comandante")
-        assertEquals(14, t.game.players[2].commander[4])
-        assertEquals(25, t.game.players[2].life)
+        assertEquals(14, t.now.players[2].commander[4])
+        assertEquals(25, t.now.players[2].life)
         repeat(7) { v.press(Action.UP) }
         assertEquals(Buzz.LONG, buzz)
         v.press(Action.SEAT, 2); v.press(Action.SEAT, 0)
@@ -101,7 +104,7 @@ class ScoreViewTest {
     }
 
     @Test fun `tenendo premuto si va di 5 in 5 e il rilascio non conta`() {
-        val t = Table(newGame(2, 40))
+        val t = Table(game(2))
         val v = view(t)
         // La ripetizione parte solo in una finestra vera.
         Robolectric.buildActivity(android.app.Activity::class.java).setup().get().setContentView(v)
@@ -116,7 +119,7 @@ class ScoreViewTest {
     }
 
     @Test fun `il dito che scivola via non conta`() {
-        val t = Table(newGame(4, 40))
+        val t = Table(game(4))
         val v = view(t)
         v.touch(MotionEvent.ACTION_DOWN, PX / 2f, PX * .35f)
         v.touch(MotionEvent.ACTION_MOVE, PX / 2f, PX * .05f)
@@ -126,7 +129,7 @@ class ScoreViewTest {
     }
 
     @Test fun `la ghiera aggiunge in senso orario, anche a frazioni di scatto`() {
-        val t = Table(newGame(4, 40))
+        val t = Table(game(4))
         val v = view(t)
         v.turn(-1f); assertEquals(41, t.value)
         v.turn(2f); assertEquals(39, t.value)
@@ -135,10 +138,10 @@ class ScoreViewTest {
     }
 
     @Test fun `la partita si ritrova riaprendo l'app, con le mosse da annullare`() {
-        val t = Table(newGame(3, 40))
+        val t = Table(game(3))
         t.change(-4, 0); t.tap(Action.MONARCH, 0, 0); t.tap(Action.COMMANDER, 0, 0); t.change(3, 0)
         Store(context).save(t)
-        val again = Store(context).load()
+        val again = again()
         assertEquals(t.game, again.game)
         assertEquals(t.history, again.history)
         assertEquals(Screen.LIFE, again.screen)
@@ -146,7 +149,7 @@ class ScoreViewTest {
 
     @Test fun `dati salvati illeggibili fanno ripartire da capo`() {
         context.getSharedPreferences("partita", 0).edit().putString("partite", "[{]").commit()
-        assertEquals(Screen.SETUP, Store(context).load().screen)
+        assertEquals(Screen.SETUP, again().screen)
     }
 
     @Test fun `l'app si apre, salva e ritrova la partita`() {
@@ -156,25 +159,25 @@ class ScoreViewTest {
         v.perform(v.targets().first { it.action == Action.START })
         v.perform(v.targets().first { it.action == Action.DOWN })
         first.pause().stop().destroy()
-        assertEquals(39, Store(context).load().value)
+        assertEquals(39, again().value)
     }
 
     @Test fun `a basso consumo i tocchi non contano, al risveglio si'`() {
-        Store(context).save(Table(newGame(4, 40)))
+        Store(context).save(Table(game(4)))
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val v = (activity.findViewById<android.view.ViewGroup>(android.R.id.content)).getChildAt(0) as ScoreView
         val watch = WearableActivityController.callback!!
         watch.onEnterAmbient(android.os.Bundle()); watch.onUpdateAmbient()
         assertEquals(1, v.ambientShift)
         v.press(v.width / 2f, v.height * .65f)
-        assertEquals(40, Store(context).load().value)
+        assertEquals(40, again().value)
         watch.onExitAmbient()
         v.press(v.width / 2f, v.height * .65f)
-        assertEquals(39, Store(context).load().value)
+        assertEquals(39, again().value)
     }
 
     @Test fun `il tasto indietro apre il menu e poi torna alla partita`() {
-        Store(context).save(Table(newGame(4, 40)))
+        Store(context).save(Table(game(4)))
         val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val v = (activity.findViewById<android.view.ViewGroup>(android.R.id.content)).getChildAt(0) as ScoreView
         activity.onBackPressedDispatcher.onBackPressed()
@@ -186,8 +189,35 @@ class ScoreViewTest {
         assertTrue(activity.isFinishing)
     }
 
+    @Test fun `la partita del telefono si legge e si riscrive senza perdere nulla`() {
+        val text = javaClass.getResource("/partita.json")!!.readText()
+        val read = readGame(JSONObject(text))
+        assertEquals(12, read.rev); assertEquals(4, read.players[0].energy); assertEquals(1, read.initiative)
+        assertEquals(read, readGame(read.toJson()))
+        fun keys(json: JSONObject): Set<String> = json.keys().asSequence().toSet()
+        val written = read.toJson()
+        assertEquals(keys(JSONObject(text)), keys(written))
+        assertEquals(keys(JSONObject(text).getJSONArray("players").getJSONObject(0)), keys(written.getJSONArray("players").getJSONObject(0)))
+
+        val t = Table(read)
+        val v = view(t)
+        v.shot("11-nomi-dal-telefono")
+        t.tap(Action.SEAT, 0, 0); t.tap(Action.COMMANDER, 0, 0)
+        v.shot("12-comandante-nomi")
+        t.tap(Action.FINISH, 0, 0)
+        v.shot("13-chi-ha-vinto")
+        v.press(Action.SEAT, 1)
+        assertEquals(1, t.now.winner)
+        v.shot("14-fine")
+        v.press(Action.UNDO)
+        assertEquals(Screen.LIFE, t.screen)
+        v.press(PX / 2f, PX * .02f) // tra due spicchi non succede nulla di strano
+        t.tap(Action.FINISH, 0, 0); v.press(PX / 2f, PX * .65f)
+        assertNull(t.now.winner); assertEquals(Screen.ENDED, t.screen)
+    }
+
     @Test @Config(qualifiers = "en") fun `sei giocatori in inglese, numeri lunghi`() {
-        val t = Table(newGame(6, 40))
+        val t = Table(game(6))
         val v = view(t)
         t.change(-52, 0); t.tap(Action.SEAT, 1, 0); t.change(960, 0)
         v.shot("08-sei-giocatori")

@@ -35,6 +35,9 @@ private const val OUTER = 196f
 private const val INNER = 118f
 private const val CENTER = 108f
 private const val REPEAT_MS = 420L
+private val UPPER = RectF(MID - CENTER, MID - CENTER, MID + CENTER, MID)
+private val LOWER = RectF(MID - CENTER, MID, MID + CENTER, MID + CENTER)
+private val RING = listOf(Screen.LIFE, Screen.COMMANDER, Screen.POISON, Screen.WINNER)
 
 private val BRIGHT = intArrayOf(0xFFFF9A6B.toInt(), 0xFF7CC4FF.toInt(), 0xFFFFD84D.toInt(), 0xFFC9A2FF.toInt(), 0xFF7FE0B0.toInt(), 0xFFFF9EC4.toInt())
 private val DEEP = intArrayOf(0xFF5A2A16.toInt(), 0xFF173C5C.toInt(), 0xFF544407.toInt(), 0xFF3C2563.toInt(), 0xFF12452F.toInt(), 0xFF5C1F3A.toInt())
@@ -81,10 +84,16 @@ class ScoreView(
 
     // ---- Zone ----
 
-    private fun name(player: Int) = if (player == 0) text(R.string.me) else text(R.string.player, player + 1)
+    /** Solo dove una partita c'e' di sicuro: in tutte le schermate tranne quella iniziale. */
+    private val game get() = table.game!!
+
+    /** I nomi assegnati dall'app, nelle due lingue, si accorciano: «Giocatore 2» non sta in uno spicchio. */
+    private fun name(player: Int) = game.players[player].seat.name.let {
+        if (it == "Giocatore ${player + 1}" || it == "Player ${player + 1}") text(R.string.short_player, player + 1) else it
+    }
     private fun text(id: Int, vararg args: Any) = resources.getString(id, *args)
     private fun box(x: Float, y: Float, w: Float, h: Float) = RectF(x - w / 2, y, x + w / 2, y + h)
-    private fun angle(player: Int) = PI / 2 + player * 2 * PI / table.game.players.size
+    private fun angle(player: Int) = PI / 2 + player * 2 * PI / game.players.size
 
     fun targets(): List<Target> = when (table.screen) {
         Screen.SETUP -> PLAYERS.map { Target(Action.PLAYERS, it, "$it", box(MID + (it - 4) * 70f, 88f, 64f, 64f)) } +
@@ -92,35 +101,45 @@ class ScoreView(
             Target(Action.START, 0, text(R.string.start), box(MID, 282f, 210f, 74f))
         Screen.PLAYER_MENU -> listOf(
             Target(Action.COMMANDER, 0, text(R.string.commander), box(MID, 56f, 292f, 72f)),
-            Target(Action.POISON, 0, text(R.string.poison, table.game.players[table.selected].poison), box(MID - 90, 136f, 174f, 72f)),
-            Target(Action.MONARCH, 0, text(if (table.game.monarch == table.selected) R.string.monarch_on else R.string.monarch), box(MID + 90, 136f, 174f, 72f)),
+            Target(Action.POISON, 0, text(R.string.poison, game.players[table.selected].poison), box(MID - 90, 136f, 174f, 72f)),
+            Target(Action.MONARCH, 0, text(if (game.monarch == table.selected) R.string.monarch_on else R.string.monarch), box(MID + 90, 136f, 174f, 72f)),
             Target(Action.UNDO, 0, text(R.string.undo), box(MID - 88, 216f, 170f, 72f)),
             Target(Action.GAME_MENU, 0, text(R.string.game), box(MID + 88, 216f, 170f, 72f)),
             Target(Action.BACK, 0, text(R.string.back), box(MID, 296f, 190f, 70f)),
         )
         Screen.GAME_MENU -> listOf(
             Target(Action.UNDO, 0, text(R.string.undo), box(MID, 48f, 260f, 72f)),
-            Target(Action.NEW_GAME, 0, text(R.string.new_game), box(MID, 128f, 340f, 72f)),
-            Target(Action.QUIT, 0, text(R.string.quit), box(MID, 208f, 340f, 72f)),
+            Target(Action.FINISH, 0, text(R.string.finish), box(MID, 128f, 340f, 72f)),
+            Target(Action.NEW_GAME, 0, text(R.string.new_game), box(MID - 82, 208f, 190f, 72f)),
+            Target(Action.QUIT, 0, text(R.string.quit), box(MID + 99, 208f, 156f, 72f)),
             Target(Action.BACK, 0, text(R.string.back), box(MID, 288f, 230f, 72f)),
         )
-        else -> table.game.players.indices.map { i ->
+        Screen.ENDED -> listOf(
+            Target(Action.NEW_GAME, 0, text(R.string.new_game), box(MID, 212f, 300f, 74f)),
+            Target(Action.UNDO, 0, text(R.string.undo), box(MID - 68, 294f, 130f, 66f)),
+            Target(Action.QUIT, 0, text(R.string.quit), box(MID + 68, 294f, 130f, 66f)),
+        )
+        else -> game.players.indices.map { i ->
             val a = angle(i)
             Target(Action.SEAT, i, sayPlayer(i), box((MID + 157 * cos(a)).toFloat(), (MID + 157 * sin(a)).toFloat() - 38, 76f, 76f))
-        } + listOf(
-            Target(Action.UP, 0, text(R.string.add, table.value), RectF(MID - CENTER, MID - CENTER, MID + CENTER, MID)),
-            Target(Action.DOWN, 0, text(R.string.remove, table.value), RectF(MID - CENTER, MID, MID + CENTER, MID + CENTER)),
+        } + if (table.screen == Screen.WINNER) listOf(
+            Target(Action.BACK, 0, text(R.string.back), UPPER),
+            Target(Action.NO_WINNER, 0, text(R.string.no_winner), LOWER),
+        ) else listOf(
+            Target(Action.UP, 0, text(R.string.add, table.value), UPPER),
+            Target(Action.DOWN, 0, text(R.string.remove, table.value), LOWER),
         )
     }
 
     private fun sayPlayer(i: Int): String {
+        if (table.screen == Screen.WINNER) return name(i)
         val isSource = table.screen == Screen.COMMANDER
         if (isSource && i == table.selected) return text(R.string.back)
-        val p = table.game.players[i]
+        val p = game.players[i]
         return listOfNotNull(
-            if (isSource) text(R.string.say_commander, name(i), table.game.players[table.selected].commander[i])
+            if (isSource) text(R.string.say_commander, name(i), game.players[table.selected].commander[i])
             else text(R.string.say_life, name(i), p.life),
-            text(R.string.say_monarch).takeIf { table.game.monarch == i },
+            text(R.string.say_monarch).takeIf { game.monarch == i },
             p.defeat?.let(::why).takeIf { !isSource },
             text(R.string.say_selected).takeIf { i == if (isSource) table.source else table.selected },
         ).joinToString()
@@ -141,15 +160,15 @@ class ScoreView(
         val x = (px - width / 2f) / scale + MID
         val y = (py - height / 2f) / scale + MID
         val all = targets()
-        if (table.screen !in listOf(Screen.LIFE, Screen.COMMANDER, Screen.POISON)) {
+        if (table.screen !in RING) {
             return all.firstOrNull { it.box.contains(x, y) }
         }
         val dx = x - MID
         val dy = y - MID
-        if (hypot(dx, dy) <= (INNER + CENTER) / 2) return all.first { it.action == if (dy < 0) Action.UP else Action.DOWN }
-        val step = 2 * PI / table.game.players.size
+        if (hypot(dx, dy) <= (INNER + CENTER) / 2) return all.first { it.box === if (dy < 0) UPPER else LOWER }
+        val step = 2 * PI / game.players.size
         val turn = (atan2(dy, dx).toDouble() - PI / 2 + step / 2 + 4 * PI) % (2 * PI)
-        return all[(turn / step).toInt().coerceAtMost(table.game.players.lastIndex)]
+        return all[(turn / step).toInt().coerceAtMost(game.players.lastIndex)]
     }
 
     // ---- Comandi ----
@@ -160,6 +179,13 @@ class ScoreView(
             change(if (pressed?.action == Action.UP) 5 else -5)
             postDelayed(this, REPEAT_MS)
         }
+    }
+
+    /** La partita e' cambiata dal telefono. */
+    fun refresh() {
+        release()
+        invalidate()
+        access.invalidateRoot()
     }
 
     private fun change(by: Int) = done(table.change(by, SystemClock.elapsedRealtime()))
@@ -253,39 +279,58 @@ class ScoreView(
             Screen.PLAYER_MENU, Screen.GAME_MENU -> if (shift == null) {
                 val color = if (table.screen == Screen.PLAYER_MENU) DEEP[table.selected] else GREY
                 if (table.screen == Screen.PLAYER_MENU) {
-                    write(canvas, name(table.selected), MID, 42f, 26f, BRIGHT[table.selected], bold)
+                    write(canvas, short(name(table.selected), 26f, 190f), MID, 42f, 26f, BRIGHT[table.selected], bold)
                 }
                 for (t in targets()) {
                     val off = t.action == Action.UNDO && table.history.isEmpty()
                     pill(canvas, t, if (t.action == Action.BACK) GREY else color, if (off) 0xFF8A8286.toInt() else WHITE, 25f)
                 }
             } else board(canvas, true)
+            Screen.ENDED -> {
+                val winner = game.winner
+                val title = if (winner == null) text(R.string.no_winner) else if (winner == 0) text(R.string.i_won) else text(R.string.won, name(winner))
+                write(canvas, title, MID, 98f, 34f, if (winner == null || shift != null) WHITE else BRIGHT[winner], bold, 270f)
+                if (shift == null) {
+                    val note = text(R.string.goes_to_phone).split(". ")
+                    write(canvas, note[0] + ".", MID, 144f, 22f, SOFT, medium)
+                    write(canvas, note[1], MID, 178f, 22f, SOFT, medium, 350f)
+                    for (t in targets()) pill(canvas, t, if (t.action == Action.NEW_GAME) BRIGHT[0] else GREY, if (t.action == Action.NEW_GAME) DARK else WHITE, 25f)
+                }
+            }
             else -> board(canvas, shift != null)
         }
     }
 
     private fun board(canvas: Canvas, isAmbient: Boolean) {
-        table.game.players.indices.forEach { seat(canvas, it, isAmbient) }
-        val p = table.game.players[table.selected]
+        game.players.indices.forEach { seat(canvas, it, isAmbient) }
+        val p = game.players[table.selected]
         val by = table.screen
         val isCommander = by == Screen.COMMANDER
         val color = BRIGHT[if (isCommander) table.source else table.selected]
         if (!isAmbient) {
-            for (action in listOf(Action.UP, Action.DOWN)) {
+            for (box in listOf(UPPER, LOWER)) {
                 paint.style = Paint.Style.FILL
-                paint.color = if (pressed?.action == action) GREY else PANEL
+                paint.color = if (pressed?.box === box) GREY else PANEL
                 canvas.drawArc(
-                    RectF(MID - CENTER, MID - CENTER, MID + CENTER, MID + CENTER).apply { offset(0f, if (action == Action.UP) -1f else 1f) },
-                    if (action == Action.UP) 180f else 0f, 180f, true, paint,
+                    RectF(MID - CENTER, MID - CENTER, MID + CENTER, MID + CENTER).apply { offset(0f, if (box === UPPER) -1f else 1f) },
+                    if (box === UPPER) 180f else 0f, 180f, true, paint,
                 )
             }
-            write(canvas, "+", MID, 128f, 40f, WHITE, bold)
-            write(canvas, "−", MID, 298f, 40f, WHITE, bold)
+            if (table.screen != Screen.WINNER) {
+                write(canvas, "+", MID, 128f, 40f, WHITE, bold)
+                write(canvas, "−", MID, 298f, 40f, WHITE, bold)
+            }
+        }
+        if (table.screen == Screen.WINNER) {
+            write(canvas, text(R.string.back), MID, 150f, 22f, SOFT, medium)
+            write(canvas, text(R.string.who_won), MID, 210f, 30f, WHITE, bold)
+            write(canvas, text(R.string.nobody), MID, 266f, 24f, WHITE, medium)
+            return
         }
         val title = when (by) {
-            Screen.COMMANDER -> "${name(table.source)} → ${name(table.selected)}"
-            Screen.POISON -> text(R.string.poison_of, name(table.selected))
-            else -> name(table.selected)
+            Screen.COMMANDER -> "${short(name(table.source), 21f, 74f)} → ${short(name(table.selected), 21f, 74f)}"
+            Screen.POISON -> text(R.string.poison_of, short(name(table.selected), 21f, 100f))
+            else -> short(name(table.selected), 21f, 180f)
         }
         val out = p.defeat
         val note = when (by) {
@@ -301,11 +346,12 @@ class ScoreView(
     private fun seat(canvas: Canvas, i: Int, isAmbient: Boolean) {
         val isCommander = table.screen == Screen.COMMANDER
         val isReturn = isCommander && i == table.selected
-        val isOn = i == if (isCommander) table.source else table.selected
+        val isWinner = table.screen == Screen.WINNER
+        val isOn = !isWinner && i == if (isCommander) table.source else table.selected
         val isPressed = pressed?.action == Action.SEAT && pressed?.index == i
-        val isOut = table.game.players[i].defeat != null
+        val isOut = game.players[i].defeat != null
         val mid = Math.toDegrees(angle(i)).toFloat()
-        val half = 180f / table.game.players.size
+        val half = 180f / game.players.size
         // Lo stesso spazio tra uno spicchio e l'altro sul bordo esterno e su quello interno.
         val gapOut = 1.3f
         val gapIn = gapOut * OUTER / INNER
@@ -329,14 +375,18 @@ class ScoreView(
             write(canvas, text(R.string.back), x, y + 7, 19f, WHITE, medium, 70f)
             return
         }
-        val shown = if (isCommander && !isReturn) table.game.players[table.selected].commander[i] else table.game.players[i].life
-        write(canvas, name(i), x, y - 9, 21f, ink, medium)
+        if (isWinner) {
+            write(canvas, short(name(i), 22f, 74f), x, y + 8, 22f, ink, bold)
+            return
+        }
+        val shown = if (isCommander && !isReturn) game.players[table.selected].commander[i] else game.players[i].life
+        write(canvas, short(name(i), 21f, 72f), x, y - 9, 21f, ink, medium)
         val w = write(canvas, "$shown", x, y + 26, 37f, ink, bold, 72f)
         if (isOut && !isCommander) {
             paint.strokeWidth = 4f
             canvas.drawLine(x - w / 2 - 4, y + 13, x + w / 2 + 4, y + 13, paint)
         }
-        if (table.game.monarch == i) crown(canvas, x + 27, y - 24, ink)
+        if (game.monarch == i) crown(canvas, x, y - 43, ink)
     }
 
     private fun crown(canvas: Canvas, x: Float, y: Float, color: Int) {
@@ -356,6 +406,15 @@ class ScoreView(
         val r = target.box.height() / 2
         canvas.drawRoundRect(target.box, r, r, paint)
         write(canvas, target.label, target.box.centerX(), target.box.centerY() + size * .35f, size, if (isPressed) DARK else ink, medium, target.box.width() - 24)
+    }
+
+    /** Un nome lungo si taglia: rimpicciolito non si leggerebbe. */
+    private fun short(text: String, size: Float, max: Float): String {
+        paint.typeface = bold
+        paint.textSize = size
+        if (paint.measureText(text) <= max) return text
+        val dots = paint.measureText("…")
+        return text.take(paint.breakText(text, true, max - dots, null)).trimEnd() + "…"
     }
 
     /** Scrive al centro di `x`, rimpicciolendo se non ci sta; restituisce la larghezza. */

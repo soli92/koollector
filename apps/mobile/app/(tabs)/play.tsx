@@ -12,7 +12,8 @@ import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useAuth } from "@/src/auth/AuthContext";
 import { ME, tally, type Game, type Tally } from "@/src/game/game";
-import { clearHistory, listGames, removeGame } from "@/src/game/store";
+import { clearHistory, listGames } from "@/src/game/store";
+import { dropGame, hasWatch, onWatchGames } from "@/src/game/watch";
 import { useColors, useTheme } from "@/src/theme/ThemeContext";
 import { LANG, t } from "@/src/i18n/t";
 
@@ -43,6 +44,7 @@ function Play({ userId }: { userId: string }) {
   useFocusEffect(
     useCallback(() => {
       void reload();
+      return onWatchGames(() => void reload());
     }, [reload])
   );
   if (!games) {
@@ -110,7 +112,7 @@ function Play({ userId }: { userId: string }) {
                   label={t`Elimina la partita`}
                   onPress={() =>
                     askRemove(t`Eliminare la partita?`, t`Non resterà nello storico.`, () =>
-                      removeGame(userId, current.id)
+                      dropGame(userId, current)
                     )
                   }
                 />
@@ -123,6 +125,12 @@ function Play({ userId }: { userId: string }) {
                 }}>{t`Segna punti vita, danni da comandante e segnalini: solo i tuoi, o quelli di tutto il tavolo.`}</ThemedText>
             )}
             <MainButton icon="plus" label={t`Nuova partita`} onPress={startNew} />
+            {hasWatch() && (
+              <ThemedText
+                style={{
+                  color: colors.muted,
+                }}>{t`Orologio collegato: segui la stessa partita da qui e dal polso.`}</ThemedText>
+            )}
             <TextButton
               icon="appstore"
               label={t`I miei token`}
@@ -159,7 +167,7 @@ function Play({ userId }: { userId: string }) {
                     label={t`Elimina la partita del ${day(game.startedAt)}`}
                     onPress={() =>
                       askRemove(t`Eliminare la partita dallo storico?`, day(game.startedAt), () =>
-                        removeGame(userId, game.id)
+                        dropGame(userId, game)
                       )
                     }
                   />

@@ -1,0 +1,34 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.koollector.watch-mergeReleaseResources-1:/values-en-rAU/values-en-rAU.xml",
+            "map": [
+                {
+                    "source": "/root/.gradle/caches/8.14.3/transforms/5940b30156295aa3a00d70fcda54ff38/transformed/core-1.2.0/res/values-en-rAU/values-en-rAU.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "100",
+                        "endOffsets": "151"
+                    }
+                }
+            ]
+        },
+        {
+            "outputFile": "com.koollector.watch-release-3:/values-en-rAU/values-en-rAU.xml",
+            "map": [
+                {
+                    "source": "/root/.gradle/caches/8.14.3/transforms/5940b30156295aa3a00d70fcda54ff38/transformed/core-1.2.0/res/values-en-rAU/values-en-rAU.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endColumns": "100",
+                        "endOffsets": "151"
+                    }
+                }
+            ]
+        }
+    ]
+}

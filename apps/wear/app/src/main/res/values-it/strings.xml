@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="me">Io</string>
-    <string name="player">G%1$d</string>
+    <string name="player">Giocatore %1$d</string>
     <string name="players">Giocatori</string>
     <string name="life">Punti vita</string>
     <string name="start">Inizia</string>
@@ -25,4 +25,12 @@
     <string name="say_selected">selezionato</string>
     <string name="add">Aggiungi 1. Ora %1$d</string>
     <string name="remove">Togli 1. Ora %1$d</string>
+    <string name="short_player">G%1$d</string>
+    <string name="finish">Fine partita</string>
+    <string name="who_won">Chi ha vinto?</string>
+    <string name="nobody">Nessuno</string>
+    <string name="won">Ha vinto %1$s</string>
+    <string name="i_won">Hai vinto</string>
+    <string name="no_winner">Nessun vincitore</string>
+    <string name="goes_to_phone">Salvata. Per lo storico apri Koollector sul telefono.</string>
 </resources>
