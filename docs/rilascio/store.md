@@ -10,7 +10,7 @@ Verificato il 2026-12-24 sulle pagine ufficiali indicate in fondo. Le regole cam
 | 2 | Eliminare l'account dall'app e da una pagina web | Fatto nella 1.6.0. Funzione online dal 2026-12-24 | sì | sì |
 | 3 | Informativa sulla privacy pubblica | Online: `/privacy` risponde dal 2026-12-26 | sì | sì |
 | 4 | Permessi ridotti | Fatto nella 1.6.0: restano fotocamera, rete e quelli delle librerie; dalla 1.11.0 anche la vibrazione, per la scansione continua | sì | – |
-| 5 | AAB con chiave di caricamento | Ultimo: 1.11.0 (23). La chiave di caricamento è della persona | sì | – |
+| 5 | AAB con chiave di caricamento | Ultimo: 1.12.0 (24). La chiave di caricamento è della persona | sì | – |
 | 6 | Impronta SHA-1 nel client OAuth Android | Da aggiungere: chiave di firma di Google Play. Senza, l'accesso con Google fallisce | sì | – |
 | 7 | Client OAuth iOS e prima prova su iPhone | Da fare: il codice c'è, ma non è mai stato eseguito | – | sì |
 | 8 | Revoca del token di Apple all'eliminazione dell'account | Da fare | – | sì |
@@ -43,7 +43,7 @@ perde i dati**: prima conviene accedere e portarli nell'account. Collezione e ma
 ## Scheda dello store
 
 Categoria: Intrattenimento. Immagine in evidenza: `docs/rilascio/immagine-in-evidenza.png`. Icona: `docs/rilascio/icona-512.png`.
-Schermate, della 1.10.1: collezione, carta, elenco mazzi, mazzo, fonti di mana, partita al tavolo, token.
+Schermate, della 1.10.1 (la collezione della 1.12.0): collezione, carta, elenco mazzi, mazzo, fonti di mana, partita al tavolo, token.
 
 ### Italiano
 
