@@ -11,11 +11,7 @@ export type IconName = ComponentProps<typeof AntDesign>["name"];
 type Props = { label: string; disabled?: boolean; onPress: () => void };
 
 /** `busy` prende il posto dell'icona mentre il lavoro e' in corso. */
-export function MainButton({
-  icon,
-  busy,
-  ...props
-}: Props & { icon?: IconName; busy?: boolean }) {
+export function MainButton({ icon, busy, ...props }: Props & { icon?: IconName; busy?: boolean }) {
   const colors = useColors();
   return (
     <Pressable
@@ -28,16 +24,13 @@ export function MainButton({
         styles.main,
         { backgroundColor: colors.primary },
         (pressed || props.disabled) && styles.dimmed,
-      ]}
-    >
+      ]}>
       {busy ? (
         <ActivityIndicator color={colors.onPrimary} />
       ) : (
         icon && <AntDesign name={icon} size={20} color={colors.onPrimary} />
       )}
-      <ThemedText style={{ color: colors.onPrimary, fontWeight: "600" }}>
-        {props.label}
-      </ThemedText>
+      <ThemedText style={{ color: colors.onPrimary, fontWeight: "600" }}>{props.label}</ThemedText>
     </Pressable>
   );
 }
@@ -51,15 +44,9 @@ export function TextButton({ icon, ...props }: Props & { icon?: IconName }) {
       accessibilityState={{ disabled: props.disabled }}
       disabled={props.disabled}
       onPress={props.onPress}
-      style={({ pressed }) => [
-        styles.text,
-        (pressed || props.disabled) && styles.dimmed,
-      ]}
-    >
+      style={({ pressed }) => [styles.text, (pressed || props.disabled) && styles.dimmed]}>
       {icon && <AntDesign name={icon} size={18} color={colors.primary} />}
-      <ThemedText style={{ color: colors.primary, fontWeight: "600" }}>
-        {props.label}
-      </ThemedText>
+      <ThemedText style={{ color: colors.primary, fontWeight: "600" }}>{props.label}</ThemedText>
     </Pressable>
   );
 }
@@ -67,10 +54,7 @@ export function TextButton({ icon, ...props }: Props & { icon?: IconName }) {
 type ChipProps = { label: string; selected: boolean; onPress: () => void };
 
 /** `spoken`: etichetta piu' precisa per chi usa la lettura dello schermo. */
-export function Chip({
-  icon,
-  ...props
-}: ChipProps & { icon?: ReactNode; spoken?: string }) {
+export function Chip({ icon, ...props }: ChipProps & { icon?: ReactNode; spoken?: string }) {
   const colors = useColors();
   return (
     <Pressable
@@ -85,12 +69,9 @@ export function Chip({
           backgroundColor: colors.primary,
           borderColor: colors.primary,
         },
-      ]}
-    >
+      ]}>
       {icon}
-      <ThemedText
-        style={{ color: props.selected ? colors.onPrimary : colors.text }}
-      >
+      <ThemedText style={{ color: props.selected ? colors.onPrimary : colors.text }}>
         {props.label}
       </ThemedText>
     </Pressable>
@@ -98,10 +79,7 @@ export function Chip({
 }
 
 /** Scelta mostrata solo con un simbolo: il nome resta per chi usa la lettura dello schermo. */
-export function SymbolChip({
-  icon,
-  ...props
-}: ChipProps & { icon: ReactNode }) {
+export function SymbolChip({ icon, ...props }: ChipProps & { icon: ReactNode }) {
   const colors = useColors();
   return (
     <Pressable
@@ -109,8 +87,7 @@ export function SymbolChip({
       accessibilityRole="button"
       {...pressedState(props.selected)}
       onPress={props.onPress}
-      style={[styles.symbol, props.selected && { borderColor: colors.primary }]}
-    >
+      style={[styles.symbol, props.selected && { borderColor: colors.primary }]}>
       <View style={!props.selected && styles.faded}>{icon}</View>
     </Pressable>
   );

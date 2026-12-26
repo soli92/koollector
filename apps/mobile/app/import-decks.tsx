@@ -156,5 +156,5 @@ function Review(props: { changes: DeckChange[]; onSave: (changed: DeckChange[]) 
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { padding: 16, gap: 16 },
+  content: { padding: 16, gap: 16, maxWidth: 760 },
 });

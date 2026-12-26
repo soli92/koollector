@@ -238,7 +238,7 @@ function Opening({ deck, onOpen }: SectionProps) {
           <ThemedText style={{ color: tint.muted }}>{deck.commander.nome}</ThemedText>
         )}
       </View>
-      {!!deck.intro && <ManaText text={deck.intro} style={{ color: tint.text }} />}
+      {!!deck.intro && <ManaText text={deck.intro} style={{ color: tint.text, maxWidth: 860 }} />}
       <View style={styles.figures}>
         {figures.map(([value, label]) => (
           <View key={label} accessible accessibilityLabel={`${label}: ${value}`}>

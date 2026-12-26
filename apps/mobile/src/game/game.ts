@@ -37,12 +37,7 @@ const LETHAL_POISON = 10;
 
 export type Seat = Pick<Player, "name" | "deckId" | "deckName">;
 
-export function newGame(
-  id: string,
-  mode: Game["mode"],
-  life: number,
-  seats: Seat[],
-): Game {
+export function newGame(id: string, mode: Game["mode"], life: number, seats: Seat[]): Game {
   return {
     id,
     mode,
@@ -60,11 +55,7 @@ export function newGame(
   };
 }
 
-const update = (
-  game: Game,
-  index: number,
-  change: (player: Player) => Player,
-): Game => ({
+const update = (game: Game, index: number, change: (player: Player) => Player): Game => ({
   ...game,
   players: game.players.map((p, i) => (i === index ? change(p) : p)),
 });
@@ -73,12 +64,7 @@ export const changeLife = (game: Game, player: number, by: number): Game =>
   update(game, player, (p) => ({ ...p, life: p.life + by }));
 
 /** I danni da comandante sono anche punti vita persi: qui si aggiornano insieme. */
-export function changeCommander(
-  game: Game,
-  player: number,
-  from: number,
-  by: number,
-): Game {
+export function changeCommander(game: Game, player: number, from: number, by: number): Game {
   const before = game.players[player].commander[from];
   const after = Math.max(0, before + by);
   if (after === before) return game;
@@ -89,12 +75,7 @@ export function changeCommander(
   }));
 }
 
-export function changeCounter(
-  game: Game,
-  player: number,
-  counter: Counter,
-  by: number,
-): Game {
+export function changeCounter(game: Game, player: number, counter: Counter, by: number): Game {
   const before = game.players[player].counters[counter];
   const after = Math.max(0, before + by);
   if (after === before) return game;
@@ -105,11 +86,7 @@ export function changeCounter(
 }
 
 /** Prende il segno a chi l'aveva; a chi l'ha gia', lo toglie. */
-export const toggleTitle = (
-  game: Game,
-  player: number,
-  title: Title,
-): Game => ({
+export const toggleTitle = (game: Game, player: number, title: Title): Game => ({
   ...game,
   [title]: game[title] === player ? null : player,
 });
@@ -132,8 +109,14 @@ export type Place = { player: number; turn: 0 | 90 | 180 | -90 };
 /**
  * Righe di riquadri per un dispositivo al centro del tavolo, ognuno girato verso chi lo legge. In
  * verticale ci si siede anche ai lati; in orizzontale solo sopra e sotto. Chi usa l'app e' in fondo.
+ * `isUpright`: su un computer si guarda tutti dallo stesso lato, e chi usa l'app e' il primo.
  */
-export function tableRows(players: number, isWide: boolean): Place[][] {
+export function tableRows(players: number, isWide: boolean, isUpright = false): Place[][] {
+  if (isUpright) {
+    const seats = Array.from({ length: players }, (_, player): Place => ({ player, turn: 0 }));
+    const above = Math.ceil(players / 2);
+    return [seats.slice(0, above), seats.slice(above)];
+  }
   let next = 0;
   const seat = (turn: Place["turn"]): Place => ({
     player: ++next % players,
@@ -147,10 +130,7 @@ export function tableRows(players: number, isWide: boolean): Place[][] {
     ];
   }
   if (players === 2) return [[seat(180)], [seat(0)]];
-  const rows = Array.from({ length: Math.floor(players / 2) }, () => [
-    seat(90),
-    seat(-90),
-  ]);
+  const rows = Array.from({ length: Math.floor(players / 2) }, () => [seat(90), seat(-90)]);
   return players % 2 ? [...rows, [seat(0)]] : rows;
 }
 
@@ -166,8 +146,7 @@ export function tally(games: Game[]): { total: Tally; decks: Tally[] } {
     if (deckName) {
       const key = deckId ?? deckName;
       // Le partite arrivano dalla piu' recente: vale l'ultimo nome del mazzo.
-      if (!decks.has(key))
-        decks.set(key, { name: deckName, played: 0, won: 0 });
+      if (!decks.has(key)) decks.set(key, { name: deckName, played: 0, won: 0 });
       rows.push(decks.get(key)!);
     }
     for (const row of rows) {

@@ -27,12 +27,7 @@ export function TokenGroup({ group, onChange, onSplit }: Props) {
     other > 0 && `${other} ●`,
   ].filter(Boolean);
   return (
-    <View
-      style={[
-        styles.box,
-        { backgroundColor: colors.container, borderRadius: radius },
-      ]}
-    >
+    <View style={[styles.box, { backgroundColor: colors.container, borderRadius: radius }]}>
       <View style={styles.top}>
         <CardImage imageUrl={side.imageUrl} width={104} />
         <View style={styles.grow}>
@@ -40,16 +35,10 @@ export function TokenGroup({ group, onChange, onSplit }: Props) {
             {`${count} × ${group.isCopy ? t`Copia di ${side.name}` : side.name}`}
           </ThemedText>
           {stats !== "" && (
-            <ThemedText style={styles.stats}>
-              {[stats, ...counters].join("  ")}
-            </ThemedText>
+            <ThemedText style={styles.stats}>{[stats, ...counters].join("  ")}</ThemedText>
           )}
-          <ThemedText style={[styles.small, { color: colors.muted }]}>
-            {side.typeLine}
-          </ThemedText>
-          {side.text !== "" && (
-            <ThemedText style={styles.small}>{side.text}</ThemedText>
-          )}
+          <ThemedText style={[styles.small, { color: colors.muted }]}>{side.typeLine}</ThemedText>
+          {side.text !== "" && <ThemedText style={styles.small}>{side.text}</ThemedText>}
         </View>
       </View>
       <Stepper
@@ -89,13 +78,7 @@ export function TokenGroup({ group, onChange, onSplit }: Props) {
         />
         {showMore && (
           <>
-            {count > 1 && (
-              <TextButton
-                icon="split-cells"
-                label={t`Separa uno`}
-                onPress={onSplit}
-              />
-            )}
+            {count > 1 && <TextButton icon="split-cells" label={t`Separa uno`} onPress={onSplit} />}
             {group.token.sides.length > 1 && (
               <TextButton
                 icon="swap"

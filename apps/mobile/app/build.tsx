@@ -1,7 +1,7 @@
 import { randomUUID } from "expo-crypto";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, TextInput, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Alert } from "@/components/alert";
@@ -28,6 +28,7 @@ import {
   type Entry,
 } from "@/src/decks/build";
 import { decksByCard, getDeck, saveDecks, type SavedDeck } from "@/src/decks/store";
+import { useColumns } from "@/src/layout/useColumns";
 import { useTheme } from "@/src/theme/ThemeContext";
 import { LANG, t } from "@/src/i18n/t";
 
@@ -50,6 +51,7 @@ function Build({ userId, id }: { userId: string; id?: string }) {
   const [deck, setDeck] = useState<SavedDeck | null | undefined>(id ? undefined : null);
   const [cards, setCards] = useState<OwnedCard[] | null>(null);
   const [usedIn, setUsedIn] = useState(new Map<string, string[]>());
+  const columns = useColumns();
   const details = useDetails(userId, cards, BASIC_IDS);
   const [view, setView] = useState<Tab>("collection");
   const [query, setQuery] = useState("");
@@ -125,6 +127,7 @@ function Build({ userId, id }: { userId: string; id?: string }) {
     </SearchField>
   );
   const list = {
+    ...columns.list,
     keyExtractor: (e: Entry) => e.card.oracleId,
     keyboardShouldPersistTaps: "handled" as const,
     contentContainerStyle: { paddingBottom: insets.bottom + 96 },
@@ -147,6 +150,7 @@ function Build({ userId, id }: { userId: string; id?: string }) {
         {search}
         <FlatList
           {...list}
+          key={columns.count}
           data={leaders}
           renderItem={({ item }) => (
             <Pressable
@@ -156,7 +160,7 @@ function Build({ userId, id }: { userId: string; id?: string }) {
                 save(newDeck(`app-${randomUUID()}`, item, today()));
                 setQuery("");
               }}
-              style={({ pressed }) => pressed && styles.dimmed}>
+              style={({ pressed }) => [columns.cell, pressed && styles.dimmed]}>
               <EntryRow entry={item} usedIn={usedIn.get(item.card.oracleId)} />
             </Pressable>
           )}
@@ -240,7 +244,7 @@ function Build({ userId, id }: { userId: string; id?: string }) {
       {view === "collection" && search}
       <FlatList
         {...list}
-        key={view}
+        key={`${view}-${columns.count}`}
         data={rows}
         extraData={deck}
         renderItem={({ item }) => {
@@ -249,6 +253,7 @@ function Build({ userId, id }: { userId: string; id?: string }) {
           return (
             <EntryRow
               entry={item}
+              style={columns.cell}
               usedIn={view === "basics" ? undefined : usedIn.get(oracleId)}
               isLeader={oracleId === leaderId}>
               {oracleId !== leaderId && (
@@ -313,13 +318,14 @@ function EntryRow(props: {
   entry: Entry;
   usedIn?: string[];
   isLeader?: boolean;
+  style?: ViewStyle;
   children?: React.ReactNode;
 }) {
   const { entry, usedIn, isLeader, children } = props;
   const { card, printedName } = entry;
   const { colors } = useTheme();
   return (
-    <View style={[styles.row, { borderColor: colors.divider }]}>
+    <View style={[styles.row, props.style, { borderColor: colors.divider }]}>
       <CardImage imageUrl={card.img || null} width={46} />
       <View style={styles.grow}>
         <ThemedText type="defaultSemiBold">{card.nome}</ThemedText>
@@ -381,7 +387,7 @@ function today(): string {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, padding: 16, paddingBottom: 0, gap: 8 },
-  name: { borderWidth: 1, minHeight: 50, paddingHorizontal: 14, fontSize: 18 },
+  name: { maxWidth: 640, borderWidth: 1, minHeight: 50, paddingHorizontal: 14, fontSize: 18 },
   views: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   row: {
     flexDirection: "row",

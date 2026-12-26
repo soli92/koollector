@@ -47,14 +47,7 @@ type SeatProps = {
 };
 
 /** Riquadro di un giocatore: a sinistra si tolgono punti vita, a destra si aggiungono. */
-export function GameSeat({
-  game,
-  index,
-  width,
-  height,
-  onLife,
-  onOpen,
-}: SeatProps) {
+export function GameSeat({ game, index, width, height, onLife, onOpen }: SeatProps) {
   const { colors, radius } = useTheme();
   const player = game.players[index];
   const [recent, change] = useRecent(onLife);
@@ -71,8 +64,7 @@ export function GameSeat({
           borderRadius: radius,
           backgroundColor: isMine ? colors.selected : colors.container,
         },
-      ]}
-    >
+      ]}>
       <View style={styles.life} pointerEvents="none">
         <ThemedText
           accessibilityLabel={t`${player.name}: ${player.life} punti vita`}
@@ -83,8 +75,7 @@ export function GameSeat({
             fontSize: size,
             lineHeight: size * 1.2,
             fontWeight: "700",
-          }}
-        >
+          }}>
           {player.life}
         </ThemedText>
       </View>
@@ -103,14 +94,8 @@ export function GameSeat({
         />
       </View>
       {recent !== 0 && (
-        <View
-          style={[styles.recent, { marginTop: size * 0.55 }]}
-          pointerEvents="none"
-        >
-          <ThemedText
-            maxFontSizeMultiplier={1}
-            style={{ color, fontWeight: "600" }}
-          >
+        <View style={[styles.recent, { marginTop: size * 0.55 }]} pointerEvents="none">
+          <ThemedText maxFontSizeMultiplier={1} style={{ color, fontWeight: "600" }}>
             {recent > 0 ? `+${recent}` : `−${-recent}`}
           </ThemedText>
         </View>
@@ -120,13 +105,11 @@ export function GameSeat({
           accessibilityLabel={t`${player.name}: danni e segnalini`}
           accessibilityRole="button"
           onPress={onOpen}
-          style={({ pressed }) => [styles.name, pressed && styles.dimmed]}
-        >
+          style={({ pressed }) => [styles.name, pressed && styles.dimmed]}>
           <ThemedText
             maxFontSizeMultiplier={1.2}
             numberOfLines={1}
-            style={[styles.nameText, { color }]}
-          >
+            style={[styles.nameText, { color }]}>
             {player.name}
           </ThemedText>
           <AntDesign name="ellipsis" size={20} color={color} />
@@ -137,8 +120,7 @@ export function GameSeat({
           <ThemedText
             maxFontSizeMultiplier={1.2}
             numberOfLines={2}
-            style={[styles.note, { color, fontWeight: lost ? "700" : "400" }]}
-          >
+            style={[styles.note, { color, fontWeight: lost ? "700" : "400" }]}>
             {lost ?? notes.join(" · ")}
           </ThemedText>
         </View>
@@ -165,13 +147,8 @@ function Half(props: {
         styles.half,
         { alignItems: sign < 0 ? "flex-start" : "flex-end" },
         pressed && styles.dimmed,
-      ]}
-    >
-      <AntDesign
-        name={sign < 0 ? "minus" : "plus"}
-        size={24}
-        color={props.color}
-      />
+      ]}>
+      <AntDesign name={sign < 0 ? "minus" : "plus"} size={24} color={props.color} />
     </Pressable>
   );
 }

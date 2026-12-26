@@ -32,23 +32,17 @@ export const EMPTY_BOARD: Board = { deckId: null, groups: [] };
 /** Il token che diventa la copia di qualcos'altro. */
 export const isCopyToken = (token: Token) => token.sides[0].name === "Copy";
 
-export const sideOf = ({ token, side }: Group) =>
-  token.sides[side] ?? token.sides[0];
+export const sideOf = ({ token, side }: Group) => token.sides[side] ?? token.sides[0];
 
 /** Entra in campo: si unisce ai token uguali che non hanno segnalini. */
-export function addToken(
-  board: Board,
-  token: Token,
-  id: string,
-  isCopy = false,
-): Board {
+export function addToken(board: Board, token: Token, id: string, isCopy = false): Board {
   const same = board.groups.find(
     (g) =>
       g.token.oracleId === token.oracleId &&
       g.isCopy === isCopy &&
       g.side === 0 &&
       g.plus === 0 &&
-      g.other === 0,
+      g.other === 0
   );
   if (same) return changeGroup(board, same.id, { count: same.count + 1 });
   const group = {
@@ -65,11 +59,7 @@ export function addToken(
 }
 
 /** Un gruppo senza piu' token esce dal campo. */
-export function changeGroup(
-  board: Board,
-  id: string,
-  part: Partial<Group>,
-): Board {
+export function changeGroup(board: Board, id: string, part: Partial<Group>): Board {
   return {
     ...board,
     groups: board.groups.flatMap((g) => {

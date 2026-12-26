@@ -23,11 +23,7 @@ const LABELS: Record<Counter, string> = {
 type Change = (change: (game: Game) => Game) => void;
 
 /** Danni da comandante, segnalini e segni di un giocatore. */
-export function GameCounters(props: {
-  game: Game;
-  index: number;
-  onChange: Change;
-}) {
+export function GameCounters(props: { game: Game; index: number; onChange: Change }) {
   const { game, index, onChange } = props;
   const player = game.players[index];
   return (
@@ -35,8 +31,7 @@ export function GameCounters(props: {
       <View style={styles.group}>
         <ThemedText
           type="defaultSemiBold"
-          accessibilityRole="header"
-        >{t`Danni da comandante`}</ThemedText>
+          accessibilityRole="header">{t`Danni da comandante`}</ThemedText>
         {game.players.map(
           (from, i) =>
             i !== index && (
@@ -45,26 +40,19 @@ export function GameCounters(props: {
                 label={from.name}
                 detail={from.deckName}
                 value={player.commander[i]}
-                onChange={(by) =>
-                  onChange((g) => changeCommander(g, index, i, by))
-                }
+                onChange={(by) => onChange((g) => changeCommander(g, index, i, by))}
               />
-            ),
+            )
         )}
       </View>
       <View style={styles.group}>
-        <ThemedText
-          type="defaultSemiBold"
-          accessibilityRole="header"
-        >{t`Segnalini`}</ThemedText>
+        <ThemedText type="defaultSemiBold" accessibilityRole="header">{t`Segnalini`}</ThemedText>
         {COUNTERS.map((counter) => (
           <Stepper
             key={counter}
             label={LABELS[counter]}
             value={player.counters[counter]}
-            onChange={(by) =>
-              onChange((g) => changeCounter(g, index, counter, by))
-            }
+            onChange={(by) => onChange((g) => changeCounter(g, index, counter, by))}
           />
         ))}
         <View style={styles.titles}>
@@ -100,27 +88,16 @@ export function Stepper(props: {
       <View style={styles.label}>
         <ThemedText numberOfLines={1}>{label}</ThemedText>
         {!!detail && (
-          <ThemedText
-            numberOfLines={1}
-            style={[styles.detail, { color: muted }]}
-          >
+          <ThemedText numberOfLines={1} style={[styles.detail, { color: muted }]}>
             {detail}
           </ThemedText>
         )}
       </View>
-      <IconButton
-        icon="minus"
-        label={t`${spoken}: togli 1`}
-        onPress={() => onChange(-1)}
-      />
+      <IconButton icon="minus" label={t`${spoken}: togli 1`} onPress={() => onChange(-1)} />
       <ThemedText aria-live="polite" style={styles.value}>
         {value}
       </ThemedText>
-      <IconButton
-        icon="plus"
-        label={t`${spoken}: aggiungi 1`}
-        onPress={() => onChange(1)}
-      />
+      <IconButton icon="plus" label={t`${spoken}: aggiungi 1`} onPress={() => onChange(1)} />
     </View>
   );
 }

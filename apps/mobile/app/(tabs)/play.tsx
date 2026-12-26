@@ -12,7 +12,7 @@ import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useAuth } from "@/src/auth/AuthContext";
 import { ME, tally, type Game, type Tally } from "@/src/game/game";
-import { listGames, removeGame } from "@/src/game/store";
+import { clearHistory, listGames, removeGame } from "@/src/game/store";
 import { useColors, useTheme } from "@/src/theme/ThemeContext";
 import { LANG, t } from "@/src/i18n/t";
 
@@ -38,12 +38,12 @@ function Play({ userId }: { userId: string }) {
       listGames(userId)
         .then(setGames)
         .catch((e) => console.warn("listGames", e)),
-    [userId],
+    [userId]
   );
   useFocusEffect(
     useCallback(() => {
       void reload();
-    }, [reload]),
+    }, [reload])
   );
   if (!games) {
     return (
@@ -56,10 +56,7 @@ function Play({ userId }: { userId: string }) {
   const current = games.find((g) => !g.endedAt);
   const played = games.filter((g) => g.endedAt);
   const { total, decks } = tally(played);
-  const box = [
-    styles.box,
-    { backgroundColor: colors.container, borderRadius: radius },
-  ];
+  const box = [styles.box, { backgroundColor: colors.container, borderRadius: radius }];
 
   const startNew = () => {
     if (!current) return router.push("/new-game");
@@ -69,21 +66,21 @@ function Play({ userId }: { userId: string }) {
       [
         { text: t`Annulla`, style: "cancel" },
         { text: t`Continua`, onPress: () => router.push("/new-game") },
-      ],
+      ]
     );
   };
-  const askRemove = (game: Game) =>
-    Alert.alert(t`Togliere la partita dallo storico?`, day(game.startedAt), [
+  const askRemove = (title: string, detail: string, remove: () => Promise<void>) =>
+    Alert.alert(title, detail, [
       { text: t`Annulla`, style: "cancel" },
       {
-        text: t`Togli`,
+        text: t`Elimina`,
         style: "destructive",
         onPress: () => {
-          removeGame(userId, game.id)
+          remove()
             .then(reload)
             .catch((e) => {
               console.warn("removeGame", e);
-              Alert.alert(t`Partita non tolta`, t`Riprova.`);
+              Alert.alert(t`Partita non eliminata`, t`Riprova.`);
             });
         },
       },
@@ -91,88 +88,99 @@ function Play({ userId }: { userId: string }) {
 
   return (
     <ThemedView style={styles.screen}>
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingTop: insets.top + 12 },
-        ]}
-      >
+      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 12 }]}>
         <ScreenTitle title={t`Partita`} />
-        {current && (
-          <View style={box}>
-            <ThemedText
-              type="subtitle"
-              accessibilityRole="header"
-            >{t`Partita in corso`}</ThemedText>
-            <ThemedText style={{ color: colors.muted }}>
-              {current.players.map((p) => `${p.name} ${p.life}`).join(" · ")}
-            </ThemedText>
-            <MainButton
-              icon="play-circle"
-              label={t`Riprendi`}
-              onPress={() => router.push("/game")}
-            />
-          </View>
-        )}
-        {!current && (
-          <ThemedText
-            style={{
-              color: colors.muted,
-            }}
-          >{t`Segna punti vita, danni da comandante e segnalini: solo i tuoi, o quelli di tutto il tavolo.`}</ThemedText>
-        )}
-        <MainButton icon="plus" label={t`Nuova partita`} onPress={startNew} />
-        <TextButton
-          icon="appstore"
-          label={t`I miei token`}
-          onPress={() => router.push("/tokens")}
-        />
-
-        {played.length > 0 && (
-          <>
-            <ThemedText
-              type="subtitle"
-              accessibilityRole="header"
-            >{t`Le tue vittorie`}</ThemedText>
-            <View style={box}>
-              <TallyRow name={t`Tutte le partite`} tally={total} />
-              {decks.map((deck, i) => (
-                <TallyRow key={i} name={deck.name} tally={deck} />
-              ))}
-            </View>
-            <ThemedText
-              type="subtitle"
-              accessibilityRole="header"
-            >{t`Storico`}</ThemedText>
-            {played.map((game) => (
-              <View
-                key={game.id}
-                style={[styles.game, { borderColor: colors.divider }]}
-              >
-                <View style={styles.grow}>
-                  <ThemedText type="defaultSemiBold">
-                    {resultOf(game)}
-                  </ThemedText>
-                  <ThemedText style={[styles.small, { color: colors.muted }]}>
-                    {day(game.startedAt)}
-                  </ThemedText>
-                  <ThemedText style={styles.small}>
-                    {game.players
-                      .map((p) =>
-                        p.deckName ? `${p.name} (${p.deckName})` : p.name,
-                      )
-                      .join(", ")}
-                  </ThemedText>
-                </View>
-                <IconButton
+        <View style={styles.columns}>
+          <View style={styles.column}>
+            {current && (
+              <View style={box}>
+                <ThemedText
+                  type="subtitle"
+                  accessibilityRole="header">{t`Partita in corso`}</ThemedText>
+                <ThemedText style={{ color: colors.muted }}>
+                  {current.players.map((p) => `${p.name} ${p.life}`).join(" · ")}
+                </ThemedText>
+                <MainButton
+                  icon="play-circle"
+                  label={t`Riprendi`}
+                  onPress={() => router.push("/game")}
+                />
+                <TextButton
                   icon="delete"
-                  label={t`Togli la partita del ${day(game.startedAt)}`}
-                  onPress={() => askRemove(game)}
+                  label={t`Elimina la partita`}
+                  onPress={() =>
+                    askRemove(t`Eliminare la partita?`, t`Non resterà nello storico.`, () =>
+                      removeGame(userId, current.id)
+                    )
+                  }
                 />
               </View>
-            ))}
-          </>
-        )}
+            )}
+            {!current && (
+              <ThemedText
+                style={{
+                  color: colors.muted,
+                }}>{t`Segna punti vita, danni da comandante e segnalini: solo i tuoi, o quelli di tutto il tavolo.`}</ThemedText>
+            )}
+            <MainButton icon="plus" label={t`Nuova partita`} onPress={startNew} />
+            <TextButton
+              icon="appstore"
+              label={t`I miei token`}
+              onPress={() => router.push("/tokens")}
+            />
+          </View>
+          {played.length > 0 && (
+            <View style={styles.column}>
+              <ThemedText
+                type="subtitle"
+                accessibilityRole="header">{t`Le tue vittorie`}</ThemedText>
+              <View style={box}>
+                <TallyRow name={t`Tutte le partite`} tally={total} />
+                {decks.map((deck, i) => (
+                  <TallyRow key={i} name={deck.name} tally={deck} />
+                ))}
+              </View>
+              <ThemedText type="subtitle" accessibilityRole="header">{t`Storico`}</ThemedText>
+              {played.map((game) => (
+                <View key={game.id} style={[styles.game, { borderColor: colors.divider }]}>
+                  <View style={styles.grow}>
+                    <ThemedText type="defaultSemiBold">{resultOf(game)}</ThemedText>
+                    <ThemedText style={[styles.small, { color: colors.muted }]}>
+                      {day(game.startedAt)}
+                    </ThemedText>
+                    <ThemedText style={styles.small}>
+                      {game.players
+                        .map((p) => (p.deckName ? `${p.name} (${p.deckName})` : p.name))
+                        .join(", ")}
+                    </ThemedText>
+                  </View>
+                  <IconButton
+                    icon="delete"
+                    label={t`Elimina la partita del ${day(game.startedAt)}`}
+                    onPress={() =>
+                      askRemove(t`Eliminare la partita dallo storico?`, day(game.startedAt), () =>
+                        removeGame(userId, game.id)
+                      )
+                    }
+                  />
+                </View>
+              ))}
+              <TextButton
+                icon="delete"
+                label={t`Elimina tutto lo storico`}
+                onPress={() =>
+                  askRemove(
+                    t`Eliminare tutto lo storico?`,
+                    played.length === 1
+                      ? t`Una partita e le tue vittorie spariranno da questo dispositivo.`
+                      : t`${played.length} partite e le tue vittorie spariranno da questo dispositivo.`,
+                    () => clearHistory(userId)
+                  )
+                }
+              />
+            </View>
+          )}
+        </View>
       </ScrollView>
     </ThemedView>
   );
@@ -183,13 +191,7 @@ function resultOf({ winner, players }: Game): string {
   return winner === ME ? t`Hai vinto` : t`Ha vinto ${players[winner].name}`;
 }
 
-function TallyRow({
-  name,
-  tally: { played, won },
-}: {
-  name: string;
-  tally: Tally;
-}) {
+function TallyRow({ name, tally: { played, won } }: { name: string; tally: Tally }) {
   const { muted } = useColors();
   return (
     <View style={styles.tally}>
@@ -207,9 +209,11 @@ const styles = StyleSheet.create({
     gap: 14,
     padding: 16,
     width: "100%",
-    maxWidth: 760,
-    alignSelf: "center",
+    maxWidth: 1080,
   },
+  /** Su schermi larghi: a sinistra la partita, a destra lo storico. */
+  columns: { flexDirection: "row", flexWrap: "wrap", columnGap: 48, rowGap: 14 },
+  column: { flexGrow: 1, flexShrink: 1, flexBasis: 400, gap: 14 },
   box: { gap: 10, padding: 16 },
   game: {
     flexDirection: "row",

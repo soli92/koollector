@@ -12,6 +12,7 @@ import { ThemedView } from "@/components/themed-view";
 import { useAuth } from "@/src/auth/AuthContext";
 import { addEdition, changeQuantity, listCards, type Card } from "@/src/collection/collection";
 import { editionLabel, editionsUrl, LANGUAGES, listEditions } from "@/src/collection/scryfall";
+import { useColumns } from "@/src/layout/useColumns";
 import { useColors } from "@/src/theme/ThemeContext";
 import { t } from "@/src/i18n/t";
 
@@ -35,6 +36,7 @@ export default function EditionsScreen() {
 }
 
 function Editions(props: { userId: string; oracleId: string; initialLang: string }) {
+  const { list, count, cell } = useColumns();
   const { userId, oracleId } = props;
   const insets = useSafeAreaInsets();
   const { muted, divider } = useColors();
@@ -81,13 +83,14 @@ function Editions(props: { userId: string; oracleId: string; initialLang: string
       )}
 
       <FlatList
-        key={lang}
+        key={`${lang}-${count}`}
+        {...list}
         data={editions}
         keyExtractor={(c) => c.cardId}
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 24 }}
         onEndReached={more}
         renderItem={({ item }) => (
-          <View style={[styles.edition, { borderColor: divider }]}>
+          <View style={[styles.edition, cell, { borderColor: divider }]}>
             <CardImage imageUrl={item.imageUrl} width={130} />
             <View style={styles.details}>
               <ThemedText type="defaultSemiBold">{item.setName}</ThemedText>

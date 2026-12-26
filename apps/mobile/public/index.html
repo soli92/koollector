@@ -32,6 +32,14 @@
         flex: 1;
       }
     </style>
+    <!-- Con il mouse: un segno su cio' che si puo' premere. -->
+    <style>
+      @media (hover: hover) {
+        #root :is([role="button"], [role="tab"], [role="radio"]):not([aria-disabled="true"]):hover {
+          filter: brightness(0.92);
+        }
+      }
+    </style>
     <!-- Attesa del codice dell'app: colori dell'icona, stessa animazione di components/turning-mark.tsx. -->
     <style>
       #splash {

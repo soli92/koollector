@@ -6,12 +6,17 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { IconName } from "@/components/buttons";
 import { Mark } from "@/components/logo";
 import { ThemedText } from "@/components/themed-text";
+import { HAS_MOUSE } from "@/src/layout/pointer";
 import { useSizeClass } from "@/src/layout/useSizeClass";
 import { navWidth } from "@/src/layout/sizeClass";
 import { useColors } from "@/src/theme/ThemeContext";
 import { t } from "@/src/i18n/t";
 
-type Section = { href: "/" | "/decks" | "/play" | "/profile" | "/settings"; label: string; icon: IconName };
+type Section = {
+  href: "/" | "/decks" | "/play" | "/profile" | "/settings";
+  label: string;
+  icon: IconName;
+};
 
 const SECTIONS: Section[] = [
   { href: "/", label: t`Collezione`, icon: "book" },
@@ -23,7 +28,7 @@ const SECTIONS: Section[] = [
 
 /** La sezione a cui appartiene una schermata aperta sopra le altre. */
 function sectionOf(pathname: string): Section["href"] {
-  if (["/decks", "/deck", "/import-decks"].includes(pathname)) return "/decks";
+  if (["/decks", "/deck", "/import-decks", "/build", "/share"].includes(pathname)) return "/decks";
   if (["/play", "/game", "/new-game", "/tokens"].includes(pathname)) return "/play";
   return pathname === "/profile" || pathname === "/settings" ? pathname : "/";
 }
@@ -69,8 +74,8 @@ export function SideBar() {
   const insets = useSafeAreaInsets();
   const { current, open } = useSections();
   const size = useSizeClass();
-  // Durante una partita lo spazio serve ai giocatori.
-  const isPlaying = usePathname() === "/game";
+  // Su un tablet in mezzo al tavolo lo spazio serve ai giocatori.
+  const isPlaying = usePathname() === "/game" && !HAS_MOUSE;
   if (size === "compact" || isPlaying) return null;
   const isWide = size === "large";
   const Item = isWide ? WideItem : StackedItem;

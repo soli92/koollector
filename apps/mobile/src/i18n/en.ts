@@ -8,8 +8,7 @@ export const en: Record<string, string> = {
   "Condividi il mazzo": "Share deck",
   "Scansiona carte": "Scan cards",
   Accedi: "Sign in",
-  "Nome della carta, in italiano o in inglese":
-    "Card name, in English or Italian",
+  "Nome della carta, in italiano o in inglese": "Card name, in English or Italian",
   "Cerco la carta…": "Searching for the card…",
   "Scrivi il nome, scegli la carta e poi l’edizione che hai in mano.":
     "Type the name, choose the card, then the printing you have in hand.",
@@ -66,10 +65,8 @@ export const en: Record<string, string> = {
   "Nessuna edizione in questa lingua. Provane un’altra.":
     "No printing in this language. Try another one.",
   Riprova: "Try again",
-  "Il file supera 2 MB: è troppo grande.":
-    "The file is larger than 2 MB: that’s too big.",
-  "Lettura del file non riuscita. Riprova.":
-    "Couldn’t read the file. Please try again.",
+  "Il file supera 2 MB: è troppo grande.": "The file is larger than 2 MB: that’s too big.",
+  "Lettura del file non riuscita. Riprova.": "Couldn’t read the file. Please try again.",
   "Importazione non riuscita: i mazzi sono come prima.":
     "Import failed: your decks haven’t changed.",
   "Scegli il pacchetto dei mazzi preparato dalla factory: è un file JSON, per esempio «koollector-mazzi-2026-12-24.json».":
@@ -117,8 +114,7 @@ export const en: Record<string, string> = {
   "Da aggiungere: {0}.": "To add: {0}.",
   "Hai già tutte queste carte: non c’è nulla da aggiungere.":
     "You already own all these cards: there’s nothing to add.",
-  " Copie a cui assegnare l’edizione: {0}.":
-    " Copies that will get a printing: {0}.",
+  " Copie a cui assegnare l’edizione: {0}.": " Copies that will get a printing: {0}.",
   Importa: "Import",
   "Edizione dubbia": "Uncertain printing",
   "La carta è riconosciuta, l’edizione no: potrai sceglierla dopo.":
@@ -136,8 +132,7 @@ export const en: Record<string, string> = {
   "Non ora": "Not now",
   "Accesso non riuscito. Controlla la connessione e riprova.":
     "Sign-in failed. Check your connection and try again.",
-  "Operazione non riuscita. Riprova.":
-    "Something went wrong. Please try again.",
+  "Operazione non riuscita. Riprova.": "Something went wrong. Please try again.",
   "Per vedere un mazzo condiviso serve un account. Se è la prima volta, lo creiamo automaticamente.":
     "You need an account to view a shared deck. If it’s your first time, we’ll create one automatically.",
   "Con un account ritrovi collezione e mazzi su ogni dispositivo e puoi condividerli. Se è la prima volta, lo creiamo automaticamente.":
@@ -248,15 +243,14 @@ export const en: Record<string, string> = {
   "Elimina l’account": "Delete account",
   Tema: "Theme",
   "Come il dispositivo": "Same as device",
-  "Versione {0} ({1})": "Version {0} ({1})",
+  "Versione {0}": "Version {0}",
   "Mostra il fronte": "Show front",
   "Mostra il retro": "Show back",
   "Una stampa di esempio{0}.": "A sample printing{0}.",
   ": l’edizione non è scelta": ": no printing chosen",
   "Nome sulla carta: {0}": "Name on the card: {0}",
   "Carico il testo…": "Loading text…",
-  "Scryfall non ha il testo di questa carta.":
-    "Scryfall doesn’t have this card’s text.",
+  "Scryfall non ha il testo di questa carta.": "Scryfall doesn’t have this card’s text.",
   "Testo non ancora scaricato. Serve la connessione solo la prima volta.":
     "Text not downloaded yet. You need a connection only the first time.",
   "Non è nella collezione": "Not in your collection",
@@ -265,8 +259,7 @@ export const en: Record<string, string> = {
   "Edizione non scelta": "No printing chosen",
   "Tutte le edizioni": "All printings",
   "Nei mazzi": "In decks",
-  "Nessuno dei tuoi mazzi usa questa carta.":
-    "None of your decks use this card.",
+  "Nessuno dei tuoi mazzi usa questa carta.": "None of your decks use this card.",
   "Immagine non disponibile": "Image not available",
   "Togli una copia di {0}": "Remove one copy of {0}",
   "Aggiungi una copia di {0}": "Add one copy of {0}",
@@ -293,16 +286,14 @@ export const en: Record<string, string> = {
   "Invia la lista come testo": "Send list as text",
   "Composto nell’app. Ultima modifica:": "Built in the app. Last edited:",
   "Lista e giudizi al": "List and ratings as of",
-  "Immagini e dati delle carte: Scryfall. {0}":
-    "Card images and data: Scryfall. {0}",
+  "Immagini e dati delle carte: Scryfall. {0}": "Card images and data: Scryfall. {0}",
   "gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre":
     "January February March April May June July August September October November December",
   Azzera: "Reset",
   Colore: "Color",
   "Carte di più colori, con tutti quelli scelti sopra.":
     "Multicolor cards with all the colors chosen above.",
-  "Carte con almeno uno dei colori scelti.":
-    "Cards with at least one of the chosen colors.",
+  "Carte con almeno uno dei colori scelti.": "Cards with at least one of the chosen colors.",
   Tipo: "Type",
   Lingua: "Language",
   Edizione: "Set",
@@ -408,8 +399,7 @@ export const en: Record<string, string> = {
     "{0} cards are not recognized: they cannot be compared.",
   "Le terre base non sono contate.": "Basic lands are not counted.",
   "Solo le mancanti": "Missing only",
-  "Non c’è una copia libera in collezione.":
-    "There is no free copy in the collection.",
+  "Non c’è una copia libera in collezione.": "There is no free copy in the collection.",
   "Il mazzo, carta per carta": "The deck, card by card",
   "Da dove arriva il mana": "Where the mana comes from",
   "Cerca nome o tipo": "Search by name or type",
@@ -428,12 +418,10 @@ export const en: Record<string, string> = {
   "Il pacchetto ha un formato che questa versione dell’app non conosce. Aggiorna l’app e riprova.":
     "This version of the app doesn’t know the package’s format. Update the app and try again.",
   "Nel pacchetto non c’è nessun mazzo.": "There are no decks in the package.",
-  "Nel pacchetto mancano i dati delle carte.":
-    "The package is missing its card data.",
+  "Nel pacchetto mancano i dati delle carte.": "The package is missing its card data.",
   "Lo stesso mazzo compare due volte.": "The same deck appears twice.",
   "Un mazzo del pacchetto è senza nome.": "A deck in the package has no name.",
-  "I dati del mazzo «{0}» sono incompleti.":
-    "The data for the deck “{0}” is incomplete.",
+  "I dati del mazzo «{0}» sono incompleti.": "The data for the deck “{0}” is incomplete.",
   "Il mazzo «{0}» dichiara {1} carte, ma la lista ne ha {2}.":
     "The deck “{0}” claims {1} cards, but its list has {2}.",
   "Mancano le carte.": "The cards are missing.",
@@ -461,8 +449,7 @@ export const en: Record<string, string> = {
   "Alcune modifiche potrebbero non essere arrivate online. Uscendo, i dati si cancellano da questo browser e quelle modifiche si perdono.":
     "Some changes may not have been saved online. Signing out erases the data from this browser, and those changes will be lost.",
   "Koollector è aperto in un’altra scheda": "Koollector is open in another tab",
-  "Si può usare in una scheda alla volta.":
-    "It can be used in one tab at a time.",
+  "Si può usare in una scheda alla volta.": "It can be used in one tab at a time.",
   "Se non si apre, chiudi l’altra scheda: qui continua da solo.":
     "If it doesn’t open, close the other tab: this one will continue on its own.",
   "Qui Koollector non può salvare i dati": "Koollector can’t save data here",
@@ -475,8 +462,7 @@ export const en: Record<string, string> = {
   "Carte e mazzi restano solo in questo browser: si perdono se cancelli i dati di navigazione, e alcuni browser li cancellano da soli se non apri il sito per qualche giorno. Con un account li ritrovi ovunque e puoi condividere i mazzi.":
     "Cards and decks stay only in this browser: they are lost if you clear your browsing data, and some browsers delete them on their own if you don’t open the site for a few days. With an account you’ll find them everywhere and can share decks.",
   "Non sincronizzata. {0}": "Not synced. {0}",
-  "Non sincronizzata. Controlla la connessione":
-    "Not synced. Check your connection",
+  "Non sincronizzata. Controlla la connessione": "Not synced. Check your connection",
   Sincronizzata: "Synced",
   Elimina: "Delete",
   Continua: "Continue",
@@ -492,8 +478,7 @@ export const en: Record<string, string> = {
   Veleno: "Poison",
   Energia: "Energy",
   Esperienza: "Experience",
-  "Sconfitta: 21 danni da un comandante":
-    "Defeated: 21 damage from one commander",
+  "Sconfitta: 21 danni da un comandante": "Defeated: 21 damage from one commander",
   "Sconfitta: 10 segnalini veleno": "Defeated: 10 poison counters",
   "Sconfitta: nessun punto vita": "Defeated: no life left",
   "{0}: {1} punti vita": "{0}: {1} life",
@@ -541,9 +526,6 @@ export const en: Record<string, string> = {
   "Iniziare una nuova partita?": "Start a new game?",
   "Quando la inizi, quella in corso viene eliminata. Per tenerla nello storico, riprendila e scegli «Fine partita».":
     "Once you start it, the current one is deleted. To keep it in your history, resume it and choose “End game”.",
-  "Togliere la partita dallo storico?": "Remove the game from your history?",
-  "Partita non tolta": "Game not removed",
-  "Togli la partita del {0}": "Remove the game from {0}",
   "Le tue vittorie": "Your wins",
   "Tutte le partite": "All games",
   Storico: "History",
@@ -572,10 +554,8 @@ export const en: Record<string, string> = {
   "Importa o componi un mazzo per vedere qui i suoi token.":
     "Import or build a deck to see its tokens here.",
   "Cerco i token del mazzo…": "Finding the deck’s tokens…",
-  "Token non scaricati. Controlla la connessione.":
-    "Tokens not downloaded. Check your connection.",
-  "Le carte di questo mazzo non creano token.":
-    "The cards in this deck don’t create tokens.",
+  "Token non scaricati. Controlla la connessione.": "Tokens not downloaded. Check your connection.",
+  "Le carte di questo mazzo non creano token.": "The cards in this deck don’t create tokens.",
   "Metti in campo {0}": "Put {0} on the battlefield",
   "Scegli la carta da copiare": "Choose the card to copy",
   "Cerca un altro token": "Find another token",
@@ -585,6 +565,17 @@ export const en: Record<string, string> = {
   "Nome della carta": "Card name",
   "Nessun token trovato. Prova con il nome inglese.": "No tokens found.",
   "Token non aggiunto": "Token not added",
+  "Eliminare la partita dallo storico?": "Delete the game from your history?",
+  "Partita non eliminata": "Game not deleted",
+  "Elimina la partita del {0}": "Delete the game from {0}",
+  "Elimina tutto lo storico": "Delete all history",
+  "Eliminare tutto lo storico?": "Delete all history?",
+  "Una partita e le tue vittorie spariranno da questo dispositivo.":
+    "One game and your wins will be gone from this device.",
+  "{0} partite e le tue vittorie spariranno da questo dispositivo.":
+    "{0} games and your wins will be gone from this device.",
+  "Un riquadro per ogni giocatore, tutti dritti. Su telefono e tablet sono girati verso chi gioca.":
+    "One upright panel per player. On phones and tablets they face each player.",
   Chiaro: "Light",
   Scuro: "Dark",
   "Festa anni ’90": "’90s party",

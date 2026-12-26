@@ -1,5 +1,5 @@
 import AntDesign from "@expo/vector-icons/AntDesign";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 
 import { IconButton } from "@/components/card";
@@ -15,15 +15,24 @@ export function SearchField(props: {
   children?: ReactNode;
 }) {
   const { colors, body, radius } = useTheme();
+  const [hasFocus, setHasFocus] = useState(false);
   return (
-    <View style={[styles.field, { borderColor: colors.outline, borderRadius: radius }]}>
+    <View
+      style={[
+        styles.field,
+        { borderColor: hasFocus ? colors.primary : colors.outline, borderRadius: radius },
+        // Tutto il campo, non solo il testo, come farebbe il browser.
+        hasFocus && { outlineWidth: 1, outlineColor: colors.primary },
+      ]}>
       <AntDesign name="search" size={18} color={colors.muted} style={styles.lens} />
       <TextInput
         accessibilityLabel={props.label}
         autoCapitalize="none"
         autoCorrect={false}
         autoFocus={props.autoFocus}
+        onBlur={() => setHasFocus(false)}
         onChangeText={props.onChange}
+        onFocus={() => setHasFocus(true)}
         placeholder={props.label}
         placeholderTextColor={colors.muted}
         returnKeyType="search"
@@ -44,6 +53,14 @@ export function SearchField(props: {
 
 const styles = StyleSheet.create({
   field: { flexDirection: "row", alignItems: "center", borderWidth: 1, minHeight: 50 },
-  input: { flex: 1, minWidth: 0, fontSize: 16, paddingHorizontal: 10, paddingVertical: 12 },
+  input: {
+    flex: 1,
+    minWidth: 0,
+    outlineStyle: "solid",
+    outlineWidth: 0,
+    fontSize: 16,
+    paddingHorizontal: 10,
+    paddingVertical: 12,
+  },
   lens: { paddingLeft: 14 },
 });
