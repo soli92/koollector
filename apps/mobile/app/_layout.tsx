@@ -118,6 +118,14 @@ function RootStack() {
               name="scan"
               options={{ title: t`Scansiona carte`, headerBackButtonDisplayMode: "minimal" }}
             />
+            <Stack.Screen
+              name="new-game"
+              options={{ title: t`Nuova partita`, headerBackButtonDisplayMode: "minimal" }}
+            />
+            <Stack.Screen
+              name="game"
+              options={{ title: t`Partita`, headerBackButtonDisplayMode: "minimal" }}
+            />
             <Stack.Screen name="card" options={{ headerBackButtonDisplayMode: "minimal" }} />
             <Stack.Screen name="editions" options={{ headerBackButtonDisplayMode: "minimal" }} />
           </Stack.Protected>
