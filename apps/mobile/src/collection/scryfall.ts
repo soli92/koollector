@@ -28,6 +28,7 @@ type ScryfallCard = Face & {
   collector_number: string;
   lang: string;
   image_status?: string;
+  produced_mana?: string[];
   card_faces?: Face[];
   /** Carte collegate: tra queste i token che la carta crea. */
   all_parts?: { id: string; component: string; type_line: string }[];
@@ -192,6 +193,7 @@ export async function findDetails(oracleIds: string[], signal?: AbortSignal): Pr
     colors: (card?.colors ?? card?.card_faces?.[0].colors ?? []).join(""),
     identity: [..."WUBRG"].filter((c) => card?.color_identity?.includes(c)).join(""),
     manaValue: card?.cmc ?? 0,
+    produces: (card?.produced_mana ?? []).join(""),
     typeLine: card?.type_line ?? "",
     faces: card ? (card.card_faces ?? [card]).map(toFace) : [],
     twoSided: !!card?.card_faces?.[1]?.image_uris,

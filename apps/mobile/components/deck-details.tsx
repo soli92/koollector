@@ -17,6 +17,7 @@ import { ManaCost, ManaText } from "@/components/mana";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useAuth } from "@/src/auth/AuthContext";
+import { downloadMana, savedMana } from "@/src/collection/details";
 import { deckTint } from "@/src/decks/deckTint";
 import {
   groupsOf,
@@ -25,6 +26,7 @@ import {
   sectionsOf,
   type SectionId,
 } from "@/src/decks/deckView";
+import { landsToLookUp, withLandMana } from "@/src/decks/mana";
 import {
   deckOwnership,
   onlyMissing,
@@ -75,6 +77,7 @@ export function DeckDetails({ userId, id, shared = false, onRemoved }: Props) {
 
   // Si rilegge a ogni ritorno: le carte e la collezione si cambiano in un'altra schermata.
   const reload = useCallback(() => {
+    const controller = new AbortController();
     const load = async () => {
       const found = shared
         ? await getShared(userId, id)
@@ -84,12 +87,25 @@ export function DeckDetails({ userId, id, shared = false, onRemoved }: Props) {
       const owned = deck && (await deckOwnership(userId, deck, shared).catch(warn));
       setOwnerName(found?.ownerName ?? null);
       setOwned(owned ?? undefined);
-      setDeck(deck);
+      const lands = deck ? landsToLookUp(deck) : [];
+      const produced = await savedMana(userId, lands);
+      setDeck(deck && withLandMana(deck, produced));
+      // Il mazzo e' gia' aperto: la sezione sul mana si aggiunge appena arrivano i dati, una volta sola.
+      const missing = lands.filter((id) => !produced.has(id));
+      if (!deck || !missing.length) return;
+      try {
+        await downloadMana(userId, missing, controller.signal);
+        const complete = await savedMana(userId, lands);
+        if (!controller.signal.aborted) setDeck(withLandMana(deck, complete));
+      } catch (e) {
+        if (!controller.signal.aborted) console.warn("downloadMana", e);
+      }
     };
     load().catch((e) => {
       console.warn("getDeck", e);
       setDeck(null);
     });
+    return () => controller.abort();
   }, [userId, id, shared]);
   useFocusEffect(reload);
 

@@ -82,7 +82,8 @@ async function openDb(userId: string): Promise<SQLite.SQLiteDatabase> {
       two_sided INTEGER,
       image_url TEXT,
       identity TEXT, -- NULL: riga scaricata prima della versione 1.5.0, da completare
-      mana_value REAL
+      mana_value REAL,
+      produces TEXT -- NULL: riga scaricata prima della versione 1.10.0; si completa solo per le terre dei mazzi
     );
 
     -- imported_at: quando il mazzo e' cambiato, qui o su un altro dispositivo.
@@ -166,6 +167,10 @@ async function openDb(userId: string): Promise<SQLite.SQLiteDatabase> {
       ALTER TABLE card_details ADD COLUMN mana_value REAL;
       COMMIT;
     `);
+  }
+
+  if (!details.some((c) => c.name === "produces")) {
+    await db.execAsync("ALTER TABLE card_details ADD COLUMN produces TEXT");
   }
 
   // Fino alla compilazione 13 i mazzi restavano sul dispositivo: quelli salvati sono da inviare.

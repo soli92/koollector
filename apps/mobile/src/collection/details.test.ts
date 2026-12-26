@@ -39,6 +39,8 @@ const known: Record<string, object> = {
       { name: "Stomp", mana_cost: "{1}{R}", type_line: "Instant — Adventure" },
     ],
   },
+  // Come risponde Scryfall per una terra.
+  torre: { oracle_id: "torre", name: "Command Tower", type_line: "Land", produced_mana: ["B", "G", "R", "U", "W"] },
   teferi: { name: "Teferi", mana_cost: "{3}{W}{U}", type_line: "Legendary Planeswalker — Teferi", loyalty: "4", colors: ["U", "W"] },
 };
 let asked: string[][] = [];
@@ -78,6 +80,7 @@ test("costo, testo e valori restano sul telefono, anche per due facce o due lati
     colors: "R",
     identity: "R",
     manaValue: 1,
+    produces: "",
     typeLine: "Instant",
     faces: [{ name: "Lightning Bolt", manaCost: "{R}", typeLine: "Instant", text: "3 danni", stats: "" }],
     twoSided: false,
@@ -124,4 +127,18 @@ test("un archivio della 1.3.0 conserva colori e tipi e si completa da solo", asy
 
   files.set("koollector-riavvio.db", old); // stesso file, avvio successivo
   assert.equal((await details.listDetails("riavvio")).get("bolt")!.faces!.length, 1);
+});
+
+test("il mana prodotto si completa solo per le carte chieste, anche in un archivio precedente", async () => {
+  const old = new DatabaseSync(":memory:");
+  old.exec(`CREATE TABLE card_details (oracle_id TEXT PRIMARY KEY, colors TEXT NOT NULL, type_line TEXT NOT NULL, faces TEXT, two_sided INTEGER, image_url TEXT, identity TEXT, mana_value REAL);
+    INSERT INTO card_details VALUES ('torre', '', 'Land', '[]', 0, NULL, '', 0), ('bolt', 'R', 'Instant', '[]', 0, NULL, 'R', 1)`);
+  files.set("koollector-prima.db", old);
+  await details.listDetails("prima");
+  own("prima", "torre", "bolt");
+  assert.equal(await details.downloadDetails("prima", signal), false); // le altre non si riscaricano
+  assert.equal((await details.savedMana("prima", ["torre"])).size, 0);
+  await details.downloadMana("prima", ["torre", "ignota"], signal);
+  assert.deepEqual(asked, [["ignota", "torre"]]);
+  assert.deepEqual([...(await details.savedMana("prima", ["torre", "ignota", "bolt"]))].sort(), [["ignota", ""], ["torre", "BGRUW"]]);
 });
