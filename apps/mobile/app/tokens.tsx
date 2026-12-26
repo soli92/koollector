@@ -109,7 +109,7 @@ function Tokens({ userId, saved, decks }: TokensProps) {
           />
           <TextButton
             icon="undo"
-            label={t`Annulla`}
+            label={t`Annulla|modifica`}
             disabled={states.length < 2}
             onPress={() => setStates((all) => all.slice(0, -1))}
           />

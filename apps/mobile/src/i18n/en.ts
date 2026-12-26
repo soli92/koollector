@@ -182,6 +182,7 @@ export const en: Record<string, string> = {
   "Togliere l’accesso?": "Remove access?",
   "{0} non vedrà più «{1}».": "{0} will no longer see “{1}”.",
   Annulla: "Cancel",
+  "Annulla|modifica": "Undo",
   Togli: "Remove",
   "Chi inviti vede la lista e la presentazione del mazzo, sempre aggiornate, ma non può cambiarle. Non vede la tua collezione. Vede il nome del tuo account, non l’email.":
     "People you invite see the deck’s list and overview, always up to date, but can’t change them. They don’t see your collection. They see your account name, not your email.",
