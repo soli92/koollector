@@ -7,15 +7,20 @@ import { Alert } from "@/components/alert";
 import { MainButton, TextButton } from "@/components/buttons";
 import { IconButton } from "@/components/card";
 import { Loading } from "@/components/loading";
+import { pickText } from "@/components/pick-text";
+import { saveFile } from "@/components/save-file";
 import { ScreenTitle } from "@/components/screen-title";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useAuth } from "@/src/auth/AuthContext";
 import { ME, tally, type Game, type Tally } from "@/src/game/game";
+import { readHistory, restoreHistory, toHistory } from "@/src/game/historyFile";
 import { clearHistory, listGames } from "@/src/game/store";
 import { dropGame, hasWatch, onWatchGames } from "@/src/game/watch";
 import { useColors, useTheme } from "@/src/theme/ThemeContext";
 import { LANG, t } from "@/src/i18n/t";
+
+const MAX_FILE_BYTES = 20_000_000;
 
 export default function PlayScreen() {
   const { session } = useAuth();
@@ -71,6 +76,46 @@ function Play({ userId }: { userId: string }) {
       ]
     );
   };
+  async function keepHistory() {
+    try {
+      const today = new Date().toLocaleDateString("sv"); // AAAA-MM-GG, nell'ora locale
+      await saveFile(`koollector-partite-${today}.json`, toHistory(played), "application/json");
+    } catch (e) {
+      console.warn("saveHistory", e);
+      Alert.alert(t`Storico non salvato`, t`Riprova.`);
+    }
+  }
+
+  async function bringBack() {
+    const failed = (why: string) => Alert.alert(t`Storico non ripristinato`, why);
+    try {
+      const picked = await pickText(MAX_FILE_BYTES, () => {});
+      if (!picked) return;
+      const file = readHistory(picked.text ?? "");
+      if (!file.ok) return failed(file.error);
+      const added = await restoreHistory(userId, file.games);
+      await reload();
+      Alert.alert(
+        t`Storico ripristinato`,
+        added === 0
+          ? t`Le partite del file c’erano già tutte.`
+          : added === 1
+            ? t`1 partita aggiunta.`
+            : t`${added} partite aggiunte.`
+      );
+    } catch (e) {
+      console.warn("restoreHistory", e);
+      failed(t`Lettura del file non riuscita. Riprova.`);
+    }
+  }
+  const restore = (
+    <TextButton
+      icon="import"
+      label={t`Ripristina lo storico da un file`}
+      onPress={() => void bringBack()}
+    />
+  );
+
   const askRemove = (title: string, detail: string, remove: () => Promise<void>) =>
     Alert.alert(title, detail, [
       { text: t`Annulla`, style: "cancel" },
@@ -136,6 +181,7 @@ function Play({ userId }: { userId: string }) {
               label={t`I miei token`}
               onPress={() => router.push("/tokens")}
             />
+            {played.length === 0 && restore}
           </View>
           {played.length > 0 && (
             <View style={styles.column}>
@@ -173,6 +219,17 @@ function Play({ userId }: { userId: string }) {
                   />
                 </View>
               ))}
+              <ThemedText
+                style={[
+                  styles.small,
+                  { color: colors.muted },
+                ]}>{t`Lo storico resta solo su questo dispositivo. Salvalo in un file prima di disinstallare l’app o cambiare telefono.`}</ThemedText>
+              <TextButton
+                icon="export"
+                label={t`Salva lo storico in un file`}
+                onPress={() => void keepHistory()}
+              />
+              {restore}
               <TextButton
                 icon="delete"
                 label={t`Elimina tutto lo storico`}

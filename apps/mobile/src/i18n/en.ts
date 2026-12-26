@@ -685,4 +685,18 @@ export const en: Record<string, string> = {
   Griglia: "Grid",
   "{0} di ": "{0} of ",
   Esporta: "Export",
+  "Questo file non contiene lo storico delle partite.": "This file doesn’t contain a game history.",
+  "Il file viene da una versione più recente dell’app. Aggiorna l’app e riprova.":
+    "This file comes from a newer version of the app. Update the app and try again.",
+  "Il file è rovinato: lo storico è come prima.": "The file is damaged: your history is unchanged.",
+  "Storico non salvato": "History not saved",
+  "Storico non ripristinato": "History not restored",
+  "Storico ripristinato": "History restored",
+  "Le partite del file c’erano già tutte.": "All the games in the file were already here.",
+  "1 partita aggiunta.": "1 game added.",
+  "{0} partite aggiunte.": "{0} games added.",
+  "Ripristina lo storico da un file": "Restore history from a file",
+  "Salva lo storico in un file": "Save history to a file",
+  "Lo storico resta solo su questo dispositivo. Salvalo in un file prima di disinstallare l’app o cambiare telefono.":
+    "Your history stays on this device only. Save it to a file before uninstalling the app or changing phones.",
 };
