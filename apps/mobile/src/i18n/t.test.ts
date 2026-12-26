@@ -59,5 +59,6 @@ test("i valori prendono il loro posto; quelli assenti non si scrivono", async ()
   const { LANG, t, translate } = await import("./t");
   assert.equal(LANG, "it"); // i test girano in italiano
   assert.equal(t`Ne hai già ${3}${false}.`, "Ne hai già 3.");
+  assert.equal(t`Annulla|modifica`, "Annulla");
   assert.equal(translate("Sconosciuta"), "Sconosciuta");
 });

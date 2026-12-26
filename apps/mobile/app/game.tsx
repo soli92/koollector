@@ -164,7 +164,12 @@ function Playing({ userId, saved }: { userId: string; saved: Game }) {
             </Turned>
           </View>
           <View style={styles.actions}>
-            <TextButton icon="undo" label={t`Annulla`} disabled={!canUndo} onPress={undo} />
+            <TextButton
+              icon="undo"
+              label={t`Annulla|modifica`}
+              disabled={!canUndo}
+              onPress={undo}
+            />
             <TextButton icon="appstore" label={t`I miei token`} onPress={openTokens} />
             <TextButton icon="flag" label={t`Fine partita`} onPress={() => setIsEnding(true)} />
           </View>
@@ -189,7 +194,12 @@ function Playing({ userId, saved }: { userId: string; saved: Game }) {
                   style={styles.grow}>
                   {t`${game.players[opened.player].name}: ${game.players[opened.player].life} punti vita`}
                 </ThemedText>
-                <TextButton icon="undo" label={t`Annulla`} disabled={!canUndo} onPress={undo} />
+                <TextButton
+                  icon="undo"
+                  label={t`Annulla|modifica`}
+                  disabled={!canUndo}
+                  onPress={undo}
+                />
                 <TextButton icon="check" label={t`Fatto`} onPress={() => setOpened(undefined)} />
               </View>
               <ScrollView style={styles.screen} contentContainerStyle={styles.counters}>
