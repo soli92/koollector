@@ -19,6 +19,8 @@ export type Details = {
   /** Identita' di colore, nell'ordine WUBRG. null, come `manaValue`: da riscaricare. */
   identity: string | null;
   manaValue: number | null;
+  /** Il mana che puo' dare, per esempio «CUR»; vuoto se non ne da'. null: non ancora scaricato. */
+  produces: string | null;
   typeLine: string;
   /** Vuoto se Scryfall non conosce la carta; null se manca ancora, dopo un aggiornamento dell'app. */
   faces: Face[] | null;
@@ -33,7 +35,7 @@ type DetailsRow = Omit<Details, "faces" | "twoSided"> & {
   twoSided: number | null;
 };
 const COLUMNS =
-  "oracle_id AS oracleId, colors, identity, mana_value AS manaValue, type_line AS typeLine, faces, two_sided AS twoSided, image_url AS imageUrl";
+  "oracle_id AS oracleId, colors, identity, mana_value AS manaValue, produces, type_line AS typeLine, faces, two_sided AS twoSided, image_url AS imageUrl";
 const fromRow = (d: DetailsRow): Details => ({
   ...d,
   faces: d.faces === null ? null : JSON.parse(d.faces),
@@ -88,25 +90,41 @@ export async function downloadDetails(
      ) WHERE id NOT IN (SELECT oracle_id FROM card_details WHERE identity IS NOT NULL)`,
     [JSON.stringify(others)]
   );
-  const run = throttled(signal);
-  for (const group of chunks(missing, 75)) {
-    await saveDetails(
-      db,
-      await run(() =>
-        findDetails(
-          group.map((r) => r.id),
-          signal
-        )
-      )
-    );
-  }
+  await download(
+    db,
+    missing.map((r) => r.id),
+    signal
+  );
   return missing.length > 0;
+}
+
+/** Il mana prodotto, gia' salvato, delle carte richieste (`oracleId`). Mancano quelle da scaricare. */
+export async function savedMana(userId: string, oracleIds: string[]): Promise<Map<string, string>> {
+  const db = await getDb(userId);
+  const rows = await db.getAllAsync<{ id: string; produces: string }>(
+    `SELECT oracle_id AS id, produces FROM card_details
+     WHERE produces IS NOT NULL AND oracle_id IN (SELECT value FROM json_each(?))`,
+    [JSON.stringify(oracleIds)]
+  );
+  return new Map(rows.map((r) => [r.id, r.produces]));
+}
+
+/** Scarica di nuovo queste carte, per completare quelle salvate senza il mana prodotto. */
+export async function downloadMana(userId: string, oracleIds: string[], signal: AbortSignal) {
+  await download(await getDb(userId), oracleIds, signal);
+}
+
+async function download(db: SQLiteDatabase, oracleIds: string[], signal: AbortSignal) {
+  const run = throttled(signal);
+  for (const ids of chunks(oracleIds, 75)) {
+    await saveDetails(db, await run(() => findDetails(ids, signal)));
+  }
 }
 
 async function saveDetails(db: SQLiteDatabase, details: Details[]) {
   await db.runAsync(
-    `INSERT OR REPLACE INTO card_details(oracle_id, colors, identity, mana_value, type_line, faces, two_sided, image_url)
-     SELECT value ->> 'oracleId', value ->> 'colors', value ->> 'identity', value ->> 'manaValue', value ->> 'typeLine', value ->> 'faces',
+    `INSERT OR REPLACE INTO card_details(oracle_id, colors, identity, mana_value, produces, type_line, faces, two_sided, image_url)
+     SELECT value ->> 'oracleId', value ->> 'colors', value ->> 'identity', value ->> 'manaValue', value ->> 'produces', value ->> 'typeLine', value ->> 'faces',
        value ->> 'twoSided', value ->> 'imageUrl'
      FROM json_each(?)`,
     [JSON.stringify(details)]

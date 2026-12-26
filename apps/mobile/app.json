@@ -2,7 +2,7 @@
   "expo": {
     "name": "Koollector",
     "slug": "koollector",
-    "version": "1.9.0",
+    "version": "1.10.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "koollector",
@@ -42,7 +42,7 @@
         "android.permission.USE_FINGERPRINT"
       ],
       "allowBackup": false,
-      "versionCode": 20
+      "versionCode": 21
     },
     "web": {
       "output": "single",

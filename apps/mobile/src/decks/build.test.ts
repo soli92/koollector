@@ -20,7 +20,7 @@ const known = new Map<string, Details>();
 const owned: OwnedCard[] = [];
 function own(name: string, typeLine: string, identity: string, manaValue: number, quantity = 1, text = "") {
   const face = { name, manaCost: `{${manaValue}}`, typeLine, text, stats: "" };
-  known.set(name, { oracleId: name, colors: identity, identity, manaValue, typeLine, faces: [face], twoSided: false, imageUrl: "img" });
+  known.set(name, { oracleId: name, colors: identity, identity, manaValue, typeLine, produces: "", faces: [face], twoSided: false, imageUrl: "img" });
   owned.push({
     cardId: `${name}-1`, oracleId: name, name, printedName: null, setCode: "s", setName: "S", collectorNumber: "1", lang: "it", imageUrl: null, quantity,
   });
