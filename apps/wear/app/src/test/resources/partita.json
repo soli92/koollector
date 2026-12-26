@@ -1,0 +1,15 @@
+{
+  "id": "5b7e0c1a-0000-4000-8000-000000000001",
+  "mode": "table",
+  "startedAt": "2026-12-26T20:00:00.000Z",
+  "endedAt": null,
+  "winner": null,
+  "monarch": 2,
+  "initiative": 1,
+  "players": [
+    { "name": "Io", "deckId": "m1", "deckName": "Draghi", "life": 33, "commander": [0, 7, 0], "counters": { "poison": 1, "energy": 4, "experience": 0 } },
+    { "name": "Massimiliano", "deckId": null, "deckName": "", "life": 40, "commander": [0, 0, 0], "counters": { "poison": 0, "energy": 0, "experience": 2 } },
+    { "name": "Giocatore 3", "deckId": null, "deckName": "Elfi", "life": 38, "commander": [0, 0, 0], "counters": { "poison": 0, "energy": 0, "experience": 0 } }
+  ],
+  "rev": 12
+}

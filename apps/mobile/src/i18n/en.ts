@@ -507,6 +507,8 @@ export const en: Record<string, string> = {
   "Chi segna i punti": "Who keeps score",
   "Tutto il tavolo": "The whole table",
   "Solo io": "Just me",
+  "Orologio collegato: segui la stessa partita da qui e dal polso.":
+    "Watch connected: follow the same game here and on your wrist.",
   "Metti il dispositivo in mezzo: ogni riquadro è girato verso il suo giocatore.":
     "Put the device in the middle: each panel faces its player.",
   "Vedi solo i tuoi punti. Gli altri servono per i danni da comandante e per lo storico.":

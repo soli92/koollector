@@ -248,3 +248,16 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - Token: i gruppi si distinguono per contenuto (`keyOf`) e si dividono e riuniscono da soli. `readBoard` legge anche i campi salvati prima della 1.9.0.
 - `card_details.produces`: mana prodotto, da Scryfall. NULL nelle righe precedenti; si completa solo per le terre dei mazzi composti nell'app, all'apertura del mazzo.
 - Il dato non entra nel mazzo salvato: vale anche per quelli già composti e per quelli condivisi. Se manca una terra, la sezione sul mana non si mostra.
+
+## Aggiornamento 2026-12-26 — Segnapunti per orologio (`apps/wear` 1.0.0)
+
+- App nativa in Kotlin per Wear OS 3+, senza telefono e senza rete. Stesso `applicationId` dell'app per telefono; `versionCode` da 1 000 001.
+- `Game.kt` ripete le regole di `apps/mobile/src/game/game.ts`: un cambio in uno va portato nell'altro.
+- Lo scorrimento laterale non chiude l'app, di proposito: al tavolo si sfiora lo schermo. Si esce dal menu «Partita».
+
+## Aggiornamento 2026-12-26 — Partita condivisa tra telefono (1.13.0) e orologio (1.1.0)
+
+- Le due app si scambiano la partita intera con il Data Layer di Wear OS, un dato per partita (`/koollector/game/<id>`): `apps/mobile/modules/watch` e `src/game/watch.ts`, `apps/wear` `PhoneLink.kt`. Serve lo stesso `applicationId` e la stessa firma.
+- `Game.rev` cresce a ogni modifica: tra due copie vale la piu' alta; a parita' eliminazione, poi telefono. Chi riceve una partita finita o eliminata la salva e toglie il dato.
+- Il formato e' uno solo: `apps/wear/app/src/test/resources/partita.json` e' letto dai test di tutte e due le app. Un campo nuovo in `Game` va aggiunto li' e in `Game.kt`.
+- `res/raw/keep.xml` protegge `android_wear_capabilities`: senza, la riduzione del pacchetto la toglie e il telefono non vede l'orologio.

@@ -26,7 +26,13 @@ export type Game = {
   initiative: number | null;
   /** Il primo e' chi usa l'app. */
   players: Player[];
+  /** Cresce a ogni modifica: tra la copia del telefono e quella dell'orologio vale la piu' alta. */
+  rev?: number;
 };
+
+export const revOf = (game: Game) => game.rev ?? 0;
+/** `game` come modifica successiva a `last`. */
+export const after = (last: Game, game: Game): Game => ({ ...game, rev: revOf(last) + 1 });
 
 export const ME = 0;
 export const MIN_PLAYERS = 2;

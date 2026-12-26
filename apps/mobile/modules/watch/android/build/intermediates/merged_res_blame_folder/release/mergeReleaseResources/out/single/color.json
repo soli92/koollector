@@ -1,0 +1,14 @@
+[
+    {
+        "merged": "com.koollector.watch-release-3:/color/common_google_signin_btn_text_dark.xml",
+        "source": "com.koollector.watch-play-services-base-18.5.0-8:/color/common_google_signin_btn_text_dark.xml"
+    },
+    {
+        "merged": "com.koollector.watch-release-3:/color/common_google_signin_btn_text_light.xml",
+        "source": "com.koollector.watch-play-services-base-18.5.0-8:/color/common_google_signin_btn_text_light.xml"
+    },
+    {
+        "merged": "com.koollector.watch-release-3:/color/common_google_signin_btn_tint.xml",
+        "source": "com.koollector.watch-play-services-base-18.5.0-8:/color/common_google_signin_btn_tint.xml"
+    }
+]

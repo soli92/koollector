@@ -1,6 +1,6 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { Stack, useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -15,10 +15,20 @@ import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { Turned } from "@/components/turned";
 import { useAuth } from "@/src/auth/AuthContext";
-import { changeLife, finish, ME, tableRows, type Game, type Place } from "@/src/game/game";
-import { currentGame, removeGame, saveGame } from "@/src/game/store";
+import {
+  after,
+  changeLife,
+  finish,
+  ME,
+  revOf,
+  tableRows,
+  type Game,
+  type Place,
+} from "@/src/game/game";
+import { currentGame, listGames } from "@/src/game/store";
 import { summaryOf, type Board } from "@/src/game/tokens";
 import { loadBoard } from "@/src/game/tokenStore";
+import { dropGame, keepGame, onWatchGames } from "@/src/game/watch";
 import { HAS_MOUSE } from "@/src/layout/pointer";
 import { t } from "@/src/i18n/t";
 
@@ -76,8 +86,25 @@ function Playing({ userId, saved }: { userId: string; saved: Game }) {
   const tokens = board && board.groups.length > 0 && { ...summaryOf(board), onOpen: openTokens };
 
   useEffect(() => {
-    saveGame(userId, game).catch((e) => console.warn("saveGame", e));
+    keepGame(userId, game).catch((e) => console.warn("keepGame", e));
   }, [userId, game]);
+  const leaving = useRef(() => {});
+  useEffect(
+    () =>
+      onWatchGames(() => {
+        listGames(userId)
+          .then((games) => {
+            const found = games.find((g) => g.id === saved.id);
+            // Finita o eliminata dall'orologio.
+            if (!found || found.endedAt) return leaving.current();
+            setStates((all) =>
+              revOf(found) > revOf(all[all.length - 1]) ? [...all.slice(-100), found] : all
+            );
+          })
+          .catch((e) => console.warn("watch game", e));
+      }),
+    [userId, saved.id]
+  );
   useEffect(() => {
     // Alcuni browser non lo permettono: si gioca lo stesso.
     activateKeepAwakeAsync().catch(() => {});
@@ -88,12 +115,18 @@ function Playing({ userId, saved }: { userId: string; saved: Game }) {
     setStates((all) => {
       const last = all[all.length - 1];
       const changed = next(last);
-      return changed === last ? all : [...all.slice(-100), changed];
+      return changed === last ? all : [...all.slice(-100), after(last, changed)];
     });
-  const undo = () => setStates((all) => all.slice(0, -1));
+  const undo = () =>
+    setStates((all) =>
+      all.length < 2 ? all : [...all.slice(0, -2), after(all[all.length - 1], all[all.length - 2])]
+    );
   const canUndo = states.length > 1;
   // Non «indietro»: dopo una ricarica della pagina porterebbe altrove.
   const leave = () => open("/play");
+  useEffect(() => {
+    leaving.current = leave;
+  });
 
   async function close(action: () => Promise<void>) {
     try {
@@ -127,12 +160,12 @@ function Playing({ userId, saved }: { userId: string; saved: Game }) {
             <MainButton
               key={i}
               label={player.name}
-              onPress={() => void close(() => saveGame(userId, finish(game, i)))}
+              onPress={() => void close(() => keepGame(userId, after(game, finish(game, i))))}
             />
           ))}
           <TextButton
             label={t`Nessun vincitore`}
-            onPress={() => void close(() => saveGame(userId, finish(game, null)))}
+            onPress={() => void close(() => keepGame(userId, after(game, finish(game, null))))}
           />
           <TextButton
             icon="arrow-left"
@@ -148,7 +181,7 @@ function Playing({ userId, saved }: { userId: string; saved: Game }) {
                 {
                   text: t`Elimina`,
                   style: "destructive",
-                  onPress: () => void close(() => removeGame(userId, game.id)),
+                  onPress: () => void close(() => dropGame(userId, game)),
                 },
               ])
             }

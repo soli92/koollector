@@ -15,6 +15,7 @@ import { OnlyTab } from "@/components/only-tab";
 import { ThemedView } from "@/components/themed-view";
 import { AuthProvider, useAuth } from "@/src/auth/AuthContext";
 import { isGuest } from "@/src/auth/storage";
+import { followWatch } from "@/src/game/watch";
 import { sizeClass } from "@/src/layout/sizeClass";
 import { AppThemeProvider, useTheme } from "@/src/theme/ThemeContext";
 import { t } from "@/src/i18n/t";
@@ -75,6 +76,8 @@ function Navigation() {
 
 function RootStack() {
   const { isLoading, session } = useAuth();
+  const userId = session?.user.id;
+  useEffect(() => (userId ? followWatch(userId) : undefined), [userId]);
   if (isLoading) {
     return (
       <ThemedView style={styles.page}>
