@@ -21,8 +21,9 @@ test("la disposizione cambia a 600, 840 e 1200", () => {
 test("griglia: righe complete, l'ultima con cio' che resta", () => {
   assert.deepEqual(inRows([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);
   assert.deepEqual(inRows([], 3), []);
-  assert.equal(columnsFor(800), 4);
-  assert.equal(columnsFor(100), 2);
+  assert.equal(columnsFor(800, 180), 4);
+  assert.equal(columnsFor(100, 180), 2);
+  assert.equal(columnsFor(328, 150), 2);
 });
 
 test("i giocatori riempiono la larghezza con righe pari", () => {

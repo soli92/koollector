@@ -4,6 +4,7 @@ import { Pressable, SectionList, StyleSheet, useWindowDimensions, View } from "r
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { currentState } from "@/components/a11y";
+import { Alert } from "@/components/alert";
 import { MainButton, TextButton } from "@/components/buttons";
 import { CardImage, IconButton } from "@/components/card";
 import { CardDetails } from "@/components/card-details";
@@ -11,19 +12,23 @@ import { FiltersModal } from "@/components/filters";
 import { GuestData } from "@/components/guest-data";
 import { Loading } from "@/components/loading";
 import { Mark } from "@/components/logo";
-import { ScreenTitle } from "@/components/screen-title";
+import { saveFile } from "@/components/save-file";
+import { ScreenTitle, TitleAction } from "@/components/screen-title";
 import { SearchField } from "@/components/search-field";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
+import { ViewChoice } from "@/components/view-choice";
 import textReader from "@/modules/text-reader";
 import { useAuth } from "@/src/auth/AuthContext";
 import { hasEdition, listCards, type Card, type OwnedCard } from "@/src/collection/collection";
+import { toCsv } from "@/src/collection/exportFile";
 import { countFilters, filterCards, NO_FILTERS, type Filters } from "@/src/collection/filters";
 import { editionLabel } from "@/src/collection/scryfall";
 import { searchLabel, useCardSearch } from "@/src/collection/useCardSearch";
 import { useDetails } from "@/src/collection/useDetails";
 import { columnsFor, hasPanel, inRows, navWidth, PANEL_WIDTH } from "@/src/layout/sizeClass";
 import { useSizeClass } from "@/src/layout/useSizeClass";
+import { keepChoice, readChoice } from "@/src/keepChoice";
 import { syncLabel, useSync } from "@/src/sync/SyncContext";
 import { useColors } from "@/src/theme/ThemeContext";
 import { t } from "@/src/i18n/t";
@@ -43,9 +48,10 @@ function Collection({ userId }: { userId: string }) {
   const size = useSizeClass();
   const { width } = useWindowDimensions();
   const isSplit = hasPanel(size);
-  const [isGrid, setIsGrid] = useState(true);
-  const columns =
-    size === "large" && isGrid ? columnsFor(width - navWidth(size) - PANEL_WIDTH - 32) : 1;
+  const [view, setView] = useState(readView);
+  const isGrid = view ? view === "grid" : size === "large";
+  const available = width - navWidth(size) - (isSplit ? PANEL_WIDTH : 0) - 32;
+  const columns = isGrid ? columnsFor(available, size === "large" ? 180 : 150) : 1;
   const bottom = size === "compact" ? 0 : insets.bottom;
 
   const sync = useSync();
@@ -88,23 +94,42 @@ function Collection({ userId }: { userId: string }) {
     else router.push({ pathname: "/card", params: { oracleId, cardId, name } });
   };
 
+  function chooseView(grid: boolean) {
+    const next = grid ? "grid" : "list";
+    setView(next);
+    keepChoice("collectionView", next).catch((e) => console.warn("view", e)); // vale fino alla chiusura
+  }
+
+  /** Tutta la collezione, anche con una ricerca o dei filtri attivi. */
+  async function exportAll() {
+    try {
+      const day = new Date().toLocaleDateString("sv"); // AAAA-MM-GG, nell'ora locale
+      await saveFile(`koollector-${day}.csv`, toCsv(await listCards(userId)));
+    } catch (e) {
+      console.warn("export", e);
+      Alert.alert(t`Esportazione non riuscita`, t`Riprova.`);
+    }
+  }
+
   return (
     <ThemedView style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.list}>
         <ScreenTitle title={t`Collezione`}>
-          {size === "large" && (
-            <IconButton
-              icon={isGrid ? "unordered-list" : "appstore"}
-              label={isGrid ? t`Mostra come elenco` : t`Mostra come griglia`}
-              onPress={() => setIsGrid(!isGrid)}
-            />
-          )}
-          <IconButton icon="import" label={t`Importa`} onPress={() => router.push("/import")} />
+          <TitleAction icon="import" label={t`Importa`} onPress={() => router.push("/import")} />
+          <TitleAction
+            icon="export"
+            label={t`Esporta`}
+            spoken={t`Esporta la collezione`}
+            disabled={!owned.length}
+            onPress={() => void exportAll()}
+          />
         </ScreenTitle>
 
         <View style={styles.status}>
-          <ThemedText accessibilityLiveRegion="polite" style={[styles.small, { color: muted }]}>
-            {(wanted || active) && total ? `${found} di ` : ""}
+          <ThemedText
+            accessibilityLiveRegion="polite"
+            style={[styles.small, styles.grow, { color: muted }]}>
+            {(wanted || active) && total ? t`${found} di ` : ""}
             {[!isLoading && (total === 1 ? t`1 carta` : t`${total} carte`), syncLabel(sync)]
               .filter(Boolean)
               .join(" · ")}
@@ -116,6 +141,7 @@ function Collection({ userId }: { userId: string }) {
               onPress={() => setFilters(NO_FILTERS)}
             />
           )}
+          <ViewChoice isGrid={isGrid} onChange={chooseView} />
         </View>
 
         <GuestData userId={userId} onMoved={() => void reload()} />
@@ -147,6 +173,7 @@ function Collection({ userId }: { userId: string }) {
                     card={card}
                     sample={sampleOf(card)}
                     width={`${100 / columns}%`}
+                    estimate={available / columns - 16}
                     selected={card.oracleId === chosen?.oracleId}
                     onOpen={open}
                   />
@@ -228,6 +255,15 @@ function Collection({ userId }: { userId: string }) {
   );
 }
 
+function readView(): string | null {
+  try {
+    return readChoice("collectionView");
+  } catch (e) {
+    console.warn("view", e);
+    return null;
+  }
+}
+
 const EMPTY = t`Non hai ancora nessuna carta. Tocca «Aggiungi» per cercarla per nome.`;
 const NO_MATCH = t`Nessuna carta della collezione rispetta questi filtri.`;
 
@@ -299,10 +335,15 @@ function CardRow(props: CardProps) {
 }
 
 /** Carta intera; le copie stanno sotto, per non coprire l'immagine. */
-function CardTile({ width, ...props }: CardProps & { width: `${number}%` }) {
+function CardTile({
+  width,
+  estimate,
+  ...props
+}: CardProps & { width: `${number}%`; estimate: number }) {
   const { card, sample, selected } = props;
   const { muted, primary } = useColors();
-  const [inner, setInner] = useState(0);
+  // La misura vera puo' differire di poco, per esempio per la barra di scorrimento del browser.
+  const [inner, setInner] = useState(estimate);
   const copies = card.quantity > 0 ? copiesOf(card.quantity) : t`Da aggiungere`;
   const edition = hasEdition(card) || card.quantity === 0 ? "" : t`Edizione da scegliere`;
   return (
@@ -315,7 +356,7 @@ function CardTile({ width, ...props }: CardProps & { width: `${number}%` }) {
         pressed && styles.dimmed,
       ]}>
       <View onLayout={(e) => setInner(e.nativeEvent.layout.width)}>
-        {inner > 0 && <CardImage imageUrl={card.imageUrl ?? sample} width={inner} />}
+        <CardImage imageUrl={card.imageUrl ?? sample} width={inner} />
       </View>
       <ThemedText numberOfLines={1} style={styles.small}>
         {card.name}
