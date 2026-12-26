@@ -9,7 +9,7 @@ Verificato il 2026-12-24 sulle pagine ufficiali indicate in fondo. Le regole cam
 | 1 | Uso senza registrazione | Fatto nella 1.6.0 | – | sì |
 | 2 | Eliminare l'account dall'app e da una pagina web | Fatto nella 1.6.0. Funzione online dal 2026-12-24 | sì | sì |
 | 3 | Informativa sulla privacy pubblica | Online: `/privacy` risponde dal 2026-12-26 | sì | sì |
-| 4 | Permessi ridotti | Fatto nella 1.6.0: restano fotocamera, rete e quelli delle librerie | sì | – |
+| 4 | Permessi ridotti | Fatto nella 1.6.0: restano fotocamera, rete e quelli delle librerie; dalla 1.11.0 anche la vibrazione, per la scansione continua | sì | – |
 | 5 | AAB con chiave di caricamento | Ultimo: 1.10.1 (22). La chiave di caricamento è della persona | sì | – |
 | 6 | Impronta SHA-1 nel client OAuth Android | Da aggiungere: chiave di firma di Google Play. Senza, l'accesso con Google fallisce | sì | – |
 | 7 | Client OAuth iOS e prima prova su iPhone | Da fare: il codice c'è, ma non è mai stato eseguito | – | sì |

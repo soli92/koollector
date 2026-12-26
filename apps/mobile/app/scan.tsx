@@ -1,17 +1,19 @@
 import { useIsFocused } from "@react-navigation/native";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { File } from "expo-file-system";
 import { useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { MainButton, TextButton } from "@/components/buttons";
+import { Chip, MainButton, TextButton } from "@/components/buttons";
 import { CardImage } from "@/components/card";
+import { Loading } from "@/components/loading";
 import { Mark } from "@/components/logo";
+import { readPhoto } from "@/components/read-photo";
+import { ContinuousScan } from "@/components/scan-continuous";
+import { ScanReview } from "@/components/scan-review";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import textReader from "@/modules/text-reader";
 import { useAuth } from "@/src/auth/AuthContext";
 import {
   addEdition,
@@ -22,6 +24,7 @@ import {
 } from "@/src/collection/collection";
 import { editionLabel } from "@/src/collection/scryfall";
 import { identify, type Match } from "@/src/scan/identify";
+import { EMPTY_SESSION, loadSession, saveSession, type ScanSession } from "@/src/scan/session";
 import { t } from "@/src/i18n/t";
 
 type State =
@@ -36,7 +39,7 @@ export default function ScanScreen() {
   const { session } = useAuth();
   const [permission, ask] = useCameraPermissions();
   if (!session || !permission) return null;
-  if (permission.granted) return <Scanner userId={session.user.id} />;
+  if (permission.granted) return <WithSession userId={session.user.id} />;
   return (
     <ThemedView style={[styles.screen, styles.permission]}>
       <Mark size={96} />
@@ -50,7 +53,26 @@ export default function ScanScreen() {
   );
 }
 
-function Scanner({ userId }: { userId: string }) {
+/** Aspetta l'elenco lasciato a meta' l'ultima volta. */
+function WithSession({ userId }: { userId: string }) {
+  const [saved, setSaved] = useState<ScanSession>();
+  useEffect(() => {
+    loadSession(userId)
+      .then(setSaved)
+      .catch((e) => {
+        console.warn("loadSession", e);
+        setSaved(EMPTY_SESSION);
+      });
+  }, [userId]);
+  if (saved) return <Scanner userId={userId} saved={saved} />;
+  return (
+    <ThemedView style={styles.waiting}>
+      <Loading />
+    </ThemedView>
+  );
+}
+
+function Scanner({ userId, saved }: { userId: string; saved: ScanSession }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const isFocused = useIsFocused();
@@ -61,6 +83,23 @@ function Scanner({ userId }: { userId: string }) {
   const [state, setState] = useState<State>({ name: "ready", message: HINT });
   const [added, setAdded] = useState(0);
 
+  const [isContinuous, setIsContinuous] = useState(saved.items.length > 0);
+  const [isReviewing, setIsReviewing] = useState(false);
+  const [session, setSession] = useState(saved);
+  const changeSession = useCallback(
+    (change: (session: ScanSession) => ScanSession) => setSession(change),
+    []
+  );
+  // A ogni carta, non a ogni lettura.
+  const { items } = session;
+  const latest = useRef(session);
+  useEffect(() => {
+    latest.current = session;
+  }, [session]);
+  useEffect(() => {
+    saveSession(userId, { ...latest.current, items }).catch((e) => console.warn("saveSession", e));
+  }, [userId, items]);
+
   useEffect(() => () => controller.current?.abort(), []);
   const ready = (message: string) => setState({ name: "ready", message });
 
@@ -69,8 +108,7 @@ function Scanner({ userId }: { userId: string }) {
     controller.current = current;
     setState({ name: "reading" });
     try {
-      const photo = await camera.current!.takePictureAsync({ quality: 0.9 });
-      const lines = await textReader!.readLines(photo.uri).finally(() => forget(photo.uri));
+      const lines = await readPhoto(camera.current!);
       const match = await identify(lines, current.signal);
       if (current.signal.aborted) return;
       if (!match) return ready(t`Carta non riconosciuta. Avvicinati, evita i riflessi e riprova.`);
@@ -111,6 +149,23 @@ function Scanner({ userId }: { userId: string }) {
   const add = (card: Card) => save(card, () => changeQuantity(userId, card, 1), t`Aggiunta`);
   const assign = (card: Card) => save(card, () => addEdition(userId, card), t`Edizione assegnata`);
 
+  if (isReviewing) {
+    return (
+      <ScanReview
+        userId={userId}
+        session={session}
+        onChange={changeSession}
+        onClose={(message, count = 0) => {
+          setIsReviewing(false);
+          setCameraReady(false);
+          if (!message) return;
+          setIsContinuous(false);
+          setAdded((n) => n + count);
+          ready(message);
+        }}
+      />
+    );
+  }
   return (
     <ThemedView style={styles.screen}>
       <View style={styles.camera}>
@@ -129,7 +184,15 @@ function Scanner({ userId }: { userId: string }) {
       <ScrollView
         style={styles.panel}
         contentContainerStyle={[styles.panelContent, { paddingBottom: insets.bottom + 16 }]}>
-        {state.name === "found" ? (
+        {isContinuous ? (
+          <ContinuousScan
+            camera={camera}
+            isReady={cameraReady && isFocused}
+            session={session}
+            onChange={changeSession}
+            onReview={() => setIsReviewing(true)}
+          />
+        ) : state.name === "found" ? (
           <Found
             state={state}
             onAdd={() => void add(state.card)}
@@ -150,14 +213,32 @@ function Scanner({ userId }: { userId: string }) {
                 busy={state.name !== "ready"}
                 onPress={() => void scan()}
               />
-              <TextButton
-                icon="bulb"
-                label={torch ? t`Spegni la luce` : t`Accendi la luce`}
-                onPress={() => setTorch(!torch)}
-              />
             </View>
             {added > 0 && <ThemedText>{t`Carte registrate ora: ${added}`}</ThemedText>}
           </>
+        )}
+        {state.name !== "found" && (
+          <View style={styles.actions}>
+            <Chip
+              label={t`Una alla volta`}
+              selected={!isContinuous}
+              onPress={() => setIsContinuous(false)}
+            />
+            <Chip
+              label={t`Continua|scansione`}
+              selected={isContinuous}
+              onPress={() => {
+                controller.current?.abort();
+                ready(HINT);
+                setIsContinuous(true);
+              }}
+            />
+            <TextButton
+              icon="bulb"
+              label={torch ? t`Spegni la luce` : t`Accendi la luce`}
+              onPress={() => setTorch(!torch)}
+            />
+          </View>
         )}
       </ScrollView>
     </ThemedView>
@@ -216,17 +297,10 @@ function Found(props: {
   );
 }
 
-function forget(uri: string) {
-  try {
-    new File(uri).delete();
-  } catch (e) {
-    console.warn("photo", e); // resta nella cache, che il telefono svuota da solo
-  }
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   permission: { padding: 16, gap: 16 },
+  waiting: { flex: 1, alignItems: "center", justifyContent: "center" },
   camera: { flex: 1, backgroundColor: "black", alignItems: "center", justifyContent: "center" },
   frame: {
     height: "92%",
