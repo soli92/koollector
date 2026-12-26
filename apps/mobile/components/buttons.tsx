@@ -53,17 +53,22 @@ export function TextButton({ icon, ...props }: Props & { icon?: IconName }) {
 
 type ChipProps = { label: string; selected: boolean; onPress: () => void };
 
-export function Chip({ icon, ...props }: ChipProps & { icon?: ReactNode }) {
+/** `spoken`: etichetta piu' precisa per chi usa la lettura dello schermo. */
+export function Chip({ icon, ...props }: ChipProps & { icon?: ReactNode; spoken?: string }) {
   const colors = useColors();
   return (
     <Pressable
+      accessibilityLabel={props.spoken}
       accessibilityRole="button"
       {...pressedState(props.selected)}
       onPress={props.onPress}
       style={[
         styles.chip,
         { borderColor: colors.outline },
-        props.selected && { backgroundColor: colors.primary, borderColor: colors.primary },
+        props.selected && {
+          backgroundColor: colors.primary,
+          borderColor: colors.primary,
+        },
       ]}>
       {icon}
       <ThemedText style={{ color: props.selected ? colors.onPrimary : colors.text }}>
@@ -99,7 +104,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignSelf: "flex-start",
   },
-  text: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 8 },
+  text: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 8,
+  },
   chip: {
     minHeight: 48,
     flexDirection: "row",

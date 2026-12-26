@@ -111,6 +111,13 @@ async function openDb(userId: string): Promise<SQLite.SQLiteDatabase> {
       data TEXT NOT NULL
     );
 
+    -- Token che un mazzo puo' creare, da Scryfall. cards: le carte lette, per accorgersi se il mazzo cambia.
+    CREATE TABLE IF NOT EXISTS deck_tokens (
+      deck_id TEXT NOT NULL PRIMARY KEY,
+      cards TEXT NOT NULL,
+      data TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS outbox (
       id TEXT PRIMARY KEY,
       entity_type TEXT NOT NULL,

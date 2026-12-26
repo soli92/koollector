@@ -21,13 +21,12 @@ import {
   type Seat,
 } from "@/src/game/game";
 import { listGames, removeGame, saveGame } from "@/src/game/store";
+import { saveBoard } from "@/src/game/tokenStore";
+import { HAS_MOUSE } from "@/src/layout/pointer";
 import { useColors, useTheme } from "@/src/theme/ThemeContext";
 import { t } from "@/src/i18n/t";
 
-const COUNTS = Array.from(
-  { length: MAX_PLAYERS - MIN_PLAYERS + 1 },
-  (_, i) => MIN_PLAYERS + i,
-);
+const COUNTS = Array.from({ length: MAX_PLAYERS - MIN_PLAYERS + 1 }, (_, i) => MIN_PLAYERS + i);
 const nameFor = (i: number) => (i === ME ? t`Io` : t`Giocatore ${i + 1}`);
 const emptySeat = (): Seat => ({ name: "", deckId: null, deckName: "" });
 
@@ -35,21 +34,16 @@ type Setup = { mode: Game["mode"]; count: number; life: number; seats: Seat[] };
 
 /** Si riparte dall'ultima partita: spesso il tavolo e' lo stesso. */
 function setupFrom(last: Game | undefined): Setup {
-  const seats = (last?.players ?? []).map(
-    ({ name, deckId, deckName }, i): Seat => ({
-      name: name === nameFor(i) ? "" : name,
-      deckId,
-      deckName,
-    }),
-  );
+  const seats = (last?.players ?? []).map(({ name, deckId, deckName }, i): Seat => ({
+    name: name === nameFor(i) ? "" : name,
+    deckId,
+    deckName,
+  }));
   return {
     mode: last?.mode ?? "table",
     count: last?.players.length ?? 4,
     life: LIVES[0],
-    seats: Array.from(
-      { length: MAX_PLAYERS },
-      (_, i) => seats[i] ?? emptySeat(),
-    ),
+    seats: Array.from({ length: MAX_PLAYERS }, (_, i) => seats[i] ?? emptySeat()),
   };
 }
 
@@ -102,6 +96,7 @@ function NewGame({ userId }: { userId: string }) {
       for (const game of await listGames(userId)) {
         if (!game.endedAt) await removeGame(userId, game.id);
       }
+      await saveBoard(userId, { deckId: named[ME].deckId, groups: [] });
       await saveGame(userId, newGame(randomUUID(), mode, life, named));
       router.replace("/game");
     } catch (e) {
@@ -115,11 +110,7 @@ function NewGame({ userId }: { userId: string }) {
     <ThemedView style={styles.screen}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: insets.bottom + 32 },
-        ]}
-      >
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
         <Group title={t`Chi segna i punti`}>
           <Chip
             label={t`Tutto il tavolo`}
@@ -134,7 +125,9 @@ function NewGame({ userId }: { userId: string }) {
         </Group>
         <ThemedText style={{ color: muted }}>
           {mode === "table"
-            ? t`Metti il dispositivo in mezzo: ogni riquadro è girato verso il suo giocatore.`
+            ? HAS_MOUSE
+              ? t`Un riquadro per ogni giocatore, tutti dritti. Su telefono e tablet sono girati verso chi gioca.`
+              : t`Metti il dispositivo in mezzo: ogni riquadro è girato verso il suo giocatore.`
             : t`Vedi solo i tuoi punti. Gli altri servono per i danni da comandante e per lo storico.`}
         </ThemedText>
         <Group title={t`Giocatori`}>
@@ -157,50 +150,50 @@ function NewGame({ userId }: { userId: string }) {
             />
           ))}
         </Group>
-        {seats.slice(0, count).map((seat, i) => (
-          <View key={i} style={styles.seat}>
-            <ThemedText type="defaultSemiBold" accessibilityRole="header">
-              {nameFor(i)}
-            </ThemedText>
-            <Field
-              label={t`Nome (facoltativo)`}
-              owner={nameFor(i)}
-              value={seat.name}
-              onChange={(name) => setSeat(i, { name })}
-            />
-            {i === ME && decks.length > 0 ? (
-              <>
-                <ThemedText
-                  style={{ color: muted }}
-                >{t`Il tuo mazzo (facoltativo)`}</ThemedText>
-                <View style={styles.options}>
-                  {decks.map((deck) => (
-                    <Chip
-                      key={deck.id}
-                      label={deck.nome}
-                      selected={seat.deckId === deck.id}
-                      onPress={() =>
-                        setSeat(
-                          i,
-                          seat.deckId === deck.id
-                            ? { deckId: null, deckName: "" }
-                            : { deckId: deck.id, deckName: deck.nome },
-                        )
-                      }
-                    />
-                  ))}
-                </View>
-              </>
-            ) : (
+        <View style={styles.seats}>
+          {seats.slice(0, count).map((seat, i) => (
+            <View key={i} style={styles.player}>
+              <ThemedText type="defaultSemiBold" accessibilityRole="header">
+                {nameFor(i)}
+              </ThemedText>
               <Field
-                label={t`Mazzo o comandante (facoltativo)`}
+                label={t`Nome (facoltativo)`}
                 owner={nameFor(i)}
-                value={seat.deckName}
-                onChange={(deckName) => setSeat(i, { deckId: null, deckName })}
+                value={seat.name}
+                onChange={(name) => setSeat(i, { name })}
               />
-            )}
-          </View>
-        ))}
+              {i === ME && decks.length > 0 ? (
+                <>
+                  <ThemedText style={{ color: muted }}>{t`Il tuo mazzo (facoltativo)`}</ThemedText>
+                  <View style={styles.options}>
+                    {decks.map((deck) => (
+                      <Chip
+                        key={deck.id}
+                        label={deck.nome}
+                        selected={seat.deckId === deck.id}
+                        onPress={() =>
+                          setSeat(
+                            i,
+                            seat.deckId === deck.id
+                              ? { deckId: null, deckName: "" }
+                              : { deckId: deck.id, deckName: deck.nome }
+                          )
+                        }
+                      />
+                    ))}
+                  </View>
+                </>
+              ) : (
+                <Field
+                  label={t`Mazzo o comandante (facoltativo)`}
+                  owner={nameFor(i)}
+                  value={seat.deckName}
+                  onChange={(deckName) => setSeat(i, { deckId: null, deckName })}
+                />
+              )}
+            </View>
+          ))}
+        </View>
         <MainButton
           busy={isStarting}
           disabled={isStarting}
@@ -213,13 +206,7 @@ function NewGame({ userId }: { userId: string }) {
   );
 }
 
-function Group({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={styles.seat}>
       <ThemedText type="defaultSemiBold" accessibilityRole="header">
@@ -265,10 +252,11 @@ const styles = StyleSheet.create({
     gap: 20,
     padding: 16,
     width: "100%",
-    maxWidth: 760,
-    alignSelf: "center",
+    maxWidth: 1080,
   },
   seat: { gap: 8 },
+  seats: { flexDirection: "row", flexWrap: "wrap", columnGap: 32, rowGap: 20 },
+  player: { flexGrow: 1, flexBasis: 360, maxWidth: 508, gap: 8 },
   options: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   field: { borderWidth: 1, minHeight: 48, fontSize: 16, paddingHorizontal: 14 },
 });

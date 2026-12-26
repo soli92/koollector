@@ -251,7 +251,7 @@ function useCardDetails(userId: string, oracleId: string) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { padding: 16, gap: 24, width: "100%", maxWidth: 720, alignSelf: "center" },
+  content: { padding: 16, gap: 24, width: "100%", maxWidth: 720 },
   image: { alignItems: "center", gap: 8 },
   small: { fontSize: 14, lineHeight: 20, textAlign: "center" },
   face: { gap: 8 },

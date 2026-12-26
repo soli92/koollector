@@ -43,6 +43,9 @@ test("al tavolo ogni giocatore ha un solo posto, e chi usa l'app e' in fondo", (
       assert.deepEqual(seats.map((s) => s.player).sort(), Array.from({ length: n }, (_, i) => i));
       assert.equal(seats.at(-1)!.player, 0);
     }
+  const upright = tableRows(5, true, true);
+  assert.deepEqual(upright.map((r) => r.map((s) => s.player)), [[0, 1, 2], [3, 4]]);
+  assert.ok(upright.flat().every((s) => s.turn === 0));
   assert.deepEqual(tableRows(3, false).map((r) => r.map((s) => s.turn)), [[90, -90], [0]]);
 });
 

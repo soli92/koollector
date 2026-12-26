@@ -6,22 +6,17 @@ import type { Place } from "@/src/game/game";
 type Size = { width: number; height: number };
 
 /** Contenuto girato verso chi sta seduto da un lato: di fianco, larghezza e altezza si scambiano. */
-export function Turned(props: {
-  turn: Place["turn"];
-  children: (size: Size) => ReactNode;
-}) {
+export function Turned(props: { turn: Place["turn"]; children: (size: Size) => ReactNode }) {
   const { turn, children } = props;
   const [box, setBox] = useState<Size>();
   const isSideways = Math.abs(turn) === 90;
-  const size =
-    box && (isSideways ? { width: box.height, height: box.width } : box);
+  const size = box && (isSideways ? { width: box.height, height: box.width } : box);
   return (
     <View
       onLayout={({ nativeEvent: { layout } }) =>
         setBox({ width: layout.width, height: layout.height })
       }
-      style={styles.outer}
-    >
+      style={styles.outer}>
       {box && size && (
         <View
           style={[
@@ -32,8 +27,7 @@ export function Turned(props: {
               top: (box.height - size.height) / 2,
               transform: [{ rotate: `${turn}deg` }],
             },
-          ]}
-        >
+          ]}>
           {children(size)}
         </View>
       )}

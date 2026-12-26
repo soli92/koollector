@@ -1,12 +1,7 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { Stack, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import {
-  ScrollView,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Alert } from "@/components/alert";
@@ -20,15 +15,9 @@ import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { Turned } from "@/components/turned";
 import { useAuth } from "@/src/auth/AuthContext";
-import {
-  changeLife,
-  finish,
-  ME,
-  tableRows,
-  type Game,
-  type Place,
-} from "@/src/game/game";
+import { changeLife, finish, ME, tableRows, type Game, type Place } from "@/src/game/game";
 import { currentGame, removeGame, saveGame } from "@/src/game/store";
+import { HAS_MOUSE } from "@/src/layout/pointer";
 import { t } from "@/src/i18n/t";
 
 export default function GameScreen() {
@@ -56,10 +45,7 @@ export default function GameScreen() {
       ) : (
         <>
           <ThemedText>{t`Nessuna partita in corso.`}</ThemedText>
-          <MainButton
-            label={t`Nuova partita`}
-            onPress={() => router.replace("/new-game")}
-          />
+          <MainButton label={t`Nuova partita`} onPress={() => router.replace("/new-game")} />
         </>
       )}
     </ThemedView>
@@ -67,7 +53,9 @@ export default function GameScreen() {
 }
 
 function Playing({ userId, saved }: { userId: string; saved: Game }) {
+  const router = useRouter();
   const { open } = useSections();
+  const openTokens = () => router.push("/tokens");
   const insets = useSafeAreaInsets();
   /** L'ultima e' quella mostrata; le altre servono ad annullare. */
   const [states, setStates] = useState([saved]);
@@ -116,33 +104,23 @@ function Playing({ userId, saved }: { userId: string; saved: Game }) {
   if (isEnding) {
     return (
       <ThemedView style={styles.screen}>
-        <Stack.Screen
-          options={{ title: t`Fine partita`, headerShown: false }}
-        />
+        <Stack.Screen options={{ title: t`Fine partita`, headerShown: false }} />
         <ScrollView
           contentContainerStyle={[
             styles.ending,
             { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 },
-          ]}
-        >
-          <ThemedText
-            type="title"
-            accessibilityRole="header"
-          >{t`Chi ha vinto?`}</ThemedText>
+          ]}>
+          <ThemedText type="title" accessibilityRole="header">{t`Chi ha vinto?`}</ThemedText>
           {game.players.map((player, i) => (
             <MainButton
               key={i}
               label={player.name}
-              onPress={() =>
-                void close(() => saveGame(userId, finish(game, i)))
-              }
+              onPress={() => void close(() => saveGame(userId, finish(game, i)))}
             />
           ))}
           <TextButton
             label={t`Nessun vincitore`}
-            onPress={() =>
-              void close(() => saveGame(userId, finish(game, null)))
-            }
+            onPress={() => void close(() => saveGame(userId, finish(game, null)))}
           />
           <TextButton
             icon="arrow-left"
@@ -153,19 +131,14 @@ function Playing({ userId, saved }: { userId: string; saved: Game }) {
             icon="delete"
             label={t`Elimina la partita`}
             onPress={() =>
-              Alert.alert(
-                t`Eliminare la partita?`,
-                t`Non resterà nello storico.`,
-                [
-                  { text: t`Annulla`, style: "cancel" },
-                  {
-                    text: t`Elimina`,
-                    style: "destructive",
-                    onPress: () =>
-                      void close(() => removeGame(userId, game.id)),
-                  },
-                ],
-              )
+              Alert.alert(t`Eliminare la partita?`, t`Non resterà nello storico.`, [
+                { text: t`Annulla`, style: "cancel" },
+                {
+                  text: t`Elimina`,
+                  style: "destructive",
+                  onPress: () => void close(() => removeGame(userId, game.id)),
+                },
+              ])
             }
           />
         </ScrollView>
@@ -177,12 +150,7 @@ function Playing({ userId, saved }: { userId: string; saved: Game }) {
     return (
       <ThemedView style={styles.screen}>
         <Stack.Screen options={{ title: t`Partita`, headerShown: true }} />
-        <ScrollView
-          contentContainerStyle={[
-            styles.solo,
-            { paddingBottom: insets.bottom + 24 },
-          ]}
-        >
+        <ScrollView contentContainerStyle={[styles.solo, { paddingBottom: insets.bottom + 24 }]}>
           <View style={styles.mine}>
             <Turned turn={0}>
               {(size) => (
@@ -196,17 +164,9 @@ function Playing({ userId, saved }: { userId: string; saved: Game }) {
             </Turned>
           </View>
           <View style={styles.actions}>
-            <TextButton
-              icon="undo"
-              label={t`Annulla`}
-              disabled={!canUndo}
-              onPress={undo}
-            />
-            <TextButton
-              icon="flag"
-              label={t`Fine partita`}
-              onPress={() => setIsEnding(true)}
-            />
+            <TextButton icon="undo" label={t`Annulla`} disabled={!canUndo} onPress={undo} />
+            <TextButton icon="appstore" label={t`I miei token`} onPress={openTokens} />
+            <TextButton icon="flag" label={t`Fine partita`} onPress={() => setIsEnding(true)} />
           </View>
           <GameCounters game={game} index={ME} onChange={change} />
         </ScrollView>
@@ -226,31 +186,14 @@ function Playing({ userId, saved }: { userId: string; saved: Game }) {
                   type="subtitle"
                   accessibilityRole="header"
                   numberOfLines={1}
-                  style={styles.grow}
-                >
+                  style={styles.grow}>
                   {t`${game.players[opened.player].name}: ${game.players[opened.player].life} punti vita`}
                 </ThemedText>
-                <TextButton
-                  icon="undo"
-                  label={t`Annulla`}
-                  disabled={!canUndo}
-                  onPress={undo}
-                />
-                <TextButton
-                  icon="check"
-                  label={t`Fatto`}
-                  onPress={() => setOpened(undefined)}
-                />
+                <TextButton icon="undo" label={t`Annulla`} disabled={!canUndo} onPress={undo} />
+                <TextButton icon="check" label={t`Fatto`} onPress={() => setOpened(undefined)} />
               </View>
-              <ScrollView
-                style={styles.screen}
-                contentContainerStyle={styles.counters}
-              >
-                <GameCounters
-                  game={game}
-                  index={opened.player}
-                  onChange={change}
-                />
+              <ScrollView style={styles.screen} contentContainerStyle={styles.counters}>
+                <GameCounters game={game} index={opened.player} onChange={change} />
               </ScrollView>
             </>
           )}
@@ -264,22 +207,15 @@ function Playing({ userId, saved }: { userId: string; saved: Game }) {
       <Stack.Screen options={{ headerShown: false }} />
       <Table game={game} onChange={change} onOpen={setOpened}>
         <View style={styles.bar}>
-          <IconButton
-            icon="arrow-left"
-            label={t`Esci: la partita resta salvata`}
-            onPress={leave}
-          />
+          <IconButton icon="arrow-left" label={t`Esci: la partita resta salvata`} onPress={leave} />
           <IconButton
             icon="undo"
             label={t`Annulla l’ultima modifica`}
             disabled={!canUndo}
             onPress={undo}
           />
-          <IconButton
-            icon="flag"
-            label={t`Fine partita`}
-            onPress={() => setIsEnding(true)}
-          />
+          <IconButton icon="appstore" label={t`I miei token`} onPress={openTokens} />
+          <IconButton icon="flag" label={t`Fine partita`} onPress={() => setIsEnding(true)} />
         </View>
       </Table>
     </ThemedView>
@@ -295,7 +231,7 @@ function Table(props: {
 }) {
   const { game, onChange, onOpen } = props;
   const { width, height } = useWindowDimensions();
-  const rows = tableRows(game.players.length, width > height);
+  const rows = tableRows(game.players.length, width > height, HAS_MOUSE);
   const row = (places: Place[]) => (
     <View key={places[0].player} style={styles.row}>
       {places.map((place) => (
@@ -339,7 +275,6 @@ const styles = StyleSheet.create({
     padding: 16,
     width: "100%",
     maxWidth: 760,
-    alignSelf: "center",
   },
   mine: { height: 260 },
   actions: {
@@ -354,6 +289,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   grow: { flex: 1 },
-  counters: { padding: 16 },
+  counters: { padding: 16, width: "100%", maxWidth: 960 },
   ending: { alignItems: "flex-start", gap: 14, padding: 24 },
 });

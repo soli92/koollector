@@ -30,6 +30,6 @@ export async function moveGuestData(userId: string): Promise<void> {
   for (const game of await listGames(GUEST_ID)) await saveGame(userId, game);
   const db = await getDb(GUEST_ID);
   await db.execAsync(
-    "BEGIN; DELETE FROM owned_cards; DELETE FROM outbox; DELETE FROM decks; DELETE FROM games; COMMIT;",
+    "BEGIN; DELETE FROM owned_cards; DELETE FROM outbox; DELETE FROM decks; DELETE FROM games; COMMIT;"
   );
 }

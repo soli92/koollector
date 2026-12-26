@@ -126,6 +126,10 @@ function RootStack() {
               name="game"
               options={{ title: t`Partita`, headerBackButtonDisplayMode: "minimal" }}
             />
+            <Stack.Screen
+              name="tokens"
+              options={{ title: t`I miei token`, headerBackButtonDisplayMode: "minimal" }}
+            />
             <Stack.Screen name="card" options={{ headerBackButtonDisplayMode: "minimal" }} />
             <Stack.Screen name="editions" options={{ headerBackButtonDisplayMode: "minimal" }} />
           </Stack.Protected>

@@ -201,5 +201,5 @@ const copiesOf = (n: number) => (n === 1 ? t`1 carta` : t`${n} carte`);
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { padding: 16, gap: 16 },
+  content: { padding: 16, gap: 16, maxWidth: 760 },
 });

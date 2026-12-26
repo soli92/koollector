@@ -12,6 +12,7 @@ import { ThemedView } from "@/components/themed-view";
 import { useAuth } from "@/src/auth/AuthContext";
 import { FAN_CONTENT } from "@/src/fanContent";
 import { loadFonts } from "@/src/theme/loadFonts";
+import { useColumns } from "@/src/layout/useColumns";
 import { useColors, useThemeChoice } from "@/src/theme/ThemeContext";
 import { THEME_IDS, THEMES, type Theme } from "@/src/theme/themes";
 import { t } from "@/src/i18n/t";
@@ -20,6 +21,9 @@ export default function SettingsScreen() {
   const { session } = useAuth();
   const { theme, choice, choose } = useThemeChoice();
   const insets = useSafeAreaInsets();
+  const { count } = useColumns(320);
+  const width = `${100 / Math.min(count, 3)}%` as const;
+  const build = Constants.expoConfig?.android?.versionCode;
   if (!session) return null;
 
   return (
@@ -29,6 +33,7 @@ export default function SettingsScreen() {
         <Title icon="bg-colors" text={t`Tema`} />
         <View accessibilityRole="radiogroup" style={styles.themes}>
           <ThemeOption
+            width={width}
             label={t`Come il dispositivo`}
             theme={theme}
             selected={choice === null}
@@ -36,6 +41,7 @@ export default function SettingsScreen() {
           />
           {THEME_IDS.map((id) => (
             <ThemeOption
+              width={width}
               key={id}
               label={THEMES[id].label}
               theme={THEMES[id]}
@@ -50,7 +56,11 @@ export default function SettingsScreen() {
           <ThemedText
             style={{
               color: theme.colors.muted,
-            }}>{t`Versione ${Constants.expoConfig?.version} (${Constants.expoConfig?.android?.versionCode})`}</ThemedText>
+            }}>
+            {t`Versione ${Constants.expoConfig?.version}`}
+            {/* Il numero di compilazione c'e' solo su Android. */}
+            {!!build && ` (${build})`}
+          </ThemedText>
         </View>
         <ThemedText style={[styles.legal, { color: theme.colors.muted }]}>{FAN_CONTENT}</ThemedText>
       </ScrollView>
@@ -75,6 +85,7 @@ function ThemeOption(props: {
   label: string;
   theme: Theme;
   selected: boolean;
+  width: `${number}%`;
   onPress: () => void;
 }) {
   const { colors, heading, radius } = props.theme;
@@ -89,14 +100,16 @@ function ThemeOption(props: {
       accessibilityRole="radio"
       aria-checked={props.selected}
       onPress={props.onPress}
-      style={[styles.ring, { borderColor: props.selected ? current.primary : "transparent" }]}>
+      style={[
+        styles.ring,
+        { width: props.width, borderColor: props.selected ? current.primary : "transparent" },
+      ]}>
       <View
         style={[
           styles.theme,
           { backgroundColor: colors.background, borderColor: colors.outline, borderRadius: radius },
         ]}>
-        <ThemedText
-          style={[styles.label, { color: colors.text, fontFamily: font ?? "System" }]}>
+        <ThemedText style={[styles.label, { color: colors.text, fontFamily: font ?? "System" }]}>
           {props.label}
         </ThemedText>
         {[colors.primary, colors.selected, colors.muted].map((color, i) => (
@@ -112,8 +125,8 @@ function ThemeOption(props: {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { padding: 16, gap: 12 },
-  themes: { gap: 4 },
+  content: { padding: 16, gap: 12, maxWidth: 1080 },
+  themes: { flexDirection: "row", flexWrap: "wrap", rowGap: 4 },
   ring: { borderWidth: 3, borderRadius: 18, padding: 3 },
   theme: {
     flexDirection: "row",

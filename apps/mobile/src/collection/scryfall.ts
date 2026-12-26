@@ -1,5 +1,6 @@
 import type { Card } from "./collection";
 import type { Details } from "./details";
+import type { Side, Token } from "../game/tokens";
 import { t } from "../i18n/t";
 
 type Images = { small?: string };
@@ -28,6 +29,8 @@ type ScryfallCard = Face & {
   lang: string;
   image_status?: string;
   card_faces?: Face[];
+  /** Carte collegate: tra queste i token che la carta crea. */
+  all_parts?: { id: string; component: string; type_line: string }[];
 };
 type Page = { data: ScryfallCard[]; next_page?: string; not_found?: object[] };
 
@@ -48,21 +51,35 @@ export const LANGUAGES: Record<string, string> = {
 const searchUrl = (query: string, options: string) =>
   `https://api.scryfall.com/cards/search?q=${encodeURIComponent(query)}&${options}`;
 
+/** Con una rete debole una richiesta puo' restare appesa: oltre questo tempo vale come fallita. */
+const TIMEOUT_MS = 15_000;
+
 /** null se Scryfall non trova nulla. */
 async function request<T>(url: string, signal?: AbortSignal, body?: object): Promise<T | null> {
-  const res = await fetch(url, {
-    signal,
-    // Scryfall rifiuta le richieste senza User-Agent e Accept.
-    headers: {
-      "User-Agent": "Koollector/1.0",
-      Accept: "application/json",
-      ...(body && { "Content-Type": "application/json" }),
-    },
-    ...(body && { method: "POST", body: JSON.stringify(body) }),
-  });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`Scryfall: HTTP ${res.status}`);
-  return (await res.json()) as T;
+  // `AbortSignal.any` e `AbortSignal.timeout` mancano sul telefono.
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  const timer = setTimeout(abort, TIMEOUT_MS);
+  signal?.addEventListener("abort", abort);
+  if (signal?.aborted) abort();
+  try {
+    const res = await fetch(url, {
+      signal: controller.signal,
+      // Scryfall rifiuta le richieste senza User-Agent e Accept.
+      headers: {
+        "User-Agent": "Koollector/1.0",
+        Accept: "application/json",
+        ...(body && { "Content-Type": "application/json" }),
+      },
+      ...(body && { method: "POST", body: JSON.stringify(body) }),
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`Scryfall: HTTP ${res.status}`);
+    return (await res.json()) as T;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
+  }
 }
 
 const getPage = async (url: string, signal?: AbortSignal, body?: object) =>
@@ -135,7 +152,10 @@ export const editionsUrl = (oracleId: string, lang: string) =>
 
 export async function listEditions(url: string, signal?: AbortSignal) {
   const { data, next_page } = await getPage(url, signal);
-  return { editions: data.map(toCard).filter((c) => c !== null), nextUrl: next_page ?? null };
+  return {
+    editions: data.map(toCard).filter((c) => c !== null),
+    nextUrl: next_page ?? null,
+  };
 }
 
 export type Identifier =
@@ -150,7 +170,9 @@ export const findCards = async (ids: Identifier[], signal?: AbortSignal) =>
 
 async function getCollection(ids: Identifier[], signal?: AbortSignal) {
   const url = "https://api.scryfall.com/cards/collection";
-  const { data, not_found = [] } = await getPage(url, signal, { identifiers: ids });
+  const { data, not_found = [] } = await getPage(url, signal, {
+    identifiers: ids,
+  });
   // Le carte trovate arrivano nell'ordine richiesto; le altre sono elencate a parte.
   const missing = new Set(not_found.map(identifierKey));
   const found = ids.filter((id) => !missing.has(identifierKey(id)));
@@ -175,6 +197,63 @@ export async function findDetails(oracleIds: string[], signal?: AbortSignal): Pr
     twoSided: !!card?.card_faces?.[1]?.image_uris,
     imageUrl: (card && toCard(card)?.imageUrl) ?? null,
   }));
+}
+
+/** Al massimo 75 carte alla volta: gli `id` dei token e degli emblemi che possono creare. */
+export async function findTokenIds(cardIds: string[], signal?: AbortSignal): Promise<string[]> {
+  const cards = await getCollection(
+    cardIds.map((id) => ({ id })),
+    signal
+  );
+  return cards.flatMap((card) =>
+    (card?.all_parts ?? [])
+      .filter((p) => p.component === "token" || /\b(Token|Emblem)\b/.test(p.type_line))
+      .map((p) => p.id)
+      .filter((id) => id !== card?.id)
+  );
+}
+
+/** Al massimo 75 alla volta. Va bene qualsiasi carta: un token puo' esserne la copia. */
+export async function findTokens(ids: string[], signal?: AbortSignal): Promise<Token[]> {
+  const cards = await getCollection(
+    ids.map((id) => ({ id })),
+    signal
+  );
+  return cards.flatMap((card) => (card && toToken(card)) ?? []);
+}
+
+/** Token ed emblemi con queste parole nel nome, al massimo una pagina. */
+export async function searchTokens(words: string[], signal?: AbortSignal): Promise<Token[]> {
+  const names = words.map((w) => `"${w.replace(/["\\]/g, "")}"`).join(" ");
+  const { data } = await getPage(
+    searchUrl(`${names} (t:token or t:emblem)`, "unique=cards&order=name"),
+    signal
+  );
+  const wanted = words.join(" ").toLowerCase();
+  const rank = ({ sides }: Token) =>
+    (sides[0].name.toLowerCase() === wanted ? 0 : 2) + (sides.length - 1);
+  return data.flatMap((card) => toToken(card) ?? []).sort((a, b) => rank(a) - rank(b));
+}
+
+function toToken(card: ScryfallCard): Token | null {
+  const known = toCard(card);
+  if (!known) return null;
+  // Avventure e carte divise hanno due facce ma un lato solo.
+  const hasBack = !!card.card_faces?.[1]?.image_uris;
+  const faces: Face[] = hasBack ? card.card_faces! : [{ ...card.card_faces?.[0], ...card }];
+  return {
+    oracleId: known.oracleId,
+    sides: faces.map((face, i): Side => {
+      const { name, typeLine, text, stats } = toFace(face);
+      return {
+        name,
+        typeLine: typeLine.replace(/\bToken /g, ""),
+        text,
+        stats,
+        imageUrl: i === 0 ? known.imageUrl : backOf(known.imageUrl),
+      };
+    }),
+  };
 }
 
 const toFace = (f: Face) => ({

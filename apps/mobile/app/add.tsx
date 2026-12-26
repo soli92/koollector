@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { FlatList, Pressable, StyleSheet, View } from "react-native";
+import { FlatList, Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CardImage } from "@/components/card";
@@ -11,6 +11,7 @@ import { ThemedView } from "@/components/themed-view";
 import { useAuth } from "@/src/auth/AuthContext";
 import { listCards, type Card } from "@/src/collection/collection";
 import { searchLabel, useCardSearch } from "@/src/collection/useCardSearch";
+import { useColumns } from "@/src/layout/useColumns";
 import { useColors } from "@/src/theme/ThemeContext";
 import { t } from "@/src/i18n/t";
 
@@ -27,6 +28,7 @@ function AddCards({ userId }: { userId: string }) {
   const [query, setQuery] = useState("");
   const { state, results } = useCardSearch(query);
   const owned = useOwnedCopies(userId);
+  const { list, count, cell } = useColumns();
 
   return (
     <ThemedView style={styles.screen}>
@@ -37,6 +39,8 @@ function AddCards({ userId }: { userId: string }) {
         onChange={setQuery}
       />
       <FlatList
+        key={count}
+        {...list}
         data={results}
         keyExtractor={(c) => c.oracleId}
         keyboardShouldPersistTaps="handled"
@@ -44,6 +48,7 @@ function AddCards({ userId }: { userId: string }) {
         renderItem={({ item }) => (
           <Result
             card={item}
+            style={cell}
             owned={owned.get(item.oracleId) ?? 0}
             onOpen={() =>
               router.push({
@@ -69,7 +74,9 @@ function AddCards({ userId }: { userId: string }) {
   );
 }
 
-function Result({ card, owned, onOpen }: { card: Card; owned: number; onOpen: () => void }) {
+type ResultProps = { card: Card; owned: number; style: ViewStyle; onOpen: () => void };
+
+function Result({ card, owned, style, onOpen }: ResultProps) {
   const { muted, divider } = useColors();
   const copies = owned === 0 ? "" : owned === 1 ? t`Ne hai 1 copia` : t`Ne hai ${owned} copie`;
   return (
@@ -79,6 +86,7 @@ function Result({ card, owned, onOpen }: { card: Card; owned: number; onOpen: ()
       onPress={onOpen}
       style={({ pressed }) => [
         styles.result,
+        style,
         { borderColor: divider },
         pressed && { opacity: 0.5 },
       ]}>
