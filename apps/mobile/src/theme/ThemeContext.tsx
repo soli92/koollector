@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Appearance, useColorScheme } from "react-native";
 
-import { keepTheme, readTheme } from "./keepChoice";
+import { keepChoice, readChoice } from "../keepChoice";
 import { loadFonts } from "./loadFonts";
 import { isThemeId, THEMES, type Theme, type ThemeId } from "./themes";
 
@@ -13,7 +13,7 @@ const ThemeContext = createContext<ThemeState | null>(null);
 
 /** Il tema vale per il telefono, non per l'account: c'e' gia' nella schermata di accesso. */
 export function AppThemeProvider({ children }: { children: ReactNode }) {
-  const [choice, setChoice] = useState(readChoice);
+  const [choice, setChoice] = useState(readTheme);
   const scheme = useColorScheme();
   const theme = THEMES[choice ?? (scheme === "dark" ? "dark" : "light")];
 
@@ -28,16 +28,16 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
 
   function choose(next: Choice) {
     setChoice(next);
-    keepTheme(next).catch((e) => console.warn("theme", e)); // resta valido fino alla chiusura dell'app
+    keepChoice("theme", next).catch((e) => console.warn("theme", e)); // resta valido fino alla chiusura dell'app
   }
 
   return <ThemeContext value={{ theme, choice, choose }}>{children}</ThemeContext>;
 }
 
 /** Lettura sincrona, per non mostrare per un attimo il tema sbagliato. */
-function readChoice(): Choice {
+function readTheme(): Choice {
   try {
-    const saved = readTheme();
+    const saved = readChoice("theme");
     return isThemeId(saved) ? saved : null;
   } catch (e) {
     console.warn("theme", e);

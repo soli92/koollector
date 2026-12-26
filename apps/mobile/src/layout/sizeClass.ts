@@ -21,8 +21,8 @@ export const PANEL_WIDTH = 380;
 export const navWidth = (size: SizeClass) =>
   size === "compact" ? 0 : size === "large" ? 232 : 104;
 
-/** Quante carte affiancare nella griglia. */
-export const columnsFor = (width: number) => Math.max(2, Math.floor(width / 180));
+/** Quante carte affiancare nella griglia, larghe almeno `min`. Mai una sola. */
+export const columnsFor = (width: number, min: number) => Math.max(2, Math.floor(width / min));
 
 export function inRows<T>(items: T[], size: number): T[][] {
   return Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>

@@ -8,15 +8,12 @@ import { MainButton, TextButton } from "@/components/buttons";
 import { GoogleButton } from "@/components/google-button";
 import { GuestData } from "@/components/guest-data";
 import { Loading } from "@/components/loading";
-import { saveFile } from "@/components/save-file";
 import { ScreenTitle } from "@/components/screen-title";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { SessionExpiredError, useAuth } from "@/src/auth/AuthContext";
 import { ERASES_ON_SIGN_OUT } from "@/src/auth/departure";
 import { isGuest, type Session } from "@/src/auth/storage";
-import { listCards } from "@/src/collection/collection";
-import { toCsv } from "@/src/collection/exportFile";
 import { PRIVACY_URL } from "@/src/config";
 import { syncLabel, useSync } from "@/src/sync/SyncContext";
 import { useColors } from "@/src/theme/ThemeContext";
@@ -61,7 +58,6 @@ export default function ProfileScreen() {
         ) : (
           <Account user={session.user} onDelete={() => void confirmedDelete()} />
         )}
-        <ExportCards userId={session.user.id} />
         <Block>
           <TextButton
             icon="safety"
@@ -203,43 +199,6 @@ function Account({ user, onDelete }: { user: Session["user"]; onDelete: () => vo
         <TextButton icon="delete" label={t`Elimina l’account`} onPress={askDelete} />
       </Block>
     </>
-  );
-}
-
-function ExportCards({ userId }: { userId: string }) {
-  const { muted } = useColors();
-  const [isBusy, setIsBusy] = useState(false);
-
-  async function exportAll() {
-    setIsBusy(true);
-    try {
-      const cards = await listCards(userId);
-      if (!cards.length) {
-        return Alert.alert(t`Nulla da esportare`, t`La collezione è ancora vuota.`);
-      }
-      const day = new Date().toLocaleDateString("sv"); // AAAA-MM-GG, nell'ora locale
-      await saveFile(`koollector-${day}.csv`, toCsv(cards));
-    } catch (e) {
-      console.warn("export", e);
-      Alert.alert(t`Esportazione non riuscita`, t`Riprova.`);
-    } finally {
-      setIsBusy(false);
-    }
-  }
-
-  return (
-    <Block title={t`La tua collezione`}>
-      <ThemedText
-        style={{
-          color: muted,
-        }}>{t`Un file CSV con tutte le carte: una copia di sicurezza, che si può importare di nuovo o aprire con altre app.`}</ThemedText>
-      <TextButton
-        icon="export"
-        label={t`Esporta la collezione`}
-        disabled={isBusy}
-        onPress={() => void exportAll()}
-      />
-    </Block>
   );
 }
 
