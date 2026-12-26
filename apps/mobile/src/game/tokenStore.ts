@@ -1,7 +1,7 @@
 import { chunks, findTokenIds, findTokens, throttled } from "../collection/scryfall";
 import { getDb } from "../db/db";
 import type { SavedDeck } from "../decks/store";
-import { EMPTY_BOARD, type Board, type Token } from "./tokens";
+import { EMPTY_BOARD, readBoard, type Board, type Token } from "./tokens";
 
 const BOARD = "token_board";
 
@@ -12,7 +12,7 @@ export async function loadBoard(userId: string): Promise<Board> {
     "SELECT value FROM cursor_store WHERE key = ?",
     [BOARD]
   );
-  return row ? JSON.parse(row.value) : EMPTY_BOARD;
+  return row ? readBoard(JSON.parse(row.value)) : EMPTY_BOARD;
 }
 
 export async function saveBoard(userId: string, board: Board): Promise<void> {

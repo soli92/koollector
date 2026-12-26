@@ -36,6 +36,9 @@ export function defeatOf(game: Game, index: number): string | null {
   }
 }
 
+/** Riepilogo dei token in campo; toccandolo si aprono. */
+export type SeatTokens = { count: number; power: number; onOpen: () => void };
+
 type SeatProps = {
   game: Game;
   index: number;
@@ -44,10 +47,11 @@ type SeatProps = {
   onLife: (by: number) => void;
   /** Assente: i segnalini sono gia' nella pagina. */
   onOpen?: () => void;
+  tokens?: SeatTokens;
 };
 
 /** Riquadro di un giocatore: a sinistra si tolgono punti vita, a destra si aggiungono. */
-export function GameSeat({ game, index, width, height, onLife, onOpen }: SeatProps) {
+export function GameSeat({ game, index, width, height, onLife, onOpen, tokens }: SeatProps) {
   const { colors, radius } = useTheme();
   const player = game.players[index];
   const [recent, change] = useRecent(onLife);
@@ -115,16 +119,35 @@ export function GameSeat({ game, index, width, height, onLife, onOpen }: SeatPro
           <AntDesign name="ellipsis" size={20} color={color} />
         </Pressable>
       )}
-      {(lost || notes.length > 0) && (
-        <View style={styles.notes} pointerEvents="none">
-          <ThemedText
-            maxFontSizeMultiplier={1.2}
-            numberOfLines={2}
-            style={[styles.note, { color, fontWeight: lost ? "700" : "400" }]}>
-            {lost ?? notes.join(" · ")}
-          </ThemedText>
-        </View>
-      )}
+      <View style={styles.bottom} pointerEvents="box-none">
+        {(lost || notes.length > 0) && (
+          <View pointerEvents="none">
+            <ThemedText
+              maxFontSizeMultiplier={1.2}
+              numberOfLines={2}
+              style={[styles.note, { color, fontWeight: lost ? "700" : "400" }]}>
+              {lost ?? notes.join(" · ")}
+            </ThemedText>
+          </View>
+        )}
+        {tokens && (
+          <Pressable
+            accessibilityHint={t`Apre i tuoi token`}
+            accessibilityRole="button"
+            onPress={tokens.onOpen}
+            style={({ pressed }) => [styles.tokens, pressed && styles.dimmed]}>
+            <ThemedText
+              maxFontSizeMultiplier={1.2}
+              numberOfLines={2}
+              style={[styles.note, styles.nameText, { color }]}>
+              {tokens.power > 0
+                ? t`${tokens.count} token · forza ${tokens.power}`
+                : t`${tokens.count} token`}
+            </ThemedText>
+            <AntDesign name="right" size={12} color={color} />
+          </Pressable>
+        )}
+      </View>
     </View>
   );
 }
@@ -191,7 +214,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   nameText: { flexShrink: 1, fontWeight: "600" },
-  notes: { position: "absolute", right: 12, bottom: 8, left: 12 },
+  bottom: { position: "absolute", right: 8, bottom: 0, left: 8, paddingBottom: 8 },
+  tokens: {
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 44,
+    minWidth: 44,
+    maxWidth: "100%",
+    marginBottom: -8,
+    paddingHorizontal: 4,
+  },
   note: { fontSize: 13, lineHeight: 17, textAlign: "center" },
   dimmed: { opacity: 0.5 },
 });
