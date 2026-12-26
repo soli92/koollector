@@ -10,7 +10,7 @@ Verificato il 2026-12-24 sulle pagine ufficiali indicate in fondo. Le regole cam
 | 2 | Eliminare l'account dall'app e da una pagina web | Fatto nella 1.6.0. Funzione online dal 2026-12-24 | sì | sì |
 | 3 | Informativa sulla privacy pubblica | Online: `/privacy` risponde dal 2026-12-26 | sì | sì |
 | 4 | Permessi ridotti | Fatto nella 1.6.0: restano fotocamera, rete e quelli delle librerie; dalla 1.11.0 anche la vibrazione, per la scansione continua | sì | – |
-| 5 | AAB con chiave di caricamento | Ultimo: 1.12.0 (24). La chiave di caricamento è della persona | sì | – |
+| 5 | AAB con chiave di caricamento | Ultimi: telefono 1.13.0 (25), orologio 1.1.1 (1000003). La chiave di caricamento è della persona | sì | – |
 | 6 | Impronta SHA-1 nel client OAuth Android | Da aggiungere: chiave di firma di Google Play. Senza, l'accesso con Google fallisce | sì | – |
 | 7 | Client OAuth iOS e prima prova su iPhone | Da fare: il codice c'è, ma non è mai stato eseguito | – | sì |
 | 8 | Revoca del token di Apple all'eliminazione dell'account | Da fare | – | sì |
@@ -43,7 +43,7 @@ perde i dati**: prima conviene accedere e portarli nell'account. Collezione e ma
 ## Scheda dello store
 
 Categoria: Intrattenimento. Immagine in evidenza: `docs/rilascio/immagine-in-evidenza.png`. Icona: `docs/rilascio/icona-512.png`.
-Schermate, della 1.10.1 (la collezione della 1.12.0): collezione, carta, elenco mazzi, mazzo, fonti di mana, partita al tavolo, token.
+Schermate, della 1.10.1 (la collezione della 1.12.0): collezione, carta, elenco mazzi, mazzo, fonti di mana, partita al tavolo, token. Orologio, della 1.1.1: partita, danni da comandante, menu, inizio, fine.
 
 ### Italiano
 
@@ -62,6 +62,7 @@ Schermate, della 1.10.1 (la collezione della 1.12.0): collezione, carta, elenco 
 > • Componi mazzi Commander con le carte che possiedi.
 > • Segna punti vita, danni da comandante e segnalini, da solo o per tutto il tavolo.
 > • Tieni in campo i token del tuo mazzo e ritrova le partite giocate.
+> • Tieni i punti dal polso con un orologio Wear OS, collegato al telefono.
 > • Usala senza rete e senza registrarti.
 >
 > Con un account, collezione e mazzi ti seguono su ogni dispositivo e puoi mostrare un mazzo a chi vuoi, in sola lettura.
@@ -87,6 +88,7 @@ Schermate, della 1.10.1 (la collezione della 1.12.0): collezione, carta, elenco 
 > • Build Commander decks with the cards you own.
 > • Track life, commander damage and counters, for yourself or the whole table.
 > • Keep your deck's tokens on the battlefield and look back at the games you played.
+> • Keep score from your wrist with a Wear OS watch, linked to your phone.
 > • Use it offline and without signing up.
 >
 > With an account, your collection and decks follow you on every device, and you can show a deck to anyone you like, read-only.
@@ -95,7 +97,7 @@ Schermate, della 1.10.1 (la collezione della 1.12.0): collezione, carta, elenco 
 >
 > Koollector is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Card data and images from Scryfall, which does not endorse or sponsor the app.
 
-Per Apple togliere la riga sulla fotocamera finché la scansione non esiste su iPhone.
+La riga sull'orologio va tolta finché l'app per Wear OS non è pubblicata, e sempre per Apple. Per Apple togliere anche la riga sulla fotocamera finché la scansione non esiste su iPhone.
 
 ## Risposte ai questionari di Google Play
 

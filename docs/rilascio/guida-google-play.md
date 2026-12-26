@@ -1,7 +1,7 @@
 # Pubblicare Koollector su Google Play
 
-Seguire i passi in ordine. Verificato il 2026-12-24; i nomi delle voci nella console possono cambiare.
-I file citati sono nel pacchetto `koollector-google-play.zip`; l'AAB si consegna a parte.
+Seguire i passi in ordine. Verificato il 2026-12-24, la parte sull'orologio il 2026-12-26; i nomi delle voci nella console possono cambiare.
+I file citati sono nel pacchetto `koollector-google-play.zip`; gli AAB si consegnano a parte.
 
 ## 1. Account sviluppatore
 
@@ -24,7 +24,7 @@ I file citati sono nel pacchetto `koollector-google-play.zip`; l'AAB si consegna
 
 1. **Test e rilascio → Test → Test interno → Crea nuova release**.
 2. Lasciare a Google la chiave di firma dell'app (scelta predefinita).
-3. Caricare `koollector-1.12.0-24.aab` e incollare le note di rilascio:
+3. Caricare `koollector-1.13.0-25.aab` e incollare le note di rilascio:
 
    ```
    <it-IT>
@@ -86,10 +86,33 @@ Signing in with Google is optional. It only adds online sync and read-only deck 
 
 4. Annotare che cosa segnalano i tester e che cosa si corregge: Google lo chiede dopo.
 
-## 8. Produzione
+## 8. Orologio
+
+Da fare quando la prova dell'app per telefono è avviata. L'app per orologio ha un pacchetto suo e una revisione a parte.
+
+1. **Test e rilascio → Impostazioni avanzate → Fattori di forma → Aggiungi fattore di forma → Wear OS**.
+2. Caricare le schermate di `it/orologio` ed `en/orologio`. Google chiede immagini quadrate senza cornice.
+3. Nella stessa pagina: **Gestisci** accanto a Wear OS → usare un **canale di rilascio dedicato a Wear OS**.
+4. Nel **test chiuso** di Wear OS creare la release con `koollector-orologio-1.1.1-1000003.aab` e le note:
+
+   ```
+   <it-IT>
+   Segnapunti da polso per tutto il tavolo, collegato al telefono.
+   </it-IT>
+   <en-US>
+   Life counter on your wrist for the whole table, linked to your phone.
+   </en-US>
+   ```
+5. Tornare in **Impostazioni avanzate**, accettare le norme di revisione di Wear OS e avviare il rilascio. L'esito si legge nella sezione Wear OS.
+
+Le pagine di Google non dicono se il test interno vale anche per l'orologio: se la console lo propone, conviene usarlo prima.
+
+Per collegarsi, l'app sul telefono e quella sull'orologio devono arrivare entrambe da Google Play. Dopo la prova con gli APK vanno disinstallate tutte e due. **Lo storico delle partite sta solo sul telefono e si perde.**
+
+## 9. Produzione
 
 Dopo 14 giorni: **Dashboard → Richiedi l'accesso alla produzione**. Il controllo richiede di solito fino a 7 giorni. Poi si crea la release di produzione con l'ultimo AAB.
 
 ## Fonti
 
-[Account](https://support.google.com/googleplay/android-developer/answer/6112435) · [dati mostrati](https://support.google.com/googleplay/android-developer/answer/13628312) · [creazione dell'app](https://support.google.com/googleplay/android-developer/answer/9859152) · [prova chiusa](https://support.google.com/googleplay/android-developer/answer/14151465) · [immagini](https://support.google.com/googleplay/android-developer/answer/9866151)
+[Account](https://support.google.com/googleplay/android-developer/answer/6112435) · [dati mostrati](https://support.google.com/googleplay/android-developer/answer/13628312) · [creazione dell'app](https://support.google.com/googleplay/android-developer/answer/9859152) · [prova chiusa](https://support.google.com/googleplay/android-developer/answer/14151465) · [immagini](https://support.google.com/googleplay/android-developer/answer/9866151) · [app per orologio](https://developer.android.com/training/wearables/packaging) · [canali per dispositivo](https://support.google.com/googleplay/android-developer/answer/13295490)
