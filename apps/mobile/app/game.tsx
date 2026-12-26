@@ -1,6 +1,6 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
-import { Stack, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { Stack, useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -8,7 +8,7 @@ import { Alert } from "@/components/alert";
 import { MainButton, TextButton } from "@/components/buttons";
 import { IconButton } from "@/components/card";
 import { GameCounters } from "@/components/game-counters";
-import { GameSeat } from "@/components/game-seat";
+import { GameSeat, type SeatTokens } from "@/components/game-seat";
 import { Loading } from "@/components/loading";
 import { useSections } from "@/components/navigation";
 import { ThemedText } from "@/components/themed-text";
@@ -17,6 +17,8 @@ import { Turned } from "@/components/turned";
 import { useAuth } from "@/src/auth/AuthContext";
 import { changeLife, finish, ME, tableRows, type Game, type Place } from "@/src/game/game";
 import { currentGame, removeGame, saveGame } from "@/src/game/store";
+import { summaryOf, type Board } from "@/src/game/tokens";
+import { loadBoard } from "@/src/game/tokenStore";
 import { HAS_MOUSE } from "@/src/layout/pointer";
 import { t } from "@/src/i18n/t";
 
@@ -61,7 +63,17 @@ function Playing({ userId, saved }: { userId: string; saved: Game }) {
   const [states, setStates] = useState([saved]);
   const [isEnding, setIsEnding] = useState(false);
   const [opened, setOpened] = useState<Place>();
+  const [board, setBoard] = useState<Board>();
   const game = states[states.length - 1];
+  // Si rilegge tornando dalla schermata dei token.
+  useFocusEffect(
+    useCallback(() => {
+      loadBoard(userId)
+        .then(setBoard)
+        .catch((e) => console.warn("loadBoard", e));
+    }, [userId])
+  );
+  const tokens = board && board.groups.length > 0 && { ...summaryOf(board), onOpen: openTokens };
 
   useEffect(() => {
     saveGame(userId, game).catch((e) => console.warn("saveGame", e));
@@ -158,6 +170,7 @@ function Playing({ userId, saved }: { userId: string; saved: Game }) {
                   game={game}
                   index={ME}
                   onLife={(by) => change((g) => changeLife(g, ME, by))}
+                  tokens={tokens || undefined}
                   {...size}
                 />
               )}
@@ -215,7 +228,7 @@ function Playing({ userId, saved }: { userId: string; saved: Game }) {
   return (
     <ThemedView style={[styles.screen, edges]}>
       <Stack.Screen options={{ headerShown: false }} />
-      <Table game={game} onChange={change} onOpen={setOpened}>
+      <Table game={game} tokens={tokens || undefined} onChange={change} onOpen={setOpened}>
         <View style={styles.bar}>
           <IconButton icon="arrow-left" label={t`Esci: la partita resta salvata`} onPress={leave} />
           <IconButton
@@ -235,6 +248,7 @@ function Playing({ userId, saved }: { userId: string; saved: Game }) {
 /** I riquadri di tutti; in mezzo, a portata di chiunque, la barra dei comandi. */
 function Table(props: {
   game: Game;
+  tokens: SeatTokens | undefined;
   onChange: (change: (game: Game) => Game) => void;
   onOpen: (place: Place) => void;
   children: React.ReactNode;
@@ -252,6 +266,7 @@ function Table(props: {
               index={place.player}
               onLife={(by) => onChange((g) => changeLife(g, place.player, by))}
               onOpen={() => onOpen(place)}
+              tokens={place.player === ME ? props.tokens : undefined}
               {...size}
             />
           )}

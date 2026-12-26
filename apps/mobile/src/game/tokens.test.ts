@@ -4,7 +4,8 @@ import { mock, test } from "node:test";
 
 import type { SavedDeck } from "../decks/store";
 import {
-  addToken, changeGroup, EMPTY_BOARD, searchWords, splitGroup, statsOf, untapAll, type Token,
+  addToken, attack, duplicateTokens, EMPTY_BOARD, endTurn, keyOf, mainUse, markTokens, newTurn, readBoard,
+  removeTokens, searchWords, statsOf, strengthenAll, summaryOf, tapTokens, untapTokens, type Board, type Token,
 } from "./tokens";
 
 mock.module("expo-sqlite", {
@@ -20,41 +21,90 @@ mock.module("expo-sqlite", {
   },
 });
 
-const token = (name: string, stats = "2/2"): Token => ({
-  oracleId: name, sides: [{ name, typeLine: "Creature", text: "", stats, imageUrl: null }],
+const token = (name: string, stats = "2/2", text = "", typeLine = "Creature"): Token => ({
+  oracleId: name, sides: [{ name, typeLine, text, stats, imageUrl: null }],
+});
+const zombies = (count: number) => addToken(EMPTY_BOARD, token("Zombie"), count);
+const first = (board: Board) => keyOf(board.groups[0]);
+/** Forza e costituzione, pronti, appena entrati, tappati. */
+const look = (board: Board) => board.groups.map((g) => [statsOf(g), g.ready, g.fresh, g.tapped].join(" "));
+
+test("i token entrano non pronti, salvo rapidita'; al nuovo turno sono pronti", () => {
+  let board = addToken(zombies(2), token("Zombie"));
+  board = addToken(board, token("Elemental", "3/1", "Trample, haste"), 2);
+  board = addToken(board, token("Zombie"), 1, true); // la copia di una carta resta a parte
+  assert.deepEqual(look(board), ["2/2 0 3 0", "3/1 2 0 0", "2/2 0 1 0"]);
+  assert.deepEqual(look(newTurn(board)), ["2/2 3 0 0", "3/1 2 0 0", "2/2 1 0 0"]);
+  const other = token("Chief", "1/1", "Other creatures you control have haste.");
+  assert.deepEqual(look(addToken(EMPTY_BOARD, other)), ["1/1 0 1 0"]);
 });
 
-test("token uguali stanno insieme; con i segnalini no", () => {
-  let board = addToken(addToken(EMPTY_BOARD, token("Zombie"), "a"), token("Zombie"), "b");
-  assert.deepEqual(board.groups.map((g) => [g.id, g.count]), [["a", 2]]);
-  board = addToken(changeGroup(board, "a", { plus: 1 }), token("Zombie"), "b");
-  assert.deepEqual(board.groups.map((g) => [g.id, g.count, statsOf(g)]), [["a", 2, "3/3"], ["b", 1, "2/2"]]);
-  board = addToken(board, token("Zombie"), "c", true); // la copia di una carta resta a parte
-  assert.equal(board.groups.length, 3);
+test("si agisce su alcuni: il gruppo si divide e si riunisce da solo", () => {
+  let board = newTurn(zombies(4));
+  const all = first(board);
+  const marked = markTokens(board, all, 1, { plus: 1 });
+  assert.deepEqual(look(marked.board), ["2/2 3 0 0", "3/3 1 0 0"]);
+  assert.equal(marked.key, keyOf(marked.board.groups[1]));
+  const back = markTokens(marked.board, marked.key, 1, { plus: 0 });
+  assert.deepEqual(look(back.board), ["2/2 4 0 0"]);
+  assert.equal(back.key, all);
+  board = tapTokens(board, all, 3);
+  assert.deepEqual(look(board), ["2/2 1 0 3"]);
+  assert.deepEqual(look(untapTokens(board, all, 2)), ["2/2 3 0 1"]);
+  assert.deepEqual(look(removeTokens(board, all, 2)), ["2/2 1 0 1"]); // prima chi ha attaccato
+  assert.deepEqual(look(removeTokens(board, all, 9)), []);
+  assert.deepEqual(look(duplicateTokens(marked.board, marked.key, 2)), ["2/2 3 2 0", "3/3 1 0 0"]);
 });
 
-test("i tappati non superano i token; a zero il gruppo esce", () => {
-  let board = addToken(addToken(EMPTY_BOARD, token("Zombie"), "a"), token("Zombie"), "a");
-  board = changeGroup(board, "a", { tapped: 5 });
-  assert.equal(board.groups[0].tapped, 2);
-  board = changeGroup(board, "a", { count: 1 });
-  assert.equal(board.groups[0].tapped, 1);
-  assert.equal(untapAll(board).groups[0].tapped, 0);
-  assert.deepEqual(changeGroup(board, "a", { count: 0 }).groups, []);
+test("attaccano solo i pronti; cautela non tappa, difensore non attacca", () => {
+  let board = newTurn(zombies(2));
+  board = addToken(board, token("Zombie"));
+  board = addToken(board, token("Angel", "4/4", "Flying, vigilance"));
+  board = addToken(board, token("Wall", "0/4", "Defender"));
+  board = addToken(newTurn(board), token("Treasure", "", "{T}, Sacrifice this token: Add one mana.", "Artifact — Treasure"));
+  board = addToken(board, token("Zombie"));
+  assert.deepEqual(summaryOf(board), { count: 7, ready: 4, power: 10, isMore: false });
+  board = attack(board);
+  assert.deepEqual(look(board), ["2/2 0 1 3", "4/4 1 0 0", "0/4 1 0 0", " 0 1 0"]);
 });
 
-test("separare un token non ne crea e non ne perde", () => {
-  let board = changeGroup(addToken(EMPTY_BOARD, token("Zombie"), "a"), "a", { count: 3, tapped: 2 });
-  board = splitGroup(board, "a", "b");
-  assert.deepEqual(board.groups.map((g) => [g.id, g.count, g.tapped]), [["a", 2, 2], ["b", 1, 0]]);
-  board = splitGroup(board, "a", "c"); // tutti tappati
-  assert.deepEqual(board.groups.map((g) => [g.id, g.count, g.tapped]), [["a", 1, 1], ["c", 1, 1], ["b", 1, 0]]);
-  assert.equal(splitGroup(board, "a", "d").groups.length, 3); // uno solo: nulla da separare
+test("il bonus vale per chi c'e' gia' e finisce con il turno", () => {
+  let board = strengthenAll(newTurn(zombies(2)), { bonus: 1 });
+  board = addToken(board, token("Zombie"));
+  assert.deepEqual(look(board), ["3/3 2 0 0", "2/2 0 1 0"]);
+  board = endTurn(board);
+  assert.deepEqual([look(board), board.ended], [["2/2 2 1 0"], true]);
+  assert.equal(newTurn(board).ended, false);
 });
 
-test("la forza variabile resta come stampata", () => {
-  const board = changeGroup(addToken(EMPTY_BOARD, token("Shark", "*/*"), "a"), "a", { plus: 2 });
-  assert.equal(statsOf(board.groups[0]), "*/*");
+test("senza costituzione si muore; chi e' stampato 0/0 aspetta i segnalini", () => {
+  let board = addToken(zombies(2), token("Army", "0/0"));
+  board = addToken(board, token("Spirit", "1/1"));
+  board = addToken(board, token("Treasure", "", "", "Artifact"));
+  assert.deepEqual(look(strengthenAll(board, { plus: -1 })), ["1/1 0 2 0", "-1/-1 0 1 0", " 0 1 0"]);
+  assert.deepEqual(look(markTokens(board, first(board), 1, { plus: -2 }).board)[0], "2/2 0 1 0");
+});
+
+test("la forza variabile resta come stampata e non si somma", () => {
+  const board = newTurn(addToken(zombies(1), token("Shark", "*/*")));
+  const { board: marked } = markTokens(board, keyOf(board.groups[1]), 1, { plus: 2 });
+  assert.equal(statsOf(marked.groups[1]), "*/*");
+  assert.deepEqual(summaryOf(marked), { count: 2, ready: 2, power: 2, isMore: true });
+});
+
+test("l'uso principale: creature, artefatti da consumare, emblemi", () => {
+  const use = (...args: Parameters<typeof token>) => mainUse(addToken(EMPTY_BOARD, token(...args)).groups[0]);
+  assert.equal(use("Zombie"), "tap");
+  assert.equal(use("Clue", "", "{2}, Sacrifice this token: Draw a card.", "Artifact — Clue"), "spend");
+  assert.equal(use("Powerstone", "", "{T}: Add {C}.", "Artifact — Powerstone"), "tap");
+  assert.equal(use("Emblem", "", "Creatures you control get +1/+1.", "Emblem — Elspeth"), null);
+});
+
+test("un campo salvato prima della 1.9.0 si legge ancora", () => {
+  const old = { id: "a", token: token("Zombie"), isCopy: false, side: 0, count: 3, tapped: 1, plus: 1, other: 0 };
+  const board = readBoard({ deckId: "d", groups: [old, { ...old, id: "b", count: 1, tapped: 0 }] });
+  assert.deepEqual([look(board), board.ended, board.deckId], [["3/3 3 0 1"], false, "d"]);
+  assert.deepEqual(readBoard(board), board);
 });
 
 test("i nomi italiani piu' comuni si cercano in inglese", () => {
@@ -100,7 +150,7 @@ test("i token di un mazzo: senza doppioni, con le due facce, scaricati una volta
   assert.equal(requests, 4); // il mazzo e' cambiato
 
   assert.deepEqual(await loadBoard("u"), EMPTY_BOARD);
-  const board = addToken({ ...EMPTY_BOARD, deckId: "d" }, tokens[2], "g");
+  const board = addToken({ ...EMPTY_BOARD, deckId: "d" }, tokens[2]);
   await saveBoard("u", board);
   assert.deepEqual(await loadBoard("u"), board);
 });
