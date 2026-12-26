@@ -29,3 +29,9 @@ export function inRows<T>(items: T[], size: number): T[][] {
     items.slice(i * size, (i + 1) * size)
   );
 }
+
+/** Colonne larghe almeno `min`, con le righe il piu' possibile pari: quattro elementi stanno 2 + 2, non 3 + 1. */
+export function evenColumns(count: number, width: number, min: number, gap: number): number {
+  const fitting = Math.max(1, Math.floor((width + gap) / (min + gap)));
+  return Math.ceil(count / Math.ceil(count / fitting));
+}

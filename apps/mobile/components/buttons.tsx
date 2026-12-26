@@ -71,7 +71,8 @@ export function Chip({ icon, ...props }: ChipProps & { icon?: ReactNode; spoken?
         },
       ]}>
       {icon}
-      <ThemedText style={{ color: props.selected ? colors.onPrimary : colors.text }}>
+      <ThemedText
+        style={[styles.shrinking, { color: props.selected ? colors.onPrimary : colors.text }]}>
         {props.label}
       </ThemedText>
     </Pressable>
@@ -111,7 +112,10 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 8,
   },
+  /** Un nome lungo, o con i caratteri ingranditi, va a capo invece di uscire dallo schermo. */
+  shrinking: { flexShrink: 1 },
   chip: {
+    maxWidth: "100%",
     minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
