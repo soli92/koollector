@@ -43,7 +43,7 @@ perde i dati**: prima conviene accedere e portarli nell'account. Collezione e ma
 ## Scheda dello store
 
 Categoria: Intrattenimento. Immagine in evidenza: `docs/rilascio/immagine-in-evidenza.png`. Icona: `docs/rilascio/icona-512.png`.
-Schermate: collezione, filtri, carta, elenco mazzi, mazzo, partita al tavolo, token.
+Schermate, della 1.10.1: collezione, carta, elenco mazzi, mazzo, fonti di mana, partita al tavolo, token.
 
 ### Italiano
 
