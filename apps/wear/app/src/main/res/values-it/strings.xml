@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="me">Io</string>
+    <string name="player">G%1$d</string>
+    <string name="players">Giocatori</string>
+    <string name="life">Punti vita</string>
+    <string name="start">Inizia</string>
+    <string name="back">Indietro</string>
+    <string name="undo">Annulla</string>
+    <string name="game">Partita</string>
+    <string name="new_game">Nuova partita</string>
+    <string name="quit">Chiudi</string>
+    <string name="commander">Danni da comandante</string>
+    <string name="poison">Veleno %1$d</string>
+    <string name="poison_of">Veleno, %1$s</string>
+    <string name="monarch">Monarca</string>
+    <string name="monarch_on">È Monarca</string>
+    <string name="of">su %1$d</string>
+    <string name="out_life">0 vita</string>
+    <string name="out_commander">21 danni</string>
+    <string name="out_poison">Veleno</string>
+    <string name="say_life">%1$s, %2$d punti vita</string>
+    <string name="say_commander">%1$s, %2$d danni da comandante inflitti</string>
+    <string name="say_monarch">ha il Monarca</string>
+    <string name="say_selected">selezionato</string>
+    <string name="add">Aggiungi 1. Ora %1$d</string>
+    <string name="remove">Togli 1. Ora %1$d</string>
+</resources>

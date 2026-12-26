@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Koollector</string>
+    <string name="me">Me</string>
+    <string name="player">P%1$d</string>
+    <string name="players">Players</string>
+    <string name="life">Life</string>
+    <string name="start">Start</string>
+    <string name="back">Back</string>
+    <string name="undo">Undo</string>
+    <string name="game">Game</string>
+    <string name="new_game">New game</string>
+    <string name="quit">Close</string>
+    <string name="commander">Commander damage</string>
+    <string name="poison">Poison %1$d</string>
+    <string name="poison_of">Poison, %1$s</string>
+    <string name="monarch">Monarch</string>
+    <string name="monarch_on">Is monarch</string>
+    <string name="of">of %1$d</string>
+    <string name="out_life">0 life</string>
+    <string name="out_commander">21 damage</string>
+    <string name="out_poison">Poison</string>
+    <string name="say_life">%1$s, %2$d life</string>
+    <string name="say_commander">%1$s, %2$d commander damage dealt</string>
+    <string name="say_monarch">monarch</string>
+    <string name="say_selected">selected</string>
+    <string name="add">Add 1. Now %1$d</string>
+    <string name="remove">Take away 1. Now %1$d</string>
+</resources>
