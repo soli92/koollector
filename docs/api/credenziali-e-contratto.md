@@ -1,7 +1,8 @@
 # Credenziali e contratto dell'API
 
 Decisioni che guidano l'apertura dell'API ad altri applicativi e ad agenti (EP-035, dalla versione
-1.5.0). **Che cosa esiste oggi** è nella sezione qui sotto. Collezioni condivise e MCP sono decisi ma non attivi.
+1.5.0). **Che cosa esiste oggi** è nella sezione qui sotto. Gli agenti hanno strumenti pronti: [mcp.md](mcp.md).
+Le collezioni condivise sono decise ma non attive.
 
 ## Che cosa c'è
 
@@ -18,7 +19,7 @@ Decisioni che guidano l'apertura dell'API ad altri applicativi e ad agenti (EP-0
   prima arrivata.
 - `collectionHistory(before, oracleId)` elenca le modifiche alle quantità, dalla più recente, con chi le ha fatte:
   l'app o una credenziale, indicata per nome anche se revocata. La legge solo una sessione dell'app, non una
-  credenziale. Il legame è `changes.source_event_id`; le modifiche precedenti a `prod-008` non hanno origine.
+  credenziale; gli agenti hanno `collection_changes`. Il legame è `changes.source_event_id`; le modifiche precedenti a `prod-008` non hanno origine.
 - Codice: `apps/api/src/graphql/credentials.ts`; tabella: `scripts/prod-006-api-tokens.sql`.
 
 Ogni decisione ha uno stato: **confermata**, se l'ha approvata il titolare del prodotto (2026-12-24, domande in
@@ -49,7 +50,7 @@ Ogni decisione ha uno stato: **confermata**, se l'ha approvata il titolare del p
 | Revoca | dall'app, con effetto dalla richiesta successiva | confermata, Q_033 |
 | Accesso effettivo | il minore tra l'ambito della credenziale e il ruolo attuale del titolare | tecnica |
 | Vietato a ogni credenziale | creare, rinnovare o revocare credenziali; creare collezioni; gestire membri | confermata, Q_033 |
-| Interfaccia MCP per agenti | nel piano, dopo il contratto; fino ad allora gli agenti usano questa API | confermata, Q_037 |
+| Interfaccia MCP per agenti | attiva, con le stesse credenziali: [mcp.md](mcp.md) | confermata, Q_037 |
 
 SHA-256 senza sale basta perché il valore è casuale e lungo 256 bit: non si può indovinare per tentativi,
 come accadrebbe con una password. Una credenziale opaca, al contrario di un JWT, si può revocare subito.
@@ -65,10 +66,9 @@ Regola confermata, valida per app, applicativi e agenti, qualunque sia la strada
 - una credenziale appartiene a un utente e apre solo la collezione indicata, se quell'utente vi ha ancora accesso;
 - **non esiste una credenziale che vede tutto**, nemmeno per la manutenzione;
 - chiedere la collezione di un altro dà `FORBIDDEN`, lo stesso errore di una che non esiste;
-- un futuro server MCP non avrà una credenziale propria: userà quella di chi si collega, e non leggerà il
-  database direttamente.
+- il server MCP non ha una credenziale propria: usa quella di chi si collega e le stesse funzioni dell'API.
 
-Un test con due utenti lo dimostra prima del rilascio (TSK-653 per l'API, TSK-691 per MCP).
+Lo dimostrano test con due utenti, per l'API (`credentials.test.ts`) e per MCP (`mcp.test.ts`).
 
 ## Scritture
 
