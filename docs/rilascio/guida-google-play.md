@@ -24,7 +24,7 @@ I file citati sono nel pacchetto `koollector-google-play.zip`; gli AAB si conseg
 
 1. **Test e rilascio → Test → Test interno → Crea nuova release**.
 2. Lasciare a Google la chiave di firma dell'app (scelta predefinita).
-3. Caricare `koollector-1.15.0-27.aab` e incollare le note di rilascio:
+3. Caricare `koollector-1.16.0-28.aab` e incollare le note di rilascio:
 
    ```
    <it-IT>
