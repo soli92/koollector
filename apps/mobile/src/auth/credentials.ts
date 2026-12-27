@@ -3,6 +3,7 @@ import { CombinedGraphQLErrors } from "@apollo/client/errors";
 import { apolloClient } from "../graphql/client";
 import { API_CREDENTIALS, CREATE_API_CREDENTIAL, REVOKE_API_CREDENTIAL } from "../graphql/sync.gql";
 import { t } from "../i18n/t";
+import { onlineError } from "./expired";
 import type { Session } from "./storage";
 
 /** Accesso in sola lettura alla collezione, dato a un programma o a un assistente. */
@@ -48,5 +49,5 @@ export function credentialError(e: unknown): string {
   const code = CombinedGraphQLErrors.is(e) ? e.errors[0]?.extensions?.code : undefined;
   return code === "TOO_MANY_CREDENTIALS"
     ? t`Hai già 10 accessi. Revocane qualcuno e riprova.`
-    : t`Operazione non riuscita. Controlla la connessione e riprova.`;
+    : onlineError(e);
 }

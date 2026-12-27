@@ -1,3 +1,4 @@
+import { SessionExpiredError } from "./expired";
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 
 import { apolloClient } from "../graphql/client";
@@ -16,7 +17,7 @@ import {
 } from "./storage";
 
 /** La sessione e' scaduta e Google non la rinnova da solo: bisogna rientrare. */
-export class SessionExpiredError extends Error {}
+export { SessionExpiredError };
 
 type AuthContextValue = {
   /** true finche' non si sa se c'e' una sessione salvata. */
@@ -100,7 +101,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ isLoading, session, signIn, continueAsGuest, signOut, deleteAccount, freshSession }}>
+    <AuthContext.Provider
+      value={{ isLoading, session, signIn, continueAsGuest, signOut, deleteAccount, freshSession }}>
       {children}
     </AuthContext.Provider>
   );
