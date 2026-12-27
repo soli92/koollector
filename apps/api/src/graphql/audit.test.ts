@@ -61,8 +61,9 @@ async function post(path: string, bearer: string, body: object) {
     },
     body: JSON.stringify(body),
   });
-  // MCP risponde con un solo evento.
-  const json: any = JSON.parse((await res.text()).replace(/^event: message\ndata: /, ""));
+  // MCP risponde con un solo evento; una richiesta troppo grande con una pagina.
+  const text = (await res.text()).replace(/^event: message\ndata: /, "");
+  const json: any = text.startsWith("{") ? JSON.parse(text) : null;
   return { status: res.status, retryAfter: res.headers.get("retry-after"), json };
 }
 const gql = (bearer: string, query: string) => post("/graphql", bearer, { query });
@@ -173,4 +174,22 @@ test("l'API non cancella il registro; l'eliminazione dell'account si'", async ()
   await assert.rejects(pool.query("UPDATE api_access_log SET outcome = 'ok'"), /permission denied/);
   await gql(signToken(user).jwt, "mutation { deleteAccount }");
   assert.deepEqual(await log(id), {});
+});
+
+test("i limiti di dimensione valgono anche con una credenziale", async () => {
+  const user = await newUser();
+  const { secret } = await createCredential(pool, user, "Agente", true);
+  const push = (n: number, pad = "") =>
+    post("/graphql", secret, {
+      query: "mutation($i: PushEventsInput!) { pushEvents(input: $i) { acks { status } } }",
+      variables: { i: { deviceId: randomUUID(), events: Array.from({ length: n }, () => ({
+        eventId: randomUUID(), collectionId: user, entityType: "owned_cards", entityId: randomUUID(),
+        op: "UPSERT", clientTs: "x", actorUserId: "", payload: { pad },
+      })) } },
+    });
+  assert.equal((await push(500)).json.data.pushEvents.acks.length, 500);
+  assert.match((await push(501)).json.errors[0].message, /500/);
+  assert.equal((await push(1, "x".repeat(1_100_000))).status, 413);
+  assert.match((await gql(secret, `{ ${"health ".repeat(301)} }`)).json.errors[0].message, /token/i);
+  assert.match((await gql(secret, "{ __schema { types { name } } }")).json.errors[0].message, /introspection/i);
 });
