@@ -152,3 +152,25 @@ export const REVOKE_API_CREDENTIAL = gql`
     revokeApiCredential(id: $id)
   }
 `;
+
+export const COLLECTION_HISTORY = gql`
+  query CollectionHistory($before: String, $oracleId: String) {
+    collectionHistory(before: $before, oracleId: $oracleId) {
+      nextBefore
+      changes {
+        id
+        cardId
+        oracleId
+        name
+        setName
+        collectorNumber
+        lang
+        from
+        to
+        at
+        source
+        accessName
+      }
+    }
+  }
+`;

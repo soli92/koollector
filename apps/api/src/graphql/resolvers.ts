@@ -19,6 +19,7 @@ import {
   revokeCredential,
   type Credential,
 } from "./credentials.js";
+import { collectionHistory } from "./history.js";
 import { invalidEvent, requireWritable } from "./events.js";
 import { forbidden, isUuid, requireCollectionAccess } from "./access.js";
 
@@ -84,6 +85,12 @@ export const resolvers = {
       const userId = requireAuth(ctx);
       return collectionCards(ctx.pool, { ownerId: userId, collectionId: userId }, args.after);
     },
+
+    collectionHistory: (
+      _: unknown,
+      args: { before?: string | null; oracleId?: string | null },
+      ctx: GqlContext
+    ) => collectionHistory(ctx.pool, requireAuth(ctx), args),
 
     health: async (_: unknown, __: unknown, ctx: GqlContext) => {
       await ctx.pool.query("SELECT 1");
@@ -285,8 +292,8 @@ export const resolvers = {
               );
             } else {
               await client.query(
-                `INSERT INTO changes (collection_id, entity_type, entity_id, op, payload)
-                 VALUES ($1::uuid, $2, $3::uuid, $4, $5::jsonb)`,
+                `INSERT INTO changes (collection_id, entity_type, entity_id, op, payload, source_event_id)
+                 VALUES ($1::uuid, $2, $3::uuid, $4, $5::jsonb, $6::uuid)`,
                 [
                   ev.collectionId,
                   ev.entityType,
@@ -294,6 +301,7 @@ export const resolvers = {
                   ev.op,
                   // pg convertirebbe gli array in array SQL e lascerebbe le stringhe senza virgolette.
                   ev.payload == null ? null : JSON.stringify(ev.payload),
+                  ev.eventId,
                 ]
               );
               acks.push({ eventId: ev.eventId, status: "ACKED" });

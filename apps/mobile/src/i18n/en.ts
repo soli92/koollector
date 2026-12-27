@@ -735,4 +735,18 @@ export const en: Record<string, string> = {
     "It will be able to add cards, change quantities and remove cards. Only give it to people or programs you trust.",
   "legge e modifica": "can read and change",
   "solo lettura": "read only",
+  Modifiche: "Changes",
+  "Modifiche alla collezione": "Collection changes",
+  "Modifiche a questa carta": "Changes to this card",
+  "Aggiunta: {0}": "Added: {0}",
+  "Tolta: prima {0}": "Removed: previously {0}",
+  "Da {0} a {1}": "From {0} to {1}",
+  "da «{0}»": "by “{0}”",
+  "dall’app": "from the app",
+  "Carico le modifiche…": "Loading changes…",
+  "Carico altre modifiche…": "Loading more changes…",
+  "Mostra altre modifiche": "Show more changes",
+  "Nessuna modifica, per ora.": "No changes yet.",
+  "Compaiono quando arrivano online. Per le più vecchie non si sa chi le ha fatte.":
+    "They appear once they reach your online collection. For the oldest ones we don’t know who made them.",
 };

@@ -28,7 +28,7 @@ let base: string;
 
 before(async () => {
   process.env.JWT_SECRET = "test-secret";
-  for (const f of ["setup", "002-sync", "003-decks", "004-deck-shares", "005-delete-account", "006-api-tokens", "007-api-tokens-write"]) {
+  for (const f of ["setup", "002-sync", "003-decks", "004-deck-shares", "005-delete-account", "006-api-tokens", "007-api-tokens-write", "008-change-source"]) {
     const sql = readFileSync(new URL(`../../../../scripts/prod-${f}.sql`, import.meta.url), "utf8");
     await admin.query(sql.replaceAll("koollector", SCHEMA));
   }
@@ -274,6 +274,58 @@ test("con il permesso di scrittura cambia solo la collezione del titolare, e il 
   assert.equal((await send(secret, [cardEvent(CARLA)])).code, "FORBIDDEN");
   await admin.query("UPDATE collection_members SET role = 'owner' WHERE user_id = $1", [CARLA]);
   assert.equal(await changes(), n);
+});
+
+test("lo storico dice che cosa e' cambiato, quando e chi e' stato", async () => {
+  const user = randomUUID();
+  await admin.query("INSERT INTO users (id) VALUES ($1)", [user]);
+  await admin.query("INSERT INTO collections (id, name, created_by_user_id) VALUES ($1, 'Mia', $1)", [user]);
+  await admin.query("INSERT INTO collection_members VALUES ($1, $1, 'owner')", [user]);
+  const history = async (args = "") =>
+    (await call(session(user), `{ collectionHistory${args} { nextBefore changes { id oracleId name from to at source accessName } } }`));
+  const short = async (args = "") =>
+    (await history(args)).data.collectionHistory.changes.map((c: any) => [c.name, c.from, c.to, c.source, c.accessName]);
+
+  const [bolt, opt] = [randomUUID(), randomUUID()];
+  const day = (n: number) => `2026-01-0${n}T00:00:00.000Z`;
+  const event = (id: string, name: string, quantity: number, n: number) =>
+    cardEvent(user, { entityId: id }, { cardId: id, name, quantity, updatedAt: day(n) });
+  await add(user, bolt, { name: "Bolt", quantity: 2, updatedAt: day(1) }); // prima di questa versione
+  const { id, secret } = (await call(session(user), CREATE_WRITER, { name: "Factory" })).data.createApiCredential;
+  await send(session(user), [event(bolt, "Bolt", 5, 4), event(opt, "Opt", 1, 1)]);
+  await send(secret, [
+    event(bolt, "Bolt", 9, 2), // piu' vecchia: l'app non la tiene
+    event(bolt, "Bolt", 8, 4), // alla pari: vale la prima
+    event(bolt, "Bolt", 5, 5), // stessa quantita'
+    event(bolt, "Bolt", 0, 6),
+  ]);
+  await call(session(user), REVOKE, { id });
+  assert.deepEqual(await short(), [
+    ["Bolt", 5, 0, "access", "Factory"],
+    ["Opt", 0, 1, "app", null],
+    ["Bolt", 2, 5, "app", null],
+    ["Bolt", 0, 2, null, null],
+  ]);
+  assert.deepEqual(await short(`(oracleId: "${opt.toUpperCase()}")`), [["Opt", 0, 1, "app", null]]);
+  const { changes: all } = (await history()).data.collectionHistory;
+  assert.ok(Math.abs(Date.now() - Date.parse(all[0].at)) < 60_000);
+  assert.equal((await short(`(before: "${all[1].id}")`)).length, 2);
+  assert.deepEqual((await call(session(ANNA), `{ collectionHistory(oracleId: "${bolt}") { changes { id } } }`)).data.collectionHistory.changes, []);
+  for (const args of ['(before: "x")', '(before: "-1")', '(oracleId: "x")']) {
+    assert.equal((await history(args)).code, "BAD_USER_INPUT");
+  }
+
+  // A pagine: nessuna modifica saltata o ripetuta.
+  await send(session(user), Array.from({ length: 230 }, (_, i) => event(randomUUID(), `C${i}`, 1, 1)));
+  const seen: string[] = [];
+  let next: string | null = null;
+  do {
+    const page: any = (await history(next ? `(before: "${next}")` : "")).data.collectionHistory;
+    seen.push(...page.changes.map((c: any) => c.id));
+    next = page.nextBefore;
+  } while (next);
+  assert.equal(seen.length, 234);
+  assert.equal(new Set(seen).size, 234);
 });
 
 test("una carta non valida e' rifiutata da sola, con il motivo", async () => {

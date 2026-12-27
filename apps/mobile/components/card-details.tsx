@@ -11,6 +11,8 @@ import { Loading } from "@/components/loading";
 import { ManaCost, ManaText } from "@/components/mana";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
+import { useAuth } from "@/src/auth/AuthContext";
+import { isGuest } from "@/src/auth/storage";
 import { viewCard } from "@/src/collection/cardView";
 import { hasEdition, listCards, type OwnedCard } from "@/src/collection/collection";
 import { fetchDetails, getDetails, type Details, type Face } from "@/src/collection/details";
@@ -39,6 +41,8 @@ export function CardDetails(props: Props) {
   const { muted, divider, primary } = useColors();
   const { width: windowWidth } = useWindowDimensions();
   const width = inPanel ? PANEL_WIDTH : windowWidth;
+  const { session } = useAuth();
+  const hasHistory = !!session && !isGuest(session);
   const [chosen, setChosen] = useState(cardId);
   const [isBack, setIsBack] = useState(false);
   const { owned, reload } = useOwned(userId, revision);
@@ -147,6 +151,13 @@ export function CardDetails(props: Props) {
             label={copies.some((c) => !hasEdition(c)) ? t`Scegli l’edizione` : t`Tutte le edizioni`}
             onPress={openEditions}
           />
+          {hasHistory && (
+            <TextButton
+              icon="history"
+              label={t`Modifiche a questa carta`}
+              onPress={() => router.push({ pathname: "/history", params: { oracleId, name } })}
+            />
+          )}
         </View>
 
         <View>

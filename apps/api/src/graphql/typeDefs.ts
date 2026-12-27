@@ -17,6 +17,8 @@ export const typeDefs = `#graphql
     apiCredentials: [ApiCredential!]!
     "Le carte possedute adesso. E' cio' che puo' leggere una credenziale. after: nextAfter della pagina prima."
     collectionCards(after: String): CollectionCards!
+    "Che cosa e' cambiato nella collezione, dal piu' recente. before: nextBefore della pagina prima."
+    collectionHistory(before: String, oracleId: String): CollectionHistory!
   }
 
   type Mutation {
@@ -166,6 +168,30 @@ export const typeDefs = `#graphql
     lang: String
     imageUrl: String
     updatedAt: String
+  }
+
+  type CollectionHistory {
+    "null: ultima pagina."
+    nextBefore: String
+    changes: [CollectionChange!]!
+  }
+
+  type CollectionChange {
+    id: String!
+    cardId: String!
+    oracleId: String!
+    name: String!
+    setName: String
+    collectorNumber: String
+    lang: String
+    from: Int!
+    to: Int!
+    "Quando e' arrivata al server."
+    at: String!
+    "app, access (una credenziale) oppure null: non registrato."
+    source: String
+    "Il nome della credenziale, anche se revocata."
+    accessName: String
   }
 
   "Nei tipi qui sotto un nome null e' una persona che non ha un nome da mostrare."

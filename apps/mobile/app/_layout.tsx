@@ -124,6 +124,7 @@ function RootStack() {
                 headerBackButtonDisplayMode: "minimal",
               }}
             />
+            <Stack.Screen name="history" options={{ headerBackButtonDisplayMode: "minimal" }} />
             <Stack.Screen
               name="scan"
               options={{ title: t`Scansiona carte`, headerBackButtonDisplayMode: "minimal" }}

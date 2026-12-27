@@ -16,6 +16,9 @@ Decisioni che guidano l'apertura dell'API ad altri applicativi e ad agenti (EP-0
   `nextAfter` finché è `null`. Se `version` cambia tra due pagine, si ricomincia dalla prima.
 - Tra più modifiche della stessa carta vale quella che terrebbe l'app: `updatedAt` più recente; a parità, la
   prima arrivata.
+- `collectionHistory(before, oracleId)` elenca le modifiche alle quantità, dalla più recente, con chi le ha fatte:
+  l'app o una credenziale, indicata per nome anche se revocata. La legge solo una sessione dell'app, non una
+  credenziale. Il legame è `changes.source_event_id`; le modifiche precedenti a `prod-008` non hanno origine.
 - Codice: `apps/api/src/graphql/credentials.ts`; tabella: `scripts/prod-006-api-tokens.sql`.
 
 Ogni decisione ha uno stato: **confermata**, se l'ha approvata il titolare del prodotto (2026-12-24, domande in
