@@ -3,6 +3,7 @@ import type { Pool } from "pg";
 import { GraphQLError } from "graphql";
 
 import { isUuid, requireCollectionAccess } from "./access.js";
+import { record, recordInactive } from "./audit.js";
 
 /**
  * Credenziali con cui un applicativo o un agente legge la collezione (docs/api/credenziali-e-contratto.md).
@@ -15,6 +16,9 @@ const MAX_NAME = 60;
 const PAGE = 500;
 const PER_MINUTE = 60;
 const PER_DAY = 1000;
+/** Uso anomalo: limite superato, oppure questo numero di richieste rifiutate o fallite in un'ora. */
+const MANY_REFUSED = 20;
+const ALERT_DAYS = 7;
 
 /** Chi entra con una credenziale: non e' una sessione, quindi le altre operazioni gli sono vietate. */
 export type Credential = {
@@ -29,6 +33,9 @@ const refused = (code: string, message: string) =>
 
 const hash = (secret: string) => createHash("sha256").update(secret).digest("hex");
 
+/** Che cosa ferma la richiesta: sospensione di tutte le credenziali, oppure limite superato. */
+type Stop = { isSuspended: boolean; retryAfter: number | null };
+
 /**
  * null se sconosciuta, scaduta o revocata: chi chiama non sa quale dei tre.
  * Conta la richiesta: `retryAfter`, in secondi, c'e' solo oltre il limite. Il conteggio sta nel database
@@ -37,8 +44,8 @@ const hash = (secret: string) => createHash("sha256").update(secret).digest("hex
 export async function findCredential(
   pool: Pool,
   secret: string
-): Promise<(Credential & { retryAfter: number | null }) | null> {
-  const { rows } = await pool.query<Credential & { retryAfter: number | null }>(
+): Promise<(Credential & Stop) | null> {
+  const { rows } = await pool.query<Credential & Stop>(
     `UPDATE api_tokens SET
        minute_count = CASE WHEN date_trunc('minute', last_used_at) = date_trunc('minute', now())
                       THEN minute_count ELSE 0 END + 1,
@@ -48,6 +55,7 @@ export async function findCredential(
      WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > now()
      RETURNING id::text, owner_id::text AS "ownerId", collection_id::text AS "collectionId",
        can_write AS "canWrite",
+       (SELECT credentials_suspended FROM api_settings) AS "isSuspended",
        CASE
          WHEN day_count > ${PER_DAY} THEN
            ceil(extract(epoch FROM date_trunc('day', now(), 'UTC') + interval '1 day' - now()))::int
@@ -56,7 +64,11 @@ export async function findCredential(
        END AS "retryAfter"`,
     [hash(secret)]
   );
-  return rows[0] ?? null;
+  const found = rows[0];
+  if (!found) await recordInactive(pool, hash(secret));
+  else if (found.isSuspended) await record(pool, found.id, "access", "suspended");
+  else if (found.retryAfter) await record(pool, found.id, "access", "rate_limited");
+  return found ?? null;
 }
 
 /** Vale per la collezione personale, che ha l'ID del suo utente. */
@@ -91,8 +103,23 @@ export async function listCredentials(pool: Pool, userId: string) {
     can_write: boolean;
     expires_at: Date;
     last_used_at: Date | null;
+    limited_at: Date | null;
+    refused_at: Date | null;
   }>(
-    `SELECT id::text, name, can_write, expires_at, last_used_at FROM api_tokens
+    `SELECT id::text, name, can_write, expires_at, last_used_at, a.limited_at, a.refused_at
+     FROM api_tokens t
+     CROSS JOIN LATERAL (
+       SELECT max(at) FILTER (WHERE limited > 0) AS limited_at,
+              max(at) FILTER (WHERE refused >= ${MANY_REFUSED}) AS refused_at
+       FROM (
+         SELECT max(last_at) AS at,
+           COALESCE(sum(count) FILTER (WHERE outcome = 'rate_limited'), 0) AS limited,
+           COALESCE(sum(count) FILTER (WHERE outcome IN ('refused', 'error')), 0) AS refused
+         FROM api_access_log
+         WHERE token_id = t.id AND hour > now() - interval '${ALERT_DAYS} days'
+         GROUP BY hour
+       ) h
+     ) a
      WHERE owner_id = $1::uuid AND revoked_at IS NULL ORDER BY created_at DESC`,
     [userId]
   );
@@ -102,6 +129,8 @@ export async function listCredentials(pool: Pool, userId: string) {
     canWrite: r.can_write,
     expiresAt: r.expires_at.toISOString(),
     lastUsedAt: r.last_used_at?.toISOString() ?? null,
+    limitedAt: r.limited_at?.toISOString() ?? null,
+    refusedAt: r.refused_at?.toISOString() ?? null,
   }));
 }
 

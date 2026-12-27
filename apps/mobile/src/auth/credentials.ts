@@ -14,6 +14,9 @@ export type Credential = {
   canWrite: boolean;
   expiresAt: string;
   lastUsedAt: string | null;
+  /** Uso anomalo negli ultimi 7 giorni: troppe richieste, oppure molte rifiutate. */
+  limitedAt: string | null;
+  refusedAt: string | null;
 };
 
 const options = (session: Session) => ({

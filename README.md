@@ -34,9 +34,10 @@ Al **primo** avvio del volume, Postgres esegue in ordine:
 7. `scripts/migrate-006-api-tokens.sql` — credenziali per applicativi e agenti
 8. `scripts/migrate-007-api-tokens-write.sql` — permesso di scrittura per le credenziali
 9. `scripts/migrate-008-change-source.sql` — da quale invio viene ogni modifica della collezione
-10. `scripts/seed-dev.sql` — due utenti e due collezioni demo con UUID fissi (utili per test manuali)
+10. `scripts/migrate-009-api-protection.sql` — interruttore e registro degli accessi esterni
+11. `scripts/seed-dev.sql` — due utenti e due collezioni demo con UUID fissi (utili per test manuali)
 
-Su un database locale già esistente: `docker compose exec -T postgres psql -U koollector koollector < scripts/migrate-002-collection-roles.sql` (e lo stesso, in ordine, per `migrate-003-decks.sql`, `migrate-004-deck-shares.sql`, `migrate-005-delete-account.sql`, `migrate-006-api-tokens.sql`, `migrate-007-api-tokens-write.sql` e `migrate-008-change-source.sql`)
+Su un database locale già esistente: `docker compose exec -T postgres psql -U koollector koollector < scripts/migrate-002-collection-roles.sql` (e lo stesso, in ordine, per `migrate-003-decks.sql`, `migrate-004-deck-shares.sql`, `migrate-005-delete-account.sql`, `migrate-006-api-tokens.sql`, `migrate-007-api-tokens-write.sql`, `migrate-008-change-source.sql` e `migrate-009-api-protection.sql`)
 
 Connection string (default):
 
@@ -86,9 +87,9 @@ Se anche una sola collezione della richiesta non è accessibile, l'intera richie
 - `/health`, `/auth/exchange`, `/invito`, `/privacy` e `/elimina-account`, senza accesso;
 - `/graphql`, solo con una sessione valida (altrimenti 401), fino a 1 MB per richiesta e 500 eventi per `pushEvents`. Non ci sono subscription: su Vercel il WebSocket non è disponibile.
 
-Il database è su Supabase, nello schema privato `koollector`. Gli script sono `scripts/prod-setup.sql`, `scripts/prod-002-sync.sql`, `scripts/prod-003-decks.sql`, `scripts/prod-004-deck-shares.sql`, `scripts/prod-005-delete-account.sql`, `scripts/prod-006-api-tokens.sql`, `scripts/prod-007-api-tokens-write.sql` e `scripts/prod-008-change-source.sql`; l'API usa il ruolo `koollector_api`, che non può cancellare né riscrivere le modifiche. L'unica cancellazione ammessa è la funzione `delete_account`, che elimina un account intero. Una nuova tabella va aggiunta sia lì sia negli script locali. `scripts/verify-personal-collections.sql` controlla, con soli conteggi, che ogni collezione personale sia del suo titolare.
+Il database è su Supabase, nello schema privato `koollector`. Gli script sono `scripts/prod-setup.sql`, `scripts/prod-002-sync.sql`, `scripts/prod-003-decks.sql`, `scripts/prod-004-deck-shares.sql`, `scripts/prod-005-delete-account.sql`, `scripts/prod-006-api-tokens.sql`, `scripts/prod-007-api-tokens-write.sql`, `scripts/prod-008-change-source.sql` e `scripts/prod-009-api-protection.sql`; l'API usa il ruolo `koollector_api`, che non può cancellare né riscrivere le modifiche. L'unica cancellazione ammessa è la funzione `delete_account`, che elimina un account intero. Una nuova tabella va aggiunta sia lì sia negli script locali. `scripts/verify-personal-collections.sql` controlla, con soli conteggi, che ogni collezione personale sia del suo titolare.
 
-Come si aprirà l'API ad altri applicativi: `docs/api/credenziali-e-contratto.md`, che dice anche che cosa è già attivo. Gli agenti si collegano come spiegato in `docs/api/mcp.md`.
+Come si aprirà l'API ad altri applicativi: `docs/api/credenziali-e-contratto.md`, che dice anche che cosa è già attivo. Gli agenti si collegano come spiegato in `docs/api/mcp.md`. Come sospenderli e che cosa resta registrato: `docs/api/protezioni.md`.
 
 ## Mobile
 

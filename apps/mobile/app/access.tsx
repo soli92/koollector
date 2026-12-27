@@ -197,6 +197,9 @@ function Accesses() {
                 <View style={styles.grow}>
                   <ThemedText>{item.name}</ThemedText>
                   <ThemedText style={{ color: colors.muted }}>{detailOf(item)}</ThemedText>
+                  {alertOf(item) && (
+                    <ThemedText style={{ color: colors.error }}>{alertOf(item)}</ThemedText>
+                  )}
                 </View>
                 <TextButton label={t`Revoca`} disabled={isBusy} onPress={() => revoke(item)} />
               </View>
@@ -239,6 +242,15 @@ function detailOf({ canWrite, expiresAt, lastUsedAt }: Credential): string {
     isExpired ? t`Scaduto il ${dateOf(expiresAt)}` : t`Scade il ${dateOf(expiresAt)}`,
     lastUsedAt ? t`ultimo uso il ${dateOf(lastUsedAt)}` : t`mai usato`,
   ].join(" · ");
+}
+
+/** Un programma impazzito o un codice finito in mani sbagliate: decide la persona. */
+function alertOf({ limitedAt, refusedAt }: Credential): string | null {
+  if (limitedAt)
+    return t`Uso insolito il ${dateOf(limitedAt)}: troppe richieste in poco tempo. Se non te lo spieghi, revocalo.`;
+  if (refusedAt)
+    return t`Uso insolito il ${dateOf(refusedAt)}: molte richieste rifiutate. Se non te lo spieghi, revocalo.`;
+  return null;
 }
 
 const styles = StyleSheet.create({

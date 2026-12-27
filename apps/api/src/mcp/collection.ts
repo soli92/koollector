@@ -157,9 +157,13 @@ export async function write(ctx: McpContext, steps: Step[]): Promise<string[]> {
   });
 }
 
+/** Dipende dalla richiesta, non da un guasto. */
+export const isExpected = (e: unknown): e is Error =>
+  e instanceof Refused || e instanceof ScryfallError || e instanceof GraphQLError;
+
 /** Il testo di un errore per l'agente: niente dettagli del database. */
 export function explain(e: unknown): string {
-  if (e instanceof Refused || e instanceof ScryfallError || e instanceof GraphQLError) return e.message;
+  if (isExpected(e)) return e.message;
   console.error("mcp:", e);
   return "Errore interno: riprovare tra poco";
 }
