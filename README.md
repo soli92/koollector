@@ -87,7 +87,7 @@ Se anche una sola collezione della richiesta non è accessibile, l'intera richie
 
 Il database è su Supabase, nello schema privato `koollector`. Gli script sono `scripts/prod-setup.sql`, `scripts/prod-002-sync.sql`, `scripts/prod-003-decks.sql`, `scripts/prod-004-deck-shares.sql`, `scripts/prod-005-delete-account.sql`, `scripts/prod-006-api-tokens.sql` e `scripts/prod-007-api-tokens-write.sql`; l'API usa il ruolo `koollector_api`, che non può cancellare né riscrivere le modifiche. L'unica cancellazione ammessa è la funzione `delete_account`, che elimina un account intero. Una nuova tabella va aggiunta sia lì sia negli script locali. `scripts/verify-personal-collections.sql` controlla, con soli conteggi, che ogni collezione personale sia del suo titolare.
 
-Come si aprirà l'API ad altri applicativi: `docs/api/credenziali-e-contratto.md` (decisioni, non ancora attive).
+Come si aprirà l'API ad altri applicativi: `docs/api/credenziali-e-contratto.md`, che dice anche che cosa è già attivo.
 
 ## Mobile
 
@@ -187,6 +187,8 @@ I numeri sono in `apps/mobile/app.json`; quelli nei `package.json` non si usano.
 - `version` cambia una volta per rilascio, cioè quando il lavoro si unisce a `main`: il secondo numero per le novità, il terzo per le sole correzioni.
 - `android.versionCode` cresce a ogni APK, anche di prova, e non torna mai indietro: Android rifiuta un numero più basso.
 - Dopo l'unione, il commit su `main` riceve il tag `vX.Y.Z`.
+
+APK di prova e AAB per Google Play: `scripts/release-android.sh`, con le istruzioni in testa al file.
 
 Le Impostazioni mostrano entrambi, per esempio «Versione 1.4.0 (12)».
 
