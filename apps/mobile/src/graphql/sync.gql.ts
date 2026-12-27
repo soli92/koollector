@@ -132,6 +132,7 @@ export const API_CREDENTIALS = gql`
     apiCredentials {
       id
       name
+      canWrite
       expiresAt
       lastUsedAt
     }
@@ -139,8 +140,8 @@ export const API_CREDENTIALS = gql`
 `;
 
 export const CREATE_API_CREDENTIAL = gql`
-  mutation CreateApiCredential($name: String!) {
-    createApiCredential(name: $name) {
+  mutation CreateApiCredential($name: String!, $canWrite: Boolean) {
+    createApiCredential(name: $name, canWrite: $canWrite) {
       secret
     }
   }

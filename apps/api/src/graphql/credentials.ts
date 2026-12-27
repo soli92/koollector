@@ -6,7 +6,7 @@ import { isUuid, requireCollectionAccess } from "./access.js";
 
 /**
  * Credenziali con cui un applicativo o un agente legge la collezione (docs/api/credenziali-e-contratto.md).
- * Sono tutte in sola lettura: per le scritture serve prima il controllo del contenuto di pushEvents.
+ * Leggono; se create con `canWrite` possono anche cambiare le quantita' con pushEvents.
  */
 export const PREFIX = "kl_";
 const DAYS = 90;
@@ -17,7 +17,12 @@ const PER_MINUTE = 60;
 const PER_DAY = 1000;
 
 /** Chi entra con una credenziale: non e' una sessione, quindi le altre operazioni gli sono vietate. */
-export type Credential = { ownerId: string; collectionId: string };
+export type Credential = {
+  id: string;
+  ownerId: string;
+  collectionId: string;
+  canWrite: boolean;
+};
 
 const refused = (code: string, message: string) =>
   new GraphQLError(message, { extensions: { code } });
@@ -41,7 +46,8 @@ export async function findCredential(
                    THEN day_count ELSE 0 END + 1,
        last_used_at = now()
      WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > now()
-     RETURNING owner_id::text AS "ownerId", collection_id::text AS "collectionId",
+     RETURNING id::text, owner_id::text AS "ownerId", collection_id::text AS "collectionId",
+       can_write AS "canWrite",
        CASE
          WHEN day_count > ${PER_DAY} THEN
            ceil(extract(epoch FROM date_trunc('day', now(), 'UTC') + interval '1 day' - now()))::int
@@ -54,19 +60,24 @@ export async function findCredential(
 }
 
 /** Vale per la collezione personale, che ha l'ID del suo utente. */
-export async function createCredential(pool: Pool, userId: string, input: string) {
+export async function createCredential(
+  pool: Pool,
+  userId: string,
+  input: string,
+  canWrite: boolean
+) {
   const name = input.trim();
   if (!name || name.length > MAX_NAME) {
     throw refused("BAD_USER_INPUT", `Serve un nome da 1 a ${MAX_NAME} caratteri`);
   }
   const secret = PREFIX + randomBytes(32).toString("base64url");
   const { rows } = await pool.query<{ id: string; expires_at: Date }>(
-    `INSERT INTO api_tokens (owner_id, collection_id, name, token_hash, expires_at)
-     SELECT $1::uuid, $1::uuid, $2, $3, now() + make_interval(days => ${DAYS})
+    `INSERT INTO api_tokens (owner_id, collection_id, name, token_hash, can_write, expires_at)
+     SELECT $1::uuid, $1::uuid, $2, $3, $4, now() + make_interval(days => ${DAYS})
      WHERE (SELECT count(*) FROM api_tokens
             WHERE owner_id = $1::uuid AND revoked_at IS NULL AND expires_at > now()) < ${MAX_ACTIVE}
      RETURNING id::text, expires_at`,
-    [userId, name, hash(secret)]
+    [userId, name, hash(secret), canWrite]
   );
   if (!rows[0]) throw refused("TOO_MANY_CREDENTIALS", `Al massimo ${MAX_ACTIVE} credenziali`);
   return { id: rows[0].id, secret, expiresAt: rows[0].expires_at.toISOString() };
@@ -77,16 +88,18 @@ export async function listCredentials(pool: Pool, userId: string) {
   const { rows } = await pool.query<{
     id: string;
     name: string;
+    can_write: boolean;
     expires_at: Date;
     last_used_at: Date | null;
   }>(
-    `SELECT id::text, name, expires_at, last_used_at FROM api_tokens
+    `SELECT id::text, name, can_write, expires_at, last_used_at FROM api_tokens
      WHERE owner_id = $1::uuid AND revoked_at IS NULL ORDER BY created_at DESC`,
     [userId]
   );
   return rows.map((r) => ({
     id: r.id,
     name: r.name,
+    canWrite: r.can_write,
     expiresAt: r.expires_at.toISOString(),
     lastUsedAt: r.last_used_at?.toISOString() ?? null,
   }));
@@ -112,7 +125,7 @@ type Row = { version: string; id: string | null; payload: Record<string, unknown
  */
 export async function collectionCards(
   pool: Pool,
-  { ownerId, collectionId }: Credential,
+  { ownerId, collectionId }: Pick<Credential, "ownerId" | "collectionId">,
   after: string | null | undefined
 ) {
   if (after && !isUuid(after)) throw refused("BAD_USER_INPUT", "after non valido");
@@ -134,6 +147,7 @@ export async function collectionCards(
   );
   const found = rows.filter((r) => r.id);
   return {
+    collectionId,
     version: rows[0].version,
     nextAfter: found.length === PAGE ? found[PAGE - 1].id : null,
     cards: found
@@ -142,10 +156,13 @@ export async function collectionCards(
         // La versione 1.1.0 dell'app non lo inviava: per quelle carte coincide con cardId.
         oracleId: p.oracleId ?? id,
         name: p.name,
+        printedName: p.printedName,
         quantity: p.quantity,
         setCode: p.setCode,
+        setName: p.setName,
         collectorNumber: p.collectorNumber,
         lang: p.lang,
+        imageUrl: p.imageUrl,
         updatedAt: p.updatedAt,
       }))
       .filter((c) => Number(c.quantity) > 0),

@@ -6,10 +6,12 @@ import { t } from "../i18n/t";
 import { onlineError } from "./expired";
 import type { Session } from "./storage";
 
-/** Accesso in sola lettura alla collezione, dato a un programma o a un assistente. */
+/** Accesso alla collezione, dato a un programma o a un assistente. */
 export type Credential = {
   id: string;
   name: string;
+  /** Puo' anche cambiare le quantita'. */
+  canWrite: boolean;
   expiresAt: string;
   lastUsedAt: string | null;
 };
@@ -28,10 +30,14 @@ export async function listCredentials(session: Session): Promise<Credential[]> {
 }
 
 /** Restituisce il codice, che non si puo' rileggere in seguito e non va salvato sul dispositivo. */
-export async function createCredential(session: Session, name: string): Promise<string> {
+export async function createCredential(
+  session: Session,
+  name: string,
+  canWrite: boolean
+): Promise<string> {
   const { data } = await apolloClient.mutate<{ createApiCredential: { secret: string } }>({
     mutation: CREATE_API_CREDENTIAL,
-    variables: { name },
+    variables: { name, canWrite },
     ...options(session),
   });
   return data!.createApiCredential.secret;

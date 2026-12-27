@@ -703,11 +703,11 @@ export const en: Record<string, string> = {
   "Hai già 10 accessi. Revocane qualcuno e riprova.":
     "You already have 10 accesses. Revoke one and try again.",
   "Revocare l’accesso?": "Revoke access?",
-  "«{0}» non potrà più leggere la tua collezione.":
-    "“{0}” will no longer be able to read your collection.",
+  "«{0}» non potrà più usare la tua collezione.":
+    "“{0}” will no longer be able to use your collection.",
   Revoca: "Revoke",
-  "Puoi permettere a un programma o a un assistente di leggere le carte della tua collezione. Non può cambiarle e non vede mazzi, partite, nome o email.":
-    "You can let a program or an assistant read the cards in your collection. It can’t change them, and it can’t see your decks, games, name or email.",
+  "Puoi permettere a un programma o a un assistente di leggere la tua collezione e, se vuoi, di modificarla. Non vede mai mazzi, partite, nome o email.":
+    "You can let a program or an assistant read your collection and, if you want, change it. It never sees your decks, games, name or email.",
   "Ogni accesso dura 90 giorni e puoi revocarlo quando vuoi.":
     "Each access lasts 90 days and you can revoke it at any time.",
   "Copia il codice adesso": "Copy the code now",
@@ -726,4 +726,13 @@ export const en: Record<string, string> = {
   "mai usato": "never used",
   "Accesso scaduto: torna al Profilo, rientra con Google e riprova.":
     "Your session has expired: go to Profile, sign in with Google and try again.",
+  "Non lo vedrai più. Chi lo ha può leggere e modificare la tua collezione: non mandarlo in chat e non pubblicarlo.":
+    "You won’t see it again. Anyone who has it can read and change your collection: don’t send it in a chat or publish it.",
+  "Che cosa può fare": "What it can do",
+  "Solo leggere": "Read only",
+  "Leggere e modificare": "Read and change",
+  "Potrà aggiungere carte, cambiare le quantità e togliere carte. Dallo solo a persone o programmi di cui ti fidi.":
+    "It will be able to add cards, change quantities and remove cards. Only give it to people or programs you trust.",
+  "legge e modifica": "can read and change",
+  "solo lettura": "read only",
 };

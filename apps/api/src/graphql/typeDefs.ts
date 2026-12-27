@@ -15,7 +15,7 @@ export const typeDefs = `#graphql
     sharedDeck(id: String!): SharedDeckContent
     "Le credenziali dell'utente, senza il segreto."
     apiCredentials: [ApiCredential!]!
-    "Le carte possedute adesso. L'unica lettura permessa a una credenziale. after: nextAfter della pagina prima."
+    "Le carte possedute adesso. E' cio' che puo' leggere una credenziale. after: nextAfter della pagina prima."
     collectionCards(after: String): CollectionCards!
   }
 
@@ -28,8 +28,8 @@ export const typeDefs = `#graphql
     acceptDeckInvite(token: String!): String!
     "Toglie l'accesso o annulla l'invito. Lo puo' fare il proprietario o chi e' invitato."
     endDeckShare(id: String!): Boolean!
-    "Credenziale in sola lettura per la collezione personale."
-    createApiCredential(name: String!): NewApiCredential!
+    "Credenziale per la collezione personale: in sola lettura, se canWrite non e' true."
+    createApiCredential(name: String!, canWrite: Boolean): NewApiCredential!
     revokeApiCredential(id: String!): Boolean!
     "Elimina per sempre l'account e tutti i suoi dati."
     deleteAccount: Boolean!
@@ -138,11 +138,14 @@ export const typeDefs = `#graphql
   type ApiCredential {
     id: String!
     name: String!
+    canWrite: Boolean!
     expiresAt: String!
     lastUsedAt: String
   }
 
   type CollectionCards {
+    "Da indicare in pushEvents."
+    collectionId: String!
     "Cambia a ogni modifica: se e' diversa tra due pagine, ricominciare."
     version: String!
     "null: ultima pagina."
@@ -155,10 +158,13 @@ export const typeDefs = `#graphql
     cardId: String!
     oracleId: String!
     name: String!
+    printedName: String
     quantity: Int!
     setCode: String
+    setName: String
     collectorNumber: String
     lang: String
+    imageUrl: String
     updatedAt: String
   }
 

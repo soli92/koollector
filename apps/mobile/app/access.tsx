@@ -3,7 +3,7 @@ import { Platform, ScrollView, Share, StyleSheet, TextInput, View } from "react-
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Alert } from "@/components/alert";
-import { MainButton, TextButton } from "@/components/buttons";
+import { Chip, MainButton, TextButton } from "@/components/buttons";
 import { Loading } from "@/components/loading";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -24,14 +24,15 @@ export default function AccessScreen() {
   return session && !isGuest(session) ? <Accesses /> : null;
 }
 
-/** Programmi e assistenti che possono leggere la collezione. */
+/** Programmi e assistenti che possono leggere la collezione, o anche modificarla. */
 function Accesses() {
   const { freshSession } = useAuth();
   const insets = useSafeAreaInsets();
   const { colors, body, radius } = useTheme();
   const [list, setList] = useState<Credential[]>();
   const [name, setName] = useState("");
-  const [secret, setSecret] = useState<string>();
+  const [canWrite, setCanWrite] = useState(false);
+  const [secret, setSecret] = useState<{ code: string; canWrite: boolean }>();
   const [isCopied, setIsCopied] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -63,28 +64,26 @@ function Accesses() {
 
   const create = () =>
     change(async () => {
-      setSecret(await createCredential(await freshSession(), name));
+      const code = await createCredential(await freshSession(), name, canWrite);
+      setSecret({ code, canWrite });
       setIsCopied(false);
       setName("");
+      setCanWrite(false);
     });
 
   const revoke = (item: Credential) =>
-    Alert.alert(
-      t`Revocare l’accesso?`,
-      t`«${item.name}» non potrà più leggere la tua collezione.`,
-      [
-        { text: t`Annulla`, style: "cancel" },
-        {
-          text: t`Revoca`,
-          style: "destructive",
-          onPress: () =>
-            void change(async () => {
-              await revokeCredential(await freshSession(), item.id);
-              setSecret(undefined);
-            }),
-        },
-      ]
-    );
+    Alert.alert(t`Revocare l’accesso?`, t`«${item.name}» non potrà più usare la tua collezione.`, [
+      { text: t`Annulla`, style: "cancel" },
+      {
+        text: t`Revoca`,
+        style: "destructive",
+        onPress: () =>
+          void change(async () => {
+            await revokeCredential(await freshSession(), item.id);
+            setSecret(undefined);
+          }),
+      },
+    ]);
 
   // Se la copia non riesce, il codice resta selezionabile.
   const copy = (text: string) =>
@@ -98,7 +97,7 @@ function Accesses() {
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps="handled">
-        <ThemedText>{t`Puoi permettere a un programma o a un assistente di leggere le carte della tua collezione. Non può cambiarle e non vede mazzi, partite, nome o email.`}</ThemedText>
+        <ThemedText>{t`Puoi permettere a un programma o a un assistente di leggere la tua collezione e, se vuoi, di modificarla. Non vede mai mazzi, partite, nome o email.`}</ThemedText>
         <ThemedText
           style={{
             color: colors.muted,
@@ -109,15 +108,19 @@ function Accesses() {
             <ThemedText
               type="defaultSemiBold"
               accessibilityRole="header">{t`Copia il codice adesso`}</ThemedText>
-            <ThemedText>{t`Non lo vedrai più. Chi lo ha può leggere la tua collezione: non mandarlo in chat e non pubblicarlo.`}</ThemedText>
+            <ThemedText>
+              {secret.canWrite
+                ? t`Non lo vedrai più. Chi lo ha può leggere e modificare la tua collezione: non mandarlo in chat e non pubblicarlo.`
+                : t`Non lo vedrai più. Chi lo ha può leggere la tua collezione: non mandarlo in chat e non pubblicarlo.`}
+            </ThemedText>
             <ThemedText selectable style={styles.code}>
-              {secret}
+              {secret.code}
             </ThemedText>
             <View style={styles.actions}>
               <TextButton
                 icon={isCopied ? "check" : "copy"}
                 label={isCopied ? t`Copiato` : t`Copia il codice`}
-                onPress={() => void copy(secret)}
+                onPress={() => void copy(secret.code)}
               />
               <TextButton label={t`Ho finito`} onPress={() => setSecret(undefined)} />
             </View>
@@ -142,6 +145,25 @@ function Accesses() {
               ]}
               value={name}
             />
+            <ThemedText type="defaultSemiBold">{t`Che cosa può fare`}</ThemedText>
+            <View style={styles.choice}>
+              <Chip
+                label={t`Solo leggere`}
+                selected={!canWrite}
+                onPress={() => setCanWrite(false)}
+              />
+              <Chip
+                label={t`Leggere e modificare`}
+                selected={canWrite}
+                onPress={() => setCanWrite(true)}
+              />
+            </View>
+            {canWrite && (
+              <ThemedText
+                style={{
+                  color: colors.muted,
+                }}>{t`Potrà aggiungere carte, cambiare le quantità e togliere carte. Dallo solo a persone o programmi di cui ti fidi.`}</ThemedText>
+            )}
             <MainButton
               busy={isBusy}
               disabled={isBusy || !name.trim()}
@@ -185,9 +207,10 @@ function Accesses() {
 const dateOf = (iso: string) =>
   new Date(iso).toLocaleDateString(LANG, { day: "numeric", month: "long" });
 
-function detailOf({ expiresAt, lastUsedAt }: Credential): string {
+function detailOf({ canWrite, expiresAt, lastUsedAt }: Credential): string {
   const isExpired = Date.parse(expiresAt) <= Date.now();
   return [
+    canWrite ? t`legge e modifica` : t`solo lettura`,
     isExpired ? t`Scaduto il ${dateOf(expiresAt)}` : t`Scade il ${dateOf(expiresAt)}`,
     lastUsedAt ? t`ultimo uso il ${dateOf(lastUsedAt)}` : t`mai usato`,
   ].join(" · ");
@@ -197,6 +220,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: 16, gap: 16, width: "100%", maxWidth: 640 },
   form: { gap: 8 },
+  choice: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 4 },
   input: { borderWidth: 1, minHeight: 50, fontSize: 16, paddingHorizontal: 14 },
   secret: { borderWidth: 2, padding: 14, gap: 8 },
   code: { fontSize: 18, lineHeight: 26, fontWeight: "600" },

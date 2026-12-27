@@ -28,7 +28,7 @@ let base: string;
 
 before(async () => {
   process.env.JWT_SECRET = "test-secret";
-  for (const f of ["setup", "002-sync", "003-decks", "004-deck-shares", "005-delete-account", "006-api-tokens"]) {
+  for (const f of ["setup", "002-sync", "003-decks", "004-deck-shares", "005-delete-account", "006-api-tokens", "007-api-tokens-write"]) {
     const sql = readFileSync(new URL(`../../../../scripts/prod-${f}.sql`, import.meta.url), "utf8");
     await admin.query(sql.replaceAll("koollector", SCHEMA));
   }
@@ -65,7 +65,9 @@ async function call(bearer: string, query: string, variables: object = {}) {
 const session = (user: string) => signToken(user).jwt;
 
 const CREATE = "mutation ($name: String!) { createApiCredential(name: $name) { id secret expiresAt } }";
-const LIST = "{ apiCredentials { id name expiresAt lastUsedAt } }";
+const LIST = "{ apiCredentials { id name canWrite expiresAt lastUsedAt } }";
+const CREATE_WRITER = "mutation ($name: String!) { createApiCredential(name: $name, canWrite: true) { id secret } }";
+const PUSH = "mutation ($input: PushEventsInput!) { pushEvents(input: $input) { acks { status reason } } }";
 const REVOKE = "mutation ($id: String!) { revokeApiCredential(id: $id) }";
 const CARDS = `query ($after: String) { collectionCards(after: $after) { version nextAfter
   cards { cardId oracleId name quantity setCode collectorNumber lang updatedAt } } }`;
@@ -112,6 +114,7 @@ test("a una credenziale e' vietata ogni altra operazione, anche quelle che verra
   const { id, secret } = await create(ANNA);
   const samples: Record<string, string> = {
     String: '"x"',
+    Boolean: "true",
     PullChangesInput: `{ deviceId: "x", sinceCursor: "0", collectionIds: ["${ANNA}"] }`,
     CreateCollectionInput: `{ id: "${randomUUID()}", name: "x" }`,
     PushEventsInput: `{ deviceId: "${randomUUID()}", events: [] }`,
@@ -144,7 +147,7 @@ test("elenco con ultimo uso; revocata, scaduta o inventata rispondono allo stess
   const days = (Date.parse(expiresAt) - Date.now()) / 86_400_000;
   assert.ok(days > 89 && days < 91);
   const list = async () => (await call(session(CARLA), LIST)).data.apiCredentials;
-  assert.deepEqual(await list(), [{ id, name: "Agente", expiresAt, lastUsedAt: null }]);
+  assert.deepEqual(await list(), [{ id, name: "Agente", canWrite: false, expiresAt, lastUsedAt: null }]);
   await call(secret, CARDS);
   assert.ok(Date.now() - Date.parse((await list())[0].lastUsedAt) < 5000);
 
@@ -175,6 +178,7 @@ test("il segreto non resta nel database ne' nei log, e l'impronta non si puo' ca
   for (const sql of [
     `UPDATE api_tokens SET token_hash = 'x' WHERE id = '${id}'`,
     `UPDATE api_tokens SET expires_at = now() WHERE id = '${id}'`,
+    `UPDATE api_tokens SET can_write = true WHERE id = '${id}'`,
     `DELETE FROM api_tokens WHERE id = '${id}'`,
   ]) await assert.rejects(pool.query(sql), /permission denied/);
 });
@@ -226,6 +230,86 @@ test("vale la stessa modifica che terrebbe l'app, su dati casuali e a pagine", a
   assert.equal(await version(), before); // leggere non scrive
   await add(user, ids[0], { quantity: 9, updatedAt: "2027" });
   assert.notEqual(await version(), before);
+});
+
+const cardEvent = (collectionId: string, over: object = {}, payload: object = {}) => {
+  const id = randomUUID();
+  const iso = new Date().toISOString();
+  return {
+    eventId: randomUUID(), collectionId, entityType: "owned_cards", entityId: id, op: "UPSERT", clientTs: iso, actorUserId: "",
+    ...over,
+    payload: { cardId: id, name: "Carta", quantity: 1, updatedAt: iso, ...payload },
+  };
+};
+const send = (bearer: string, events: object[]) =>
+  call(bearer, PUSH, { input: { deviceId: randomUUID(), events } });
+
+test("con il permesso di scrittura cambia solo la collezione del titolare, e il registro dice chi e' stato", async () => {
+  const { id, secret } = (await call(session(CARLA), CREATE_WRITER, { name: "Scrive" })).data.createApiCredential;
+  assert.equal((await call(session(CARLA), LIST)).data.apiCredentials[0].canWrite, true);
+  const ev = cardEvent(CARLA, {}, { quantity: 3, printedName: "Mappa", imageUrl: "https://x/1.jpg" });
+  assert.deepEqual((await send(secret, [ev, ev])).data.pushEvents.acks, [
+    { status: "ACKED", reason: null },
+    { status: "ACKED", reason: "duplicate" },
+  ]);
+  const { rows } = await admin.query("SELECT device_id, actor_user_id FROM sync_events WHERE event_id = $1", [ev.eventId]);
+  assert.deepEqual(rows, [{ device_id: id, actor_user_id: CARLA }]);
+  const read = (await call(secret, `{ collectionCards { collectionId cards { cardId quantity printedName imageUrl } } }`)).data.collectionCards;
+  assert.equal(read.collectionId, CARLA);
+  assert.deepEqual(read.cards.find((c: any) => c.cardId === ev.entityId), {
+    cardId: ev.entityId, quantity: 3, printedName: "Mappa", imageUrl: "https://x/1.jpg",
+  });
+
+  const changes = async () => (await admin.query("SELECT count(*)::int AS n FROM changes")).rows[0].n;
+  const n = await changes();
+  assert.equal((await send(secret, [cardEvent(ANNA)])).code, "FORBIDDEN");
+  assert.equal((await send(secret, [cardEvent(CARLA), cardEvent(ANNA)])).code, "FORBIDDEN");
+  const reader = await create(CARLA);
+  assert.equal((await send(reader.secret, [cardEvent(CARLA)])).code, "FORBIDDEN");
+  assert.equal((await send(reader.secret, [])).code, "FORBIDDEN");
+  assert.equal((await call(secret, CREATE_WRITER, { name: "x" })).code, "FORBIDDEN");
+  assert.equal((await call(secret, "mutation { deleteAccount }")).code, "FORBIDDEN");
+  // Chi puo' solo leggere la collezione non la cambia nemmeno con una credenziale.
+  await admin.query("UPDATE collection_members SET role = 'viewer' WHERE user_id = $1", [CARLA]);
+  assert.equal((await send(secret, [cardEvent(CARLA)])).code, "FORBIDDEN");
+  await admin.query("UPDATE collection_members SET role = 'owner' WHERE user_id = $1", [CARLA]);
+  assert.equal(await changes(), n);
+});
+
+test("una carta non valida e' rifiutata da sola, con il motivo", async () => {
+  const { secret } = (await call(session(CARLA), CREATE_WRITER, { name: "Scrive" })).data.createApiCredential;
+  const at = (ms: number) => new Date(Date.now() + ms).toISOString();
+  const cases: [string | null, object, object?][] = [
+    [null, {}],
+    [null, { quantity: 0, oracleId: null, setCode: null }],
+    [null, { quantity: 9999, updatedAt: at(4 * 60_000) }],
+    ["name non valido", { name: undefined }],
+    ["name non valido", { name: "  " }],
+    ["name non valido", { name: "x".repeat(301) }],
+    ["cardId non valido", { cardId: randomUUID() }],
+    ["cardId non valido", { cardId: 7 }],
+    ["oracleId non valido", { oracleId: "x" }],
+    ["quantity non valida", { quantity: -1 }],
+    ["quantity non valida", { quantity: 1.5 }],
+    ["quantity non valida", { quantity: "2" }],
+    ["quantity non valida", { quantity: 10_000 }],
+    ["updatedAt non valido", { updatedAt: "2026-12-27" }],
+    ["updatedAt non valido", { updatedAt: "2026-02-31T00:00:00.000Z" }],
+    ["updatedAt non valido", { updatedAt: undefined }],
+    ["updatedAt nel futuro", { updatedAt: at(6 * 60_000) }],
+    ["lang non valido", { lang: 3 }],
+    ["imageUrl non valido", { imageUrl: "x".repeat(1001) }],
+    ["tipo di evento non ammesso", {}, { op: "DELETE" }],
+    ["tipo di evento non ammesso", {}, { entityType: "decks" }],
+  ];
+  const { acks } = (await send(secret, cases.map(([, p, over]) => cardEvent(CARLA, over, p)))).data.pushEvents;
+  assert.deepEqual(acks.map((a: any) => a.reason), cases.map(([reason]) => reason));
+  assert.deepEqual(acks.map((a: any) => a.status), cases.map(([reason]) => (reason ? "FAILED" : "ACKED")));
+  const bare = { ...cardEvent(CARLA), payload: null };
+  assert.equal((await send(secret, [bare])).data.pushEvents.acks[0].reason, "payload non valido");
+  // Un telefono con l'orologio avanti continua a sincronizzare.
+  const ahead = cardEvent(CARLA, {}, { updatedAt: at(86_400_000) });
+  assert.equal((await send(session(CARLA), [ahead])).data.pushEvents.acks[0].status, "ACKED");
 });
 
 test("oltre 60 richieste al minuto o 1000 al giorno risponde 429, senza toccare le altre credenziali", async () => {

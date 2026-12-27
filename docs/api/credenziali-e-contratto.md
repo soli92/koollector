@@ -1,14 +1,15 @@
 # Credenziali e contratto dell'API
 
 Decisioni che guidano l'apertura dell'API ad altri applicativi e ad agenti (EP-035, dalla versione
-1.5.0). **Oggi esiste solo la sola lettura**, descritta nella sezione qui sotto. Ambito `write`, collezioni
-condivise, scritture e MCP sono decisi ma non attivi.
+1.5.0). **Che cosa esiste oggi** è nella sezione qui sotto. Collezioni condivise e MCP sono decisi ma non attivi.
 
-## Sola lettura: che cosa c'è
+## Che cosa c'è
 
 - L'utente crea e revoca le credenziali nell'app, da Profilo › Accessi alla collezione. Al massimo 10 attive.
 - Ognuna legge la sola collezione personale di chi l'ha creata, per 90 giorni.
-- L'unica operazione permessa, oltre a `health`, è `collectionCards(after)`. Tutte le altre rispondono
+- Legge con `collectionCards(after)`. Se creata con «Leggere e modificare» (`canWrite`), scrive con `pushEvents`,
+  solo nella sua collezione; nel registro `sync_events` il dispositivo è l'ID della credenziale. Il permesso non si
+  cambia dopo la creazione. Tutte le altre operazioni, salvo `health`, rispondono
   `FORBIDDEN`: una credenziale non è mai trattata come una sessione, quindi anche un'operazione aggiunta in
   futuro nasce vietata. Un test le prova tutte.
 - `collectionCards` restituisce le carte possedute adesso, 500 righe per pagina. Si ripete con `after` uguale a
@@ -75,11 +76,9 @@ Un test con due utenti lo dimostra prima del rilascio (TSK-653 per l'API, TSK-69
   `Date.toISOString()`, per esempio `2026-12-24T09:30:00.000Z`: l'app confronta le date come testo;
 - ripetere un `eventId` non ha effetto e risponde `ACKED` con motivo `duplicate`.
 
-### Controllo del contenuto: condizione per aprire le scritture
+### Controllo del contenuto
 
-**Decisione tecnica, obbligatoria prima di accettare la prima credenziale `write` (TSK-653).** Oggi il
-server non controlla il `payload`: finora lo scriveva solo l'app. Con altri applicativi non basta più.
-Una carta senza `name` verrebbe accettata e registrata, ma sul telefono l'archivio la rifiuta
+**Attivo** (`apps/api/src/graphql/events.ts`). Senza, una carta priva di `name` verrebbe registrata, ma sul telefono l'archivio la rifiuta
 (`NOT NULL`), la pagina non si applica e il cursore non avanza: **la sincronizzazione di quella
 collezione si fermerebbe per tutti, a ogni tentativo**, e il registro non si può correggere.
 
@@ -93,12 +92,12 @@ Il server rifiuta quindi il singolo evento (`FAILED`, con il motivo) se:
 | `payload.quantity` | intero da 0 a 9999 |
 | `payload.updatedAt` | formato esatto qui sopra; al massimo 5 minuti nel futuro |
 | `payload.oracleId` | UUID; può mancare, come nell'app 1.1.0 |
-| gli altri campi | testo o assenti |
+| gli altri campi noti | testo fino a 1000 caratteri, o assenti; quelli sconosciuti si conservano |
 
 Il limite sul futuro serve perché una data del 2099 vincerebbe su ogni modifica successiva fatta a mano.
 Per le sessioni dell'app la regola sulla data non si applica: un telefono con l'orologio sbagliato perderebbe
-la sincronizzazione. Le altre regole valgono per tutti, dopo aver verificato che i dati già registrati le
-rispettano.
+la sincronizzazione. Le altre regole valgono per tutti: il 2026-12-27 le rispettavano tutte le 1336 modifiche
+già registrate online.
 
 ## Limiti
 
