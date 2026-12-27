@@ -288,7 +288,7 @@ export function imageAt(url: string | null, size: "small" | "normal"): string | 
 export const backOf = (url: string | null) => url?.replace("/front/", "/back/") ?? null;
 
 /** Per esempio «Magic 2010 · n. 146 · Italiano». */
-export function editionLabel(card: Card): string {
+export function editionLabel(card: Pick<Card, "setName" | "collectorNumber" | "lang">): string {
   if (!card.setName) return t`Edizione da scegliere`;
   const lang = card.lang && (LANGUAGES[card.lang] ?? card.lang.toUpperCase());
   return [card.setName, `n. ${card.collectorNumber}`, lang].filter(Boolean).join(" · ");

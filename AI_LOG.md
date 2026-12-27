@@ -283,3 +283,10 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - L'accesso scaduto non dice più «Controlla la connessione» (`src/auth/expired.ts`).
 - Script del database: prima quello online (`prod-006`, `prod-007`), poi l'unione in `main`, perché Vercel pubblica subito.
 - `scripts/release-android.sh` prepara APK di prova e AAB.
+
+## Aggiornamento 2026-12-27 — Storico delle modifiche alla collezione
+
+- Collezione › Modifiche, e «Modifiche a questa carta» nel dettaglio: che cosa è cambiato, quando è arrivato online e chi è stato. Solo con un account.
+- `history.ts` applica la stessa regola di `collectionCards`: una modifica che l'app non ha tenuto non compare.
+- Chi ha scritto si ricava da `changes.source_event_id` → `sync_events.device_id` → `api_tokens`. Le modifiche precedenti non hanno origine.
+- `prod-008` va applicato **prima** dell'unione in `main`: senza la colonna `pushEvents` fallisce e nessun telefono sincronizza.

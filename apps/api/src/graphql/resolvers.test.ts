@@ -98,7 +98,7 @@ async function count(collectionId: string): Promise<number> {
 
 before(async () => {
   await admin.query(`CREATE SCHEMA ${SCHEMA}`);
-  for (const f of ["db-init", "migrate-001-auth", "migrate-002-collection-roles", "seed-dev"]) {
+  for (const f of ["db-init", "migrate-001-auth", "migrate-002-collection-roles", "migrate-008-change-source", "seed-dev"]) {
     await pool.query(sql(`${f}.sql`));
   }
 });

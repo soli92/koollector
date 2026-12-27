@@ -36,6 +36,7 @@ before(async () => {
     "prod-005-delete-account.sql",
     "prod-006-api-tokens.sql",
     "prod-007-api-tokens-write.sql",
+    "prod-008-change-source.sql",
   ]) {
     const sql = readFileSync(new URL(`../../../scripts/${f}`, import.meta.url), "utf8");
     await admin.query(sql.replaceAll("koollector", SCHEMA));

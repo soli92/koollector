@@ -20,6 +20,7 @@ import { ThemedView } from "@/components/themed-view";
 import { ViewChoice } from "@/components/view-choice";
 import textReader from "@/modules/text-reader";
 import { useAuth } from "@/src/auth/AuthContext";
+import { isGuest } from "@/src/auth/storage";
 import { hasEdition, listCards, type Card, type OwnedCard } from "@/src/collection/collection";
 import { toCsv } from "@/src/collection/exportFile";
 import { countFilters, filterCards, NO_FILTERS, type Filters } from "@/src/collection/filters";
@@ -36,10 +37,18 @@ import { t } from "@/src/i18n/t";
 export default function CollectionScreen() {
   const { session } = useAuth();
   // La chiave azzera la schermata se cambia l'account.
-  return session && <Collection key={session.user.id} userId={session.user.id} />;
+  return (
+    session && (
+      <Collection
+        key={session.user.id}
+        userId={session.user.id}
+        hasHistory={!isGuest(session)}
+      />
+    )
+  );
 }
 
-function Collection({ userId }: { userId: string }) {
+function Collection({ userId, hasHistory }: { userId: string; hasHistory: boolean }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const colors = useColors();
@@ -115,6 +124,14 @@ function Collection({ userId }: { userId: string }) {
     <ThemedView style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.list}>
         <ScreenTitle title={t`Collezione`}>
+          {hasHistory && (
+            <TitleAction
+              icon="history"
+              label={t`Modifiche`}
+              spoken={t`Modifiche alla collezione`}
+              onPress={() => router.push("/history")}
+            />
+          )}
           <TitleAction icon="import" label={t`Importa`} onPress={() => router.push("/import")} />
           <TitleAction
             icon="export"
