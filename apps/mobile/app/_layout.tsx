@@ -118,6 +118,13 @@ function RootStack() {
               options={{ title: t`Condividi il mazzo`, headerBackButtonDisplayMode: "minimal" }}
             />
             <Stack.Screen
+              name="access"
+              options={{
+                title: t`Accessi alla collezione`,
+                headerBackButtonDisplayMode: "minimal",
+              }}
+            />
+            <Stack.Screen
               name="scan"
               options={{ title: t`Scansiona carte`, headerBackButtonDisplayMode: "minimal" }}
             />

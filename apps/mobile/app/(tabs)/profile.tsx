@@ -91,6 +91,7 @@ function Guest() {
 }
 
 function Account({ user, onDelete }: { user: Session["user"]; onDelete: () => void }) {
+  const router = useRouter();
   const { signIn, signOut } = useAuth();
   const [isLeaving, setIsLeaving] = useState(false);
   const [error, setError] = useState<string>();
@@ -190,6 +191,11 @@ function Account({ user, onDelete }: { user: Session["user"]; onDelete: () => vo
       <GuestData userId={user.id} />
 
       <Block>
+        <TextButton
+          icon="api"
+          label={t`Accessi alla collezione`}
+          onPress={() => router.push("/access")}
+        />
         <TextButton
           icon="logout"
           label={t`Esci`}

@@ -126,3 +126,28 @@ export const DELETE_ACCOUNT = gql`
     deleteAccount
   }
 `;
+
+export const API_CREDENTIALS = gql`
+  query ApiCredentials {
+    apiCredentials {
+      id
+      name
+      expiresAt
+      lastUsedAt
+    }
+  }
+`;
+
+export const CREATE_API_CREDENTIAL = gql`
+  mutation CreateApiCredential($name: String!) {
+    createApiCredential(name: $name) {
+      secret
+    }
+  }
+`;
+
+export const REVOKE_API_CREDENTIAL = gql`
+  mutation RevokeApiCredential($id: String!) {
+    revokeApiCredential(id: $id)
+  }
+`;

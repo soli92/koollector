@@ -64,7 +64,7 @@ async function start() {
 
   app.use(cors());
   app.use(express.json());
-  app.use(authMiddleware);
+  app.use(authMiddleware(pool));
 
   app.get("/invito", invitePage);
   app.use("/auth", buildAuthRouter(pool));
@@ -75,6 +75,7 @@ async function start() {
       context: async ({ req }) => ({
         pool,
         actorUserId: req.actorUserId ?? null,
+        credential: req.credential,
       }),
     })
   );

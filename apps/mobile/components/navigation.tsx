@@ -30,6 +30,7 @@ const SECTIONS: Section[] = [
 function sectionOf(pathname: string): Section["href"] {
   if (["/decks", "/deck", "/import-decks", "/build", "/share"].includes(pathname)) return "/decks";
   if (["/play", "/game", "/new-game", "/tokens"].includes(pathname)) return "/play";
+  if (pathname === "/access") return "/profile";
   return pathname === "/profile" || pathname === "/settings" ? pathname : "/";
 }
 
