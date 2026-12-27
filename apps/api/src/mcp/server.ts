@@ -4,12 +4,14 @@ import { toNodeHandler } from "@modelcontextprotocol/node";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 
+import { record, type Outcome } from "../graphql/audit.js";
 import type { Credential } from "../graphql/credentials.js";
 import { collectionHistory } from "../graphql/history.js";
 import {
   CODE_MINUTES,
   confirmationCode,
   explain,
+  isExpected,
   isConfirmed,
   plain,
   plan,
@@ -37,19 +39,24 @@ const brief = (c: Card) => ({
 const briefStep = (s: Step) => ({ ...brief(s.card), from: s.from, to: s.to });
 
 type Result = { content: { type: "text"; text: string }[]; isError?: boolean };
-const answer = async (work: () => Promise<object>): Promise<Result> => {
-  try {
-    return { content: [{ type: "text", text: JSON.stringify(await work()) }] };
-  } catch (e) {
-    return { content: [{ type: "text", text: explain(e) }], isError: true };
-  }
-};
 
 const quantity = z.number().int().min(0).max(9999).describe("Quantita' finale, non la differenza; 0 toglie la carta");
 
 /** Uno per richiesta, con la credenziale di chi chiama: nulla resta in memoria tra una richiesta e l'altra. */
 function buildServer(ctx: McpContext): McpServer {
   const { credential, pool } = ctx;
+  const answer = async (tool: string, work: () => Promise<object>): Promise<Result> => {
+    let text: string;
+    let outcome: Outcome = "ok";
+    try {
+      text = JSON.stringify(await work());
+    } catch (e) {
+      outcome = isExpected(e) ? "refused" : "error";
+      text = explain(e);
+    }
+    await record(pool, credential.id, `mcp:${tool}`, outcome);
+    return { content: [{ type: "text", text }], ...(outcome !== "ok" && { isError: true }) };
+  };
   const server = new McpServer(
     { name: "koollector", title: "Koollector", version: "1.0.0" },
     {
@@ -74,7 +81,7 @@ function buildServer(ctx: McpContext): McpServer {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ name, set, offset = 0 }) =>
-      answer(async () => {
+      answer("search_collection", async () => {
         const { version, cards } = await readCollection(ctx);
         const words = plain(name ?? "").split(/\s+/).filter(Boolean);
         const wanted = set && plain(set);
@@ -114,7 +121,7 @@ function buildServer(ctx: McpContext): McpServer {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     ({ since_version, before }) =>
-      answer(async () => {
+      answer("collection_changes", async () => {
         const { changes, nextBefore } = await collectionHistory(pool, credential.ownerId, { before });
         const since = BigInt(since_version ?? 0);
         const recent = changes.filter((c) => BigInt(c.id) > since);
@@ -167,7 +174,7 @@ function buildServer(ctx: McpContext): McpServer {
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
     ({ changes }) =>
-      answer(async () => {
+      answer("preview_changes", async () => {
         const steps = await plan(ctx, changes);
         if (!steps.length) return { changes: [], note: "Le quantita' sono gia' queste: niente da applicare" };
         return {
@@ -195,7 +202,7 @@ function buildServer(ctx: McpContext): McpServer {
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     },
     ({ changes, confirmation_code }) =>
-      answer(async () => {
+      answer("apply_changes", async () => {
         const steps = await plan(ctx, changes);
         if (!steps.length) return { applied: [], note: "Le quantita' sono gia' queste" };
         if (!isConfirmed(credential, steps, confirmation_code)) {

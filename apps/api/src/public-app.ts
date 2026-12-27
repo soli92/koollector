@@ -5,6 +5,7 @@ import express, { type Express, type RequestHandler } from "express";
 import type { Pool } from "pg";
 
 import { authMiddleware } from "./auth/middleware.js";
+import { auditPlugin } from "./graphql/audit.js";
 import type { GqlContext } from "./graphql/resolvers.js";
 import { resolvers } from "./graphql/resolvers.js";
 import { typeDefs } from "./graphql/typeDefs.js";
@@ -73,6 +74,7 @@ export function createPublicApp(pool: Pool): Express {
   const apollo = new ApolloServer<GqlContext>({
     typeDefs,
     resolvers,
+    plugins: [auditPlugin],
     introspection: false,
     includeStacktraceInErrorResponses: false,
     // Le query dell'app stanno sotto i 100 token: oltre, qualcuno ripete la stessa operazione molte volte.

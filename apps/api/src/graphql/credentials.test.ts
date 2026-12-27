@@ -28,7 +28,7 @@ let base: string;
 
 before(async () => {
   process.env.JWT_SECRET = "test-secret";
-  for (const f of ["setup", "002-sync", "003-decks", "004-deck-shares", "005-delete-account", "006-api-tokens", "007-api-tokens-write", "008-change-source"]) {
+  for (const f of ["setup", "002-sync", "003-decks", "004-deck-shares", "005-delete-account", "006-api-tokens", "007-api-tokens-write", "008-change-source", "009-api-protection"]) {
     const sql = readFileSync(new URL(`../../../../scripts/prod-${f}.sql`, import.meta.url), "utf8");
     await admin.query(sql.replaceAll("koollector", SCHEMA));
   }

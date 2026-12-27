@@ -135,6 +135,8 @@ export const API_CREDENTIALS = gql`
       canWrite
       expiresAt
       lastUsedAt
+      limitedAt
+      refusedAt
     }
   }
 `;

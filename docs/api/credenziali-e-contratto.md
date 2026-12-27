@@ -108,7 +108,7 @@ già registrate online.
 |---|---|---|
 | Frequenza | 60 richieste al minuto e 1000 al giorno per credenziale | confermata, Q_034 |
 | Oltre il limite | HTTP 429, codice `RATE_LIMITED`, intestazione `Retry-After` in secondi | tecnica |
-| Se Vercel si satura | si sospendono prima le credenziali di terzi, mai l'app | confermata, Q_034 |
+| Se Vercel si satura | si sospendono tutte le credenziali, mai l'app: [protezioni.md](protezioni.md) | confermata, Q_034 |
 | Altri limiti | quelli del punto di partenza, uguali per app e credenziali | tecnica |
 
 Il conteggio sta nella riga della credenziale, non in memoria: su Vercel ogni istanza ha la propria. Minuti e
@@ -130,6 +130,7 @@ giorni sono quelli dell'orologio (UTC), quindi a cavallo di due minuti possono p
 | `FORBIDDEN` | 200 | collezione non accessibile, ambito insufficiente, operazione vietata | no |
 | `BAD_USER_INPUT` | 200 | richiesta non valida, per esempio più di 500 eventi | no, va corretta |
 | `RATE_LIMITED` | 429 | limite di frequenza | sì, dopo `Retry-After` |
+| `SUSPENDED` | 503 | accessi esterni sospesi; l'app funziona | sì, più tardi |
 | `INTERNAL_SERVER_ERROR` | 200 | guasto del server | sì, con lo stesso `eventId` |
 
 I codici con HTTP 200 stanno in `errors[].extensions.code`, come prevede GraphQL. `RATE_LIMITED` è nuovo; gli

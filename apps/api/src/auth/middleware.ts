@@ -18,6 +18,17 @@ export const authMiddleware = (pool: Pool): RequestHandler => async (req, res, n
   const header = req.headers.authorization;
   if (header?.startsWith(`Bearer ${PREFIX}`)) {
     const found = await findCredential(pool, header.slice(7));
+    if (found?.isSuspended) {
+      res.status(503).set("Retry-After", "3600").json({
+        errors: [
+          {
+            message: "Gli accessi esterni sono sospesi: riprovare piu' tardi. L'app funziona",
+            extensions: { code: "SUSPENDED" },
+          },
+        ],
+      });
+      return;
+    }
     if (found?.retryAfter) {
       res.status(429).set("Retry-After", String(found.retryAfter)).json({
         errors: [{ message: "Troppe richieste", extensions: { code: "RATE_LIMITED" } }],

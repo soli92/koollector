@@ -143,6 +143,10 @@ export const typeDefs = `#graphql
     canWrite: Boolean!
     expiresAt: String!
     lastUsedAt: String
+    "Uso anomalo negli ultimi 7 giorni: l'ultima volta oltre il limite di frequenza."
+    limitedAt: String
+    "Uso anomalo negli ultimi 7 giorni: l'ultima ora con molte richieste rifiutate."
+    refusedAt: String
   }
 
   type CollectionCards {

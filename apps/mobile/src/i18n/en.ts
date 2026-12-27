@@ -195,6 +195,10 @@ export const en: Record<string, string> = {
   "Per ora nessuno.": "Nobody yet.",
   "Invito in attesa": "Pending invite",
   "Scade il {0}": "Expires on {0}",
+  "Uso insolito il {0}: troppe richieste in poco tempo. Se non te lo spieghi, revocalo.":
+    "Unusual use on {0}: too many requests in a short time. If you can’t explain it, revoke it.",
+  "Uso insolito il {0}: molte richieste rifiutate. Se non te lo spieghi, revocalo.":
+    "Unusual use on {0}: many refused requests. If you can’t explain it, revoke it.",
   Mazzi: "Decks",
   Profilo: "Profile",
   Impostazioni: "Settings",
