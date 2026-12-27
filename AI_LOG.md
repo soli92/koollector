@@ -290,3 +290,10 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - `history.ts` applica la stessa regola di `collectionCards`: una modifica che l'app non ha tenuto non compare.
 - Chi ha scritto si ricava da `changes.source_event_id` → `sync_events.device_id` → `api_tokens`. Le modifiche precedenti non hanno origine.
 - `prod-008` va applicato **prima** dell'unione in `main`: senza la colonna `pushEvents` fallisce e nessun telefono sincronizza.
+
+## Aggiornamento 2026-12-27 — Accesso per gli agenti (MCP)
+
+- `/mcp` in `apps/api/src/mcp/`: lettura, ricerca, modifiche; scrittura in due passi, anteprima e conferma. Vedi `docs/api/mcp.md`.
+- Il codice di conferma è una firma (`seal` in `auth/jwt.ts`): nessuna tabella e nessuno stato sul server.
+- Profilo › Accessi alla collezione mostra l'indirizzo da dare all'assistente.
+- Nessuno script del database.

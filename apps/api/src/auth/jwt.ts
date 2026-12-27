@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import jwt from "jsonwebtoken";
 
 // Valore di apps/api/.env, versionato in un repository pubblico: vale solo in sviluppo.
@@ -32,3 +33,7 @@ export function signToken(userId: string): { jwt: string; expiresAt: string } {
 export function verifyToken(token: string): { sub: string } {
   return jwt.verify(token, getSecret()) as { sub: string };
 }
+
+/** Firma breve di un testo, legata allo scopo: non puo' valere come sessione ne' per un altro uso. */
+export const seal = (purpose: string, text: string) =>
+  createHmac("sha256", getSecret()).update(`${purpose}\n${text}`).digest("hex").slice(0, 16);

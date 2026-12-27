@@ -16,8 +16,12 @@ import {
   type Credential,
 } from "@/src/auth/credentials";
 import { isGuest } from "@/src/auth/storage";
+import { API_URL } from "@/src/config";
 import { LANG, t } from "@/src/i18n/t";
 import { useTheme } from "@/src/theme/ThemeContext";
+
+/** Dove si collegano gli assistenti (docs/api/mcp.md). */
+const MCP_URL = `${API_URL}/mcp`;
 
 export default function AccessScreen() {
   const { session } = useAuth();
@@ -33,7 +37,7 @@ function Accesses() {
   const [name, setName] = useState("");
   const [canWrite, setCanWrite] = useState(false);
   const [secret, setSecret] = useState<{ code: string; canWrite: boolean }>();
-  const [isCopied, setIsCopied] = useState(false);
+  const [copied, setCopied] = useState<string>();
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -66,7 +70,7 @@ function Accesses() {
     change(async () => {
       const code = await createCredential(await freshSession(), name, canWrite);
       setSecret({ code, canWrite });
-      setIsCopied(false);
+      setCopied(undefined);
       setName("");
       setCanWrite(false);
     });
@@ -88,7 +92,7 @@ function Accesses() {
   // Se la copia non riesce, il codice resta selezionabile.
   const copy = (text: string) =>
     (Platform.OS === "web"
-      ? navigator.clipboard.writeText(text).then(() => setIsCopied(true))
+      ? navigator.clipboard.writeText(text).then(() => setCopied(text))
       : Share.share({ message: text })
     ).catch(() => console.warn("copy"));
 
@@ -118,8 +122,8 @@ function Accesses() {
             </ThemedText>
             <View style={styles.actions}>
               <TextButton
-                icon={isCopied ? "check" : "copy"}
-                label={isCopied ? t`Copiato` : t`Copia il codice`}
+                icon={copied === secret.code ? "check" : "copy"}
+                label={copied === secret.code ? t`Copiato` : t`Copia il codice`}
                 onPress={() => void copy(secret.code)}
               />
               <TextButton label={t`Ho finito`} onPress={() => setSecret(undefined)} />
@@ -199,6 +203,27 @@ function Accesses() {
             ))}
           </View>
         )}
+
+        <View style={styles.form}>
+          <ThemedText
+            type="defaultSemiBold"
+            accessibilityRole="header">{t`Collegare Claude o un altro assistente`}</ThemedText>
+          <ThemedText>{t`Nelle impostazioni dell’assistente aggiungi un connettore personalizzato con questo indirizzo. Come accesso scegli la chiave API, inviata come «Authorization: Bearer», e incolla il codice.`}</ThemedText>
+          <ThemedText selectable style={styles.address}>
+            {MCP_URL}
+          </ThemedText>
+          <View style={styles.actions}>
+            <TextButton
+              icon={copied === MCP_URL ? "check" : "copy"}
+              label={copied === MCP_URL ? t`Copiato` : t`Copia l’indirizzo`}
+              onPress={() => void copy(MCP_URL)}
+            />
+          </View>
+          <ThemedText
+            style={{
+              color: colors.muted,
+            }}>{t`Prima di cambiare la collezione l’assistente deve mostrarti le modifiche e aspettare il tuo sì.`}</ThemedText>
+        </View>
       </ScrollView>
     </ThemedView>
   );
@@ -224,6 +249,7 @@ const styles = StyleSheet.create({
   input: { borderWidth: 1, minHeight: 50, fontSize: 16, paddingHorizontal: 14 },
   secret: { borderWidth: 2, padding: 14, gap: 8 },
   code: { fontSize: 18, lineHeight: 26, fontWeight: "600" },
+  address: { fontWeight: "600" },
   actions: { flexDirection: "row", flexWrap: "wrap", columnGap: 16, marginLeft: -8 },
   row: {
     flexDirection: "row",

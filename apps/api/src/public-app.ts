@@ -10,6 +10,7 @@ import { resolvers } from "./graphql/resolvers.js";
 import { typeDefs } from "./graphql/typeDefs.js";
 import { invitePage } from "./invite-page.js";
 import { deleteAccountPage, privacyPage } from "./legal-pages.js";
+import { mcpHandler } from "./mcp/server.js";
 import { buildAuthRouter } from "./routes/auth.js";
 
 const requireSession: RequestHandler = (req, res, next) => {
@@ -17,6 +18,12 @@ const requireSession: RequestHandler = (req, res, next) => {
   res.status(401).json({
     errors: [{ message: "Unauthenticated", extensions: { code: "UNAUTHENTICATED" } }],
   });
+};
+
+/** Gli agenti entrano solo con una credenziale: una sessione dell'app aprirebbe piu' del necessario. */
+const requireCredential: RequestHandler = (req, res, next) => {
+  if (req.credential) return next();
+  res.status(401).set("WWW-Authenticate", "Bearer").json({ error: "Unauthenticated" });
 };
 
 /** API pubblicata online: accesso e sincronizzazione. Senza WebSocket, che su Vercel non sono disponibili. */
@@ -54,6 +61,14 @@ export function createPublicApp(pool: Pool): Express {
   );
 
   app.use("/auth", express.json({ limit: "16kb" }), buildAuthRouter(pool));
+
+  app.use(
+    "/mcp",
+    authMiddleware(pool),
+    requireCredential,
+    express.json({ limit: "100kb" }),
+    mcpHandler(pool)
+  );
 
   const apollo = new ApolloServer<GqlContext>({
     typeDefs,

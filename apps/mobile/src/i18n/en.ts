@@ -716,6 +716,12 @@ export const en: Record<string, string> = {
   Copiato: "Copied",
   "Copia il codice": "Copy code",
   "Ho finito": "Done",
+  "Collegare Claude o un altro assistente": "Connect Claude or another assistant",
+  "Nelle impostazioni dell’assistente aggiungi un connettore personalizzato con questo indirizzo. Come accesso scegli la chiave API, inviata come «Authorization: Bearer», e incolla il codice.":
+    "In the assistant’s settings, add a custom connector with this address. For sign-in, choose API key, sent as “Authorization: Bearer”, and paste the code.",
+  "Copia l’indirizzo": "Copy address",
+  "Prima di cambiare la collezione l’assistente deve mostrarti le modifiche e aspettare il tuo sì.":
+    "Before changing your collection, the assistant must show you the changes and wait for your OK.",
   "A chi serve": "Who is it for",
   "Per esempio: il mio assistente": "For example: my assistant",
   "Crea un accesso": "Create access",

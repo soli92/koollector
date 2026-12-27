@@ -88,7 +88,7 @@ Se anche una sola collezione della richiesta non è accessibile, l'intera richie
 
 Il database è su Supabase, nello schema privato `koollector`. Gli script sono `scripts/prod-setup.sql`, `scripts/prod-002-sync.sql`, `scripts/prod-003-decks.sql`, `scripts/prod-004-deck-shares.sql`, `scripts/prod-005-delete-account.sql`, `scripts/prod-006-api-tokens.sql`, `scripts/prod-007-api-tokens-write.sql` e `scripts/prod-008-change-source.sql`; l'API usa il ruolo `koollector_api`, che non può cancellare né riscrivere le modifiche. L'unica cancellazione ammessa è la funzione `delete_account`, che elimina un account intero. Una nuova tabella va aggiunta sia lì sia negli script locali. `scripts/verify-personal-collections.sql` controlla, con soli conteggi, che ogni collezione personale sia del suo titolare.
 
-Come si aprirà l'API ad altri applicativi: `docs/api/credenziali-e-contratto.md`, che dice anche che cosa è già attivo.
+Come si aprirà l'API ad altri applicativi: `docs/api/credenziali-e-contratto.md`, che dice anche che cosa è già attivo. Gli agenti si collegano come spiegato in `docs/api/mcp.md`.
 
 ## Mobile
 
