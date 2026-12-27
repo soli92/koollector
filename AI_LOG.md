@@ -267,3 +267,9 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - Scorrere verso destra torna indietro e dalla partita esce; la partita resta salvata. Lo gestisce `ScoreView`, non `windowSwipeToDismiss`: cosi' il gesto non toglie punti.
 - Pulsanti e testi ingranditi secondo la guida alla qualita' di Wear OS; i testi seguono la dimensione scelta nelle impostazioni. Regole in `apps/wear/README.md`.
 - Materiale e passi per lo store in `docs/rilascio`.
+
+## Aggiornamento 2026-12-26 — Storico delle partite in un file (1.14.0)
+
+- `src/game/historyFile.ts`: salva le partite finite in JSON e le ripristina. Il file entra intero o per niente; le partite gia' presenti non si toccano, quindi ripetere non raddoppia.
+- Un mazzo rifatto dopo la reinstallazione ha un altro id: al ripristino si ricollega per nome, cosi' le vittorie restano insieme.
+- Un campo nuovo e obbligatorio in `Game` farebbe rifiutare i file vecchi: va reso facoltativo, oppure si alza `VERSION` e si convertono.

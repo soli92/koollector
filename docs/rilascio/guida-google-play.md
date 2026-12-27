@@ -24,7 +24,7 @@ I file citati sono nel pacchetto `koollector-google-play.zip`; gli AAB si conseg
 
 1. **Test e rilascio → Test → Test interno → Crea nuova release**.
 2. Lasciare a Google la chiave di firma dell'app (scelta predefinita).
-3. Caricare `koollector-1.13.0-25.aab` e incollare le note di rilascio:
+3. Caricare `koollector-1.14.0-26.aab` e incollare le note di rilascio:
 
    ```
    <it-IT>
@@ -41,7 +41,7 @@ I file citati sono nel pacchetto `koollector-google-play.zip`; gli AAB si conseg
 1. In Play Console, alla pagina sulla **firma dell'app**, copiare l'impronta **SHA-1 del certificato della chiave di firma dell'app** (non quella di caricamento).
 2. In [Google Cloud → Client](https://console.cloud.google.com/auth/clients) creare un client **Android** con pacchetto `com.koollector.app` e quella impronta. Il client dell'APK di prova resta com'è.
 3. In [Google Cloud → Pubblico](https://console.cloud.google.com/auth/audience) controllare lo stato: se è **Test**, premere **Pubblica app**. Altrimenti accedono solo gli utenti di prova elencati.
-4. Installare l'app dal link della prova interna, dopo aver disinstallato l'APK, e provare l'accesso. **Chi usa l'app senza account deve prima portare i dati nel proprio account.**
+4. Installare l'app dal link della prova interna, dopo aver disinstallato l'APK, e provare l'accesso. **Prima di disinstallare:** portare carte e mazzi nel proprio account e salvare le partite con **Partita → Salva lo storico in un file**, per esempio su Google Drive. Dopo: **Ripristina lo storico da un file**.
 
 ## 5. Scheda dello store
 
@@ -107,7 +107,7 @@ Da fare quando la prova dell'app per telefono è avviata. L'app per orologio ha 
 
 Le pagine di Google non dicono se il test interno vale anche per l'orologio: se la console lo propone, conviene usarlo prima.
 
-Per collegarsi, l'app sul telefono e quella sull'orologio devono arrivare entrambe da Google Play. Dopo la prova con gli APK vanno disinstallate tutte e due. **Lo storico delle partite sta solo sul telefono e si perde.**
+Per collegarsi, l'app sul telefono e quella sull'orologio devono arrivare entrambe da Google Play. Dopo la prova con gli APK vanno disinstallate tutte e due. Prima si salva lo storico, come al punto 4.
 
 ## 9. Produzione
 
