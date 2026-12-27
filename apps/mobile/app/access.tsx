@@ -36,7 +36,8 @@ function Accesses() {
   const [list, setList] = useState<Credential[]>();
   const [name, setName] = useState("");
   const [canWrite, setCanWrite] = useState(false);
-  const [secret, setSecret] = useState<{ code: string; canWrite: boolean }>();
+  const [canReadDecks, setCanReadDecks] = useState(false);
+  const [secret, setSecret] = useState<{ code: string; canWrite: boolean; canReadDecks: boolean }>();
   const [copied, setCopied] = useState<string>();
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -68,11 +69,12 @@ function Accesses() {
 
   const create = () =>
     change(async () => {
-      const code = await createCredential(await freshSession(), name, canWrite);
-      setSecret({ code, canWrite });
+      const code = await createCredential(await freshSession(), name, { canWrite, canReadDecks });
+      setSecret({ code, canWrite, canReadDecks });
       setCopied(undefined);
       setName("");
       setCanWrite(false);
+      setCanReadDecks(false);
     });
 
   const revoke = (item: Credential) =>
@@ -101,7 +103,7 @@ function Accesses() {
       <ScrollView
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps="handled">
-        <ThemedText>{t`Puoi permettere a un programma o a un assistente di leggere la tua collezione e, se vuoi, di modificarla. Non vede mai mazzi, partite, nome o email.`}</ThemedText>
+        <ThemedText>{t`Puoi permettere a un programma o a un assistente di leggere la tua collezione e, se vuoi, di modificarla. Vede i mazzi solo se lo permetti, mai partite, nome o email.`}</ThemedText>
         <ThemedText
           style={{
             color: colors.muted,
@@ -117,6 +119,7 @@ function Accesses() {
                 ? t`Non lo vedrai più. Chi lo ha può leggere e modificare la tua collezione: non mandarlo in chat e non pubblicarlo.`
                 : t`Non lo vedrai più. Chi lo ha può leggere la tua collezione: non mandarlo in chat e non pubblicarlo.`}
             </ThemedText>
+            {secret.canReadDecks && <ThemedText>{t`Può anche leggere i tuoi mazzi.`}</ThemedText>}
             <ThemedText selectable style={styles.code}>
               {secret.code}
             </ThemedText>
@@ -167,6 +170,25 @@ function Accesses() {
                 style={{
                   color: colors.muted,
                 }}>{t`Potrà aggiungere carte, cambiare le quantità e togliere carte. Dallo solo a persone o programmi di cui ti fidi.`}</ThemedText>
+            )}
+            <ThemedText type="defaultSemiBold">{t`I tuoi mazzi`}</ThemedText>
+            <View style={styles.choice}>
+              <Chip
+                label={t`Non li vede`}
+                selected={!canReadDecks}
+                onPress={() => setCanReadDecks(false)}
+              />
+              <Chip
+                label={t`Li legge`}
+                selected={canReadDecks}
+                onPress={() => setCanReadDecks(true)}
+              />
+            </View>
+            {canReadDecks && (
+              <ThemedText
+                style={{
+                  color: colors.muted,
+                }}>{t`Vedrà nomi, carte e carte mancanti di tutti i tuoi mazzi, senza poterli modificare. I mazzi che altri condividono con te restano esclusi.`}</ThemedText>
             )}
             <MainButton
               busy={isBusy}
@@ -235,10 +257,11 @@ function Accesses() {
 const dateOf = (iso: string) =>
   new Date(iso).toLocaleDateString(LANG, { day: "numeric", month: "long" });
 
-function detailOf({ canWrite, expiresAt, lastUsedAt }: Credential): string {
+function detailOf({ canWrite, canReadDecks, expiresAt, lastUsedAt }: Credential): string {
   const isExpired = Date.parse(expiresAt) <= Date.now();
   return [
     canWrite ? t`legge e modifica` : t`solo lettura`,
+    ...(canReadDecks ? [t`legge i mazzi`] : []),
     isExpired ? t`Scaduto il ${dateOf(expiresAt)}` : t`Scade il ${dateOf(expiresAt)}`,
     lastUsedAt ? t`ultimo uso il ${dateOf(lastUsedAt)}` : t`mai usato`,
   ].join(" · ");

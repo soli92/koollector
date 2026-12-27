@@ -13,6 +13,7 @@ Le collezioni condivise sono decise ma non attive.
   cambia dopo la creazione. Tutte le altre operazioni, salvo `health`, rispondono
   `FORBIDDEN`: una credenziale non è mai trattata come una sessione, quindi anche un'operazione aggiunta in
   futuro nasce vietata. Un test le prova tutte.
+- Se creata con il permesso sui mazzi (`canReadDecks`), li legge solo dagli strumenti MCP: [mcp.md](mcp.md).
 - `collectionCards` restituisce le carte possedute adesso, 500 righe per pagina. Si ripete con `after` uguale a
   `nextAfter` finché è `null`. Se `version` cambia tra due pagine, si ricomincia dalla prima.
 - Tra più modifiche della stessa carta vale quella che terrebbe l'app: `updatedAt` più recente; a parità, la

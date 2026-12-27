@@ -25,7 +25,7 @@ let base: string;
 
 before(async () => {
   process.env.JWT_SECRET = "test-secret";
-  for (const f of ["setup", "002-sync", "003-decks", "004-deck-shares", "005-delete-account", "006-api-tokens", "007-api-tokens-write", "008-change-source", "009-api-protection"]) {
+  for (const f of ["setup", "002-sync", "003-decks", "004-deck-shares", "005-delete-account", "006-api-tokens", "007-api-tokens-write", "008-change-source", "009-api-protection", "010-api-tokens-decks"]) {
     const sql = readFileSync(new URL(`../../../../scripts/prod-${f}.sql`, import.meta.url), "utf8");
     await admin.query(sql.replaceAll("koollector", SCHEMA));
   }
@@ -82,7 +82,7 @@ async function log(tokenId: string) {
 
 test("il registro dice chi, che cosa e con quale esito, per API e agenti", async () => {
   const user = await newUser();
-  const { id, secret } = await createCredential(pool, user, "Agente", true);
+  const { id, secret } = await createCredential(pool, user, "Agente", { canWrite: true });
   await gql(secret, CARDS);
   await gql(secret, `query NomeScelto { a: collectionCards { version } health }`);
   await gql(secret, CARDS);
@@ -106,7 +106,7 @@ test("il registro dice chi, che cosa e con quale esito, per API e agenti", async
 
 test("un codice revocato o scaduto resta riconoscibile; uno inventato non lascia traccia", async () => {
   const user = await newUser();
-  const [gone, old] = [await createCredential(pool, user, "A", false), await createCredential(pool, user, "B", false)];
+  const [gone, old] = [await createCredential(pool, user, "A"), await createCredential(pool, user, "B")];
   await revokeCredential(pool, user, gone.id);
   await admin.query("UPDATE api_tokens SET expires_at = now() WHERE id = $1", [old.id]);
   const count = async () => (await admin.query("SELECT count(*) FROM api_access_log")).rows[0].count;
@@ -121,7 +121,7 @@ test("un codice revocato o scaduto resta riconoscibile; uno inventato non lascia
 
 test("l'interruttore ferma ogni credenziale, non l'app, e si puo' riaccendere", async () => {
   const user = await newUser();
-  const { id, secret } = await createCredential(pool, user, "Agente", true);
+  const { id, secret } = await createCredential(pool, user, "Agente", { canWrite: true });
   await assert.rejects(pool.query("UPDATE api_settings SET credentials_suspended = true"), /permission denied/);
   await admin.query("UPDATE api_settings SET credentials_suspended = true");
   for (const r of [await gql(secret, CARDS), await tool(secret, "search_collection")]) {
@@ -143,9 +143,9 @@ test("l'uso insolito e' segnalato al titolare per 7 giorni", async () => {
       (await gql(jwt, LIST)).json.data.apiCredentials.map((c: any) => [c.name, [!!c.limitedAt, !!c.refusedAt]])
     );
   const [calm, fast, wrong] = [
-    await createCredential(pool, user, "Calmo", false),
-    await createCredential(pool, user, "Veloce", false),
-    await createCredential(pool, user, "Sbagliato", false),
+    await createCredential(pool, user, "Calmo"),
+    await createCredential(pool, user, "Veloce"),
+    await createCredential(pool, user, "Sbagliato"),
   ];
   await gql(calm.secret, CARDS);
   await admin.query("UPDATE api_tokens SET minute_count = 1000, day_count = 1000, last_used_at = now() WHERE id = $1", [fast.id]);
@@ -159,7 +159,7 @@ test("l'uso insolito e' segnalato al titolare per 7 giorni", async () => {
 });
 
 test("se il registro non funziona, la lettura riesce lo stesso", async () => {
-  const { secret } = await createCredential(pool, await newUser(), "Agente", false);
+  const { secret } = await createCredential(pool, await newUser(), "Agente");
   await admin.query(`REVOKE INSERT ON api_access_log FROM ${ROLE}`);
   const r = await gql(secret, CARDS);
   await admin.query(`GRANT INSERT ON api_access_log TO ${ROLE}`);
@@ -168,7 +168,7 @@ test("se il registro non funziona, la lettura riesce lo stesso", async () => {
 
 test("l'API non cancella il registro; l'eliminazione dell'account si'", async () => {
   const user = await newUser();
-  const { id, secret } = await createCredential(pool, user, "Agente", false);
+  const { id, secret } = await createCredential(pool, user, "Agente");
   await gql(secret, CARDS);
   await assert.rejects(pool.query("DELETE FROM api_access_log"), /permission denied/);
   await assert.rejects(pool.query("UPDATE api_access_log SET outcome = 'ok'"), /permission denied/);
@@ -178,7 +178,7 @@ test("l'API non cancella il registro; l'eliminazione dell'account si'", async ()
 
 test("i limiti di dimensione valgono anche con una credenziale", async () => {
   const user = await newUser();
-  const { secret } = await createCredential(pool, user, "Agente", true);
+  const { secret } = await createCredential(pool, user, "Agente", { canWrite: true });
   const push = (n: number, pad = "") =>
     post("/graphql", secret, {
       query: "mutation($i: PushEventsInput!) { pushEvents(input: $i) { acks { status } } }",

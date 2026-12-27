@@ -12,6 +12,8 @@ export type Credential = {
   name: string;
   /** Puo' anche cambiare le quantita'. */
   canWrite: boolean;
+  /** Legge anche i mazzi del titolare. */
+  canReadDecks: boolean;
   expiresAt: string;
   lastUsedAt: string | null;
   /** Uso anomalo negli ultimi 7 giorni: troppe richieste, oppure molte rifiutate. */
@@ -36,11 +38,11 @@ export async function listCredentials(session: Session): Promise<Credential[]> {
 export async function createCredential(
   session: Session,
   name: string,
-  canWrite: boolean
+  access: Pick<Credential, "canWrite" | "canReadDecks">
 ): Promise<string> {
   const { data } = await apolloClient.mutate<{ createApiCredential: { secret: string } }>({
     mutation: CREATE_API_CREDENTIAL,
-    variables: { name, canWrite },
+    variables: { name, ...access },
     ...options(session),
   });
   return data!.createApiCredential.secret;

@@ -5,7 +5,8 @@ Indirizzo: `https://koollector-api.vercel.app/mcp` (Streamable HTTP, protocolli 
 
 ## Collegarsi
 
-1. Nell'app, Profilo › Accessi alla collezione: si crea un accesso, «Solo leggere» o «Leggere e modificare».
+1. Nell'app, Profilo › Accessi alla collezione: si crea un accesso, «Solo leggere» o «Leggere e modificare»,
+   e se può leggere i mazzi.
 2. Nell'assistente si aggiunge l'indirizzo e si dà il codice come `Authorization: Bearer kl_…`.
    - **Claude** (web, telefono, computer): connettore personalizzato, accesso con chiave API inviata come
      «Authorization: Bearer».
@@ -20,12 +21,22 @@ dice chi ha fatto che cosa e se ne revoca uno senza toccare gli altri.
 |---|---|---|
 | `search_collection` | carte per nome, anche tradotto, o edizione; senza filtri tutta la collezione; 100 per volta | tutti |
 | `collection_changes` | modifiche alle quantità, anche solo dopo una certa `version` | tutti |
+| `list_decks` | mazzi del titolare: nome, comandante, colori, numero di carte | che legge i mazzi |
+| `get_deck` | carte di un mazzo con copie possedute e mancanti; `missing_only` per le sole mancanti | che legge i mazzi |
 | `preview_changes` | che cosa cambierebbe, senza cambiare nulla; restituisce il codice di conferma | che modifica |
 | `apply_changes` | applica le modifiche dell'anteprima | che modifica |
 
 Le quantità sono sempre finali; 0 toglie la carta. Al massimo 50 carte per volta. Una carta nuova si indica con
 edizione, numero e lingua, oppure con il solo nome: in quel caso resta senza edizione. Se una carta non si trova o
 il nome non corrisponde al numero, non si prepara nulla.
+
+## Mazzi
+
+Solo lettura, e solo quelli del titolare: né quelli condivisi con lui né quelli rimossi. Il permesso si dà alla
+creazione dell'accesso e poi non si cambia. Le copie mancanti seguono le regole dell'app: vale ogni stampa, le terre
+base non mancano mai e una copia usata in più mazzi risulta posseduta in ognuno. Le regole stanno in due punti
+(`apps/api/src/mcp/decks.ts` e `apps/mobile/src/decks/ownership.ts`): chi ne cambia uno cambia anche l'altro.
+In GraphQL i mazzi restano vietati alle credenziali.
 
 ## Conferma
 

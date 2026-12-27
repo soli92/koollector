@@ -172,9 +172,13 @@ export const resolvers = {
 
     createApiCredential: (
       _: unknown,
-      args: { name: string; canWrite?: boolean | null },
+      args: { name: string; canWrite?: boolean | null; canReadDecks?: boolean | null },
       ctx: GqlContext
-    ) => createCredential(ctx.pool, requireAuth(ctx), args.name, args.canWrite === true),
+    ) =>
+      createCredential(ctx.pool, requireAuth(ctx), args.name, {
+        canWrite: args.canWrite === true,
+        canReadDecks: args.canReadDecks === true,
+      }),
     revokeApiCredential: (_: unknown, args: { id: string }, ctx: GqlContext) =>
       revokeCredential(ctx.pool, requireAuth(ctx), args.id),
 

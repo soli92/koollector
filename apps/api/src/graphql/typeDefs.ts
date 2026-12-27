@@ -30,8 +30,8 @@ export const typeDefs = `#graphql
     acceptDeckInvite(token: String!): String!
     "Toglie l'accesso o annulla l'invito. Lo puo' fare il proprietario o chi e' invitato."
     endDeckShare(id: String!): Boolean!
-    "Credenziale per la collezione personale: in sola lettura, se canWrite non e' true."
-    createApiCredential(name: String!, canWrite: Boolean): NewApiCredential!
+    "Credenziale per la collezione personale: in sola lettura e senza mazzi, se non si chiede altro."
+    createApiCredential(name: String!, canWrite: Boolean, canReadDecks: Boolean): NewApiCredential!
     revokeApiCredential(id: String!): Boolean!
     "Elimina per sempre l'account e tutti i suoi dati."
     deleteAccount: Boolean!
@@ -141,6 +141,8 @@ export const typeDefs = `#graphql
     id: String!
     name: String!
     canWrite: Boolean!
+    "Legge anche i mazzi del titolare, dagli strumenti MCP."
+    canReadDecks: Boolean!
     expiresAt: String!
     lastUsedAt: String
     "Uso anomalo negli ultimi 7 giorni: l'ultima volta oltre il limite di frequenza."

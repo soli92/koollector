@@ -28,7 +28,7 @@ let base: string;
 
 before(async () => {
   process.env.JWT_SECRET = "test-secret";
-  for (const f of ["setup", "002-sync", "003-decks", "004-deck-shares", "005-delete-account", "006-api-tokens", "007-api-tokens-write", "008-change-source", "009-api-protection"]) {
+  for (const f of ["setup", "002-sync", "003-decks", "004-deck-shares", "005-delete-account", "006-api-tokens", "007-api-tokens-write", "008-change-source", "009-api-protection", "010-api-tokens-decks"]) {
     const sql = readFileSync(new URL(`../../../../scripts/prod-${f}.sql`, import.meta.url), "utf8");
     await admin.query(sql.replaceAll("koollector", SCHEMA));
   }
@@ -65,7 +65,7 @@ async function call(bearer: string, query: string, variables: object = {}) {
 const session = (user: string) => signToken(user).jwt;
 
 const CREATE = "mutation ($name: String!) { createApiCredential(name: $name) { id secret expiresAt } }";
-const LIST = "{ apiCredentials { id name canWrite expiresAt lastUsedAt } }";
+const LIST = "{ apiCredentials { id name canWrite canReadDecks expiresAt lastUsedAt } }";
 const CREATE_WRITER = "mutation ($name: String!) { createApiCredential(name: $name, canWrite: true) { id secret } }";
 const PUSH = "mutation ($input: PushEventsInput!) { pushEvents(input: $input) { acks { status reason } } }";
 const REVOKE = "mutation ($id: String!) { revokeApiCredential(id: $id) }";
@@ -147,7 +147,7 @@ test("elenco con ultimo uso; revocata, scaduta o inventata rispondono allo stess
   const days = (Date.parse(expiresAt) - Date.now()) / 86_400_000;
   assert.ok(days > 89 && days < 91);
   const list = async () => (await call(session(CARLA), LIST)).data.apiCredentials;
-  assert.deepEqual(await list(), [{ id, name: "Agente", canWrite: false, expiresAt, lastUsedAt: null }]);
+  assert.deepEqual(await list(), [{ id, name: "Agente", canWrite: false, canReadDecks: false, expiresAt, lastUsedAt: null }]);
   await call(secret, CARDS);
   assert.ok(Date.now() - Date.parse((await list())[0].lastUsedAt) < 5000);
 
@@ -179,6 +179,7 @@ test("il segreto non resta nel database ne' nei log, e l'impronta non si puo' ca
     `UPDATE api_tokens SET token_hash = 'x' WHERE id = '${id}'`,
     `UPDATE api_tokens SET expires_at = now() WHERE id = '${id}'`,
     `UPDATE api_tokens SET can_write = true WHERE id = '${id}'`,
+    `UPDATE api_tokens SET can_read_decks = true WHERE id = '${id}'`,
     `DELETE FROM api_tokens WHERE id = '${id}'`,
   ]) await assert.rejects(pool.query(sql), /permission denied/);
 });
@@ -400,4 +401,25 @@ test("tolto il ruolo o eliminato l'account, la credenziale non apre piu' nulla",
   assert.equal((await call(session(BRUNO), "mutation { deleteAccount }")).data.deleteAccount, true);
   assert.equal((await call(secret, CARDS)).status, 401);
   assert.equal((await admin.query("SELECT 1 FROM api_tokens WHERE owner_id = $1", [BRUNO])).rowCount, 0);
+});
+
+test("il permesso sui mazzi si chiede alla creazione e non apre i mazzi di GraphQL", async () => {
+  const user = randomUUID();
+  await admin.query("INSERT INTO users (id) VALUES ($1)", [user]);
+  // Come le credenziali nate prima di prod-010.
+  await admin.query(
+    "INSERT INTO api_tokens (owner_id, collection_id, name, token_hash, expires_at) VALUES ($1::uuid, $1::uuid, 'Vecchia', gen_random_uuid()::text, now() + interval '1 day')",
+    [user]
+  );
+  const made = await call(
+    session(user),
+    'mutation { createApiCredential(name: "Mazzi", canReadDecks: true) { secret } }'
+  );
+  const secret = made.data.createApiCredential.secret;
+  const list = (await call(session(user), LIST)).data.apiCredentials;
+  assert.deepEqual(
+    Object.fromEntries(list.map((c: any) => [c.name, [c.canWrite, c.canReadDecks]])),
+    { Vecchia: [false, false], Mazzi: [false, true] }
+  );
+  assert.ok((await call(secret, '{ pullDecks(since: "0") { cursor } }')).code);
 });

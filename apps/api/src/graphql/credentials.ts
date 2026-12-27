@@ -8,6 +8,7 @@ import { record, recordInactive } from "./audit.js";
 /**
  * Credenziali con cui un applicativo o un agente legge la collezione (docs/api/credenziali-e-contratto.md).
  * Leggono; se create con `canWrite` possono anche cambiare le quantita' con pushEvents.
+ * Con `canReadDecks` leggono anche i mazzi, ma solo dagli strumenti MCP.
  */
 export const PREFIX = "kl_";
 const DAYS = 90;
@@ -26,6 +27,7 @@ export type Credential = {
   ownerId: string;
   collectionId: string;
   canWrite: boolean;
+  canReadDecks: boolean;
 };
 
 const refused = (code: string, message: string) =>
@@ -54,7 +56,7 @@ export async function findCredential(
        last_used_at = now()
      WHERE token_hash = $1 AND revoked_at IS NULL AND expires_at > now()
      RETURNING id::text, owner_id::text AS "ownerId", collection_id::text AS "collectionId",
-       can_write AS "canWrite",
+       can_write AS "canWrite", can_read_decks AS "canReadDecks",
        (SELECT credentials_suspended FROM api_settings) AS "isSuspended",
        CASE
          WHEN day_count > ${PER_DAY} THEN
@@ -76,7 +78,7 @@ export async function createCredential(
   pool: Pool,
   userId: string,
   input: string,
-  canWrite: boolean
+  { canWrite = false, canReadDecks = false }: { canWrite?: boolean; canReadDecks?: boolean } = {}
 ) {
   const name = input.trim();
   if (!name || name.length > MAX_NAME) {
@@ -84,12 +86,12 @@ export async function createCredential(
   }
   const secret = PREFIX + randomBytes(32).toString("base64url");
   const { rows } = await pool.query<{ id: string; expires_at: Date }>(
-    `INSERT INTO api_tokens (owner_id, collection_id, name, token_hash, can_write, expires_at)
-     SELECT $1::uuid, $1::uuid, $2, $3, $4, now() + make_interval(days => ${DAYS})
+    `INSERT INTO api_tokens (owner_id, collection_id, name, token_hash, can_write, can_read_decks, expires_at)
+     SELECT $1::uuid, $1::uuid, $2, $3, $4, $5, now() + make_interval(days => ${DAYS})
      WHERE (SELECT count(*) FROM api_tokens
             WHERE owner_id = $1::uuid AND revoked_at IS NULL AND expires_at > now()) < ${MAX_ACTIVE}
      RETURNING id::text, expires_at`,
-    [userId, name, hash(secret), canWrite]
+    [userId, name, hash(secret), canWrite, canReadDecks]
   );
   if (!rows[0]) throw refused("TOO_MANY_CREDENTIALS", `Al massimo ${MAX_ACTIVE} credenziali`);
   return { id: rows[0].id, secret, expiresAt: rows[0].expires_at.toISOString() };
@@ -101,12 +103,13 @@ export async function listCredentials(pool: Pool, userId: string) {
     id: string;
     name: string;
     can_write: boolean;
+    can_read_decks: boolean;
     expires_at: Date;
     last_used_at: Date | null;
     limited_at: Date | null;
     refused_at: Date | null;
   }>(
-    `SELECT id::text, name, can_write, expires_at, last_used_at, a.limited_at, a.refused_at
+    `SELECT id::text, name, can_write, can_read_decks, expires_at, last_used_at, a.limited_at, a.refused_at
      FROM api_tokens t
      CROSS JOIN LATERAL (
        SELECT max(at) FILTER (WHERE limited > 0) AS limited_at,
@@ -127,6 +130,7 @@ export async function listCredentials(pool: Pool, userId: string) {
     id: r.id,
     name: r.name,
     canWrite: r.can_write,
+    canReadDecks: r.can_read_decks,
     expiresAt: r.expires_at.toISOString(),
     lastUsedAt: r.last_used_at?.toISOString() ?? null,
     limitedAt: r.limited_at?.toISOString() ?? null,

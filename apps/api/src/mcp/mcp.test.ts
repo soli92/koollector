@@ -57,7 +57,7 @@ function scryfall(url: URL, init?: RequestInit): Response {
 
 before(async () => {
   process.env.JWT_SECRET = "test-secret";
-  for (const f of ["setup", "002-sync", "003-decks", "004-deck-shares", "005-delete-account", "006-api-tokens", "007-api-tokens-write", "008-change-source", "009-api-protection"]) {
+  for (const f of ["setup", "002-sync", "003-decks", "004-deck-shares", "005-delete-account", "006-api-tokens", "007-api-tokens-write", "008-change-source", "009-api-protection", "010-api-tokens-decks"]) {
     const sql = readFileSync(new URL(`../../../../scripts/prod-${f}.sql`, import.meta.url), "utf8");
     await admin.query(sql.replaceAll("koollector", SCHEMA));
   }
@@ -106,8 +106,8 @@ async function connect(secret: string) {
   clients.push(client);
   return client;
 }
-async function agent(user: string, canWrite: boolean) {
-  const { id, secret } = await createCredential(pool, user, "Assistente", canWrite);
+async function agent(user: string, canWrite: boolean, canReadDecks = false) {
+  const { id, secret } = await createCredential(pool, user, "Assistente", { canWrite, canReadDecks });
   secrets.push(secret);
   const client = await connect(secret);
   const call = async (name: string, args: object = {}) => {
@@ -122,7 +122,7 @@ const rows = async (user: string) =>
 
 test("senza credenziale, con una sessione dell'app o con una revocata non si entra", async () => {
   const user = await newUser();
-  const { id, secret } = await createCredential(pool, user, "X", true);
+  const { id, secret } = await createCredential(pool, user, "X", { canWrite: true });
   secrets.push(secret);
   await revokeCredential(pool, user, id);
   for (const bearer of [null, `kl_${"x".repeat(43)}`, signToken(user).jwt, secret]) {
@@ -345,4 +345,80 @@ test("un guasto non rivela dettagli e nessun segreto finisce nei log", async () 
   assert.equal(r.text, "Errore interno: riprovare tra poco");
   assert.ok(logged.some((l) => l.startsWith("mcp:")));
   for (const s of secrets) assert.ok(!logged.join("\n").includes(s));
+});
+
+/** Righe: stampa, copie, carta, tipo. Gli stessi casi di apps/mobile/src/decks/ownership.test.ts. */
+type DeckRow = [string, number, string | null, string?];
+const saveDeck = (user: string, id: string, cards: DeckRow[] | null, more: object = {}) =>
+  admin.query("INSERT INTO decks (owner_id, id, data, updated_at) VALUES ($1, $2, $3, now())", [
+    user,
+    id,
+    cards &&
+      JSON.stringify({
+        id, nome: `Mazzo ${id}`, commander: { nome: "Capo", cardId: cards[0][0] }, ci: ["U"], tot: 100, intro: "TESTO LUNGO",
+        lista: cards.map(([cardId, quantita]) => ({ nome: cardId, quantita, sezione: "Magie", cardId })),
+        carte: Object.fromEntries(cards.map(([c, , oracleId, tipo = ""]) => [c, { oracleId, tipo, img: "IMMAGINE" }])),
+        ...more,
+      }),
+  ]);
+
+test("senza il permesso sui mazzi gli strumenti non ci sono", async () => {
+  const user = await newUser();
+  await saveDeck(user, "m1", [["ring", 1, "ring"]]);
+  const { client, call } = await agent(user, true);
+  const names = (await client.listTools()).tools.map((t) => t.name);
+  assert.ok(!names.includes("list_decks") && !names.includes("get_deck"));
+  for (const [tool, args] of [["list_decks", {}], ["get_deck", { deck_id: "m1" }]] as const) {
+    const r = await call(tool, args).catch((e: Error) => ({ isError: true, text: e.message }));
+    assert.ok(r.isError && !r.text.includes("Mazzo m1"));
+  }
+});
+
+test("si vedono solo i propri mazzi, non quelli rimossi, di altri o condivisi", async () => {
+  const [anna, bruno] = [await newUser(), await newUser()];
+  await saveDeck(anna, "m1", [["ring", 1, "ring"]]);
+  await saveDeck(anna, "tolto", null);
+  await saveDeck(bruno, "b1", [["elf", 1, "elf"]]);
+  await admin.query(
+    "INSERT INTO deck_shares (owner_id, deck_id, token_hash, expires_at, member_id, accepted_at) VALUES ($1, 'b1', gen_random_uuid()::text, now() + interval '1 day', $2, now())",
+    [bruno, anna]
+  );
+  const { client, call } = await agent(anna, false, true);
+  const { decks } = (await call("list_decks")).data;
+  assert.equal(decks.length, 1);
+  const { updated_at, ...deck } = decks[0];
+  assert.ok(updated_at);
+  assert.deepEqual(deck, { deck_id: "m1", name: "Mazzo m1", commander: "Capo", color_identity: ["U"], total_cards: 100 });
+  for (const deck_id of ["b1", "tolto", "inventato"]) {
+    const r = await call("get_deck", { deck_id });
+    assert.ok(r.isError);
+    assert.match(r.text, /non trovato/);
+  }
+  assert.ok((await client.listTools()).tools.every((t) => t.annotations?.readOnlyHint));
+});
+
+test("le carte mancanti sono quelle dell'app: ogni stampa vale, le terre base non mancano", async () => {
+  const user = await newUser();
+  await add(user, BOLT_M10, "Lightning Bolt", 2, { oracleId: BOLT });
+  await add(user, BOLT, "Lightning Bolt", 4);
+  await add(user, ELF, "Llanowar Elves", 2);
+  const RING = "6ad8011d-3471-4369-9d68-b264cc027487", ISLAND = "b2c6aa39-2d2a-459c-a555-fb48ba993373";
+  await saveDeck(user, "m1", [
+    ["bolt-lea", 3, BOLT], ["elf-1", 2, ELF], ["elf-2", 1, ELF], ["ring", 1, RING],
+    ["isl", 7, ISLAND, "Basic Land \u2014 Island"], ["boh", 1, null],
+  ]);
+  await saveDeck(user, "rotto", [["ring", 1, RING]], { lista: "no" });
+  const { call } = await agent(user, false, true);
+  const all = (await call("get_deck", { deck_id: "m1" })).data;
+  assert.deepEqual(
+    all.cards.map((c: any) => [c.name, c.quantity, c.owned, c.missing]),
+    [["bolt-lea", 3, 6, 0], ["elf-1", 3, 2, 1], ["ring", 1, 0, 1], ["isl", 7, 0, 0], ["boh", 1, null, null]]
+  );
+  assert.deepEqual([all.total_cards, all.missing_copies, all.unrecognized], [15, 2, ["boh"]]);
+  assert.ok(!/TESTO|IMMAGINE/.test(JSON.stringify(all)));
+  const missing = (await call("get_deck", { deck_id: "m1", missing_only: true })).data;
+  assert.deepEqual(missing.cards.map((c: any) => c.name), ["elf-1", "ring"]);
+  // Un mazzo illeggibile non ferma gli altri.
+  assert.match((await call("get_deck", { deck_id: "rotto" })).text, /formato/);
+  assert.equal((await call("list_decks")).data.decks.length, 2);
 });

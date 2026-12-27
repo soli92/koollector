@@ -710,8 +710,8 @@ export const en: Record<string, string> = {
   "«{0}» non potrà più usare la tua collezione.":
     "“{0}” will no longer be able to use your collection.",
   Revoca: "Revoke",
-  "Puoi permettere a un programma o a un assistente di leggere la tua collezione e, se vuoi, di modificarla. Non vede mai mazzi, partite, nome o email.":
-    "You can let a program or an assistant read your collection and, if you want, change it. It never sees your decks, games, name or email.",
+  "Puoi permettere a un programma o a un assistente di leggere la tua collezione e, se vuoi, di modificarla. Vede i mazzi solo se lo permetti, mai partite, nome o email.":
+    "You can let a program or an assistant read your collection and, if you want, change it. It sees your decks only if you allow it, and never your games, name or email.",
   "Ogni accesso dura 90 giorni e puoi revocarlo quando vuoi.":
     "Each access lasts 90 days and you can revoke it at any time.",
   "Copia il codice adesso": "Copy the code now",
@@ -744,6 +744,13 @@ export const en: Record<string, string> = {
   "Potrà aggiungere carte, cambiare le quantità e togliere carte. Dallo solo a persone o programmi di cui ti fidi.":
     "It will be able to add cards, change quantities and remove cards. Only give it to people or programs you trust.",
   "legge e modifica": "can read and change",
+  "legge i mazzi": "can read decks",
+  "I tuoi mazzi": "Your decks",
+  "Non li vede": "Hidden",
+  "Li legge": "Can read them",
+  "Può anche leggere i tuoi mazzi.": "It can also read your decks.",
+  "Vedrà nomi, carte e carte mancanti di tutti i tuoi mazzi, senza poterli modificare. I mazzi che altri condividono con te restano esclusi.":
+    "It will see the names, cards and missing cards of all your decks, without being able to change them. Decks that others share with you stay hidden.",
   "solo lettura": "read only",
   Modifiche: "Changes",
   "Modifiche alla collezione": "Collection changes",

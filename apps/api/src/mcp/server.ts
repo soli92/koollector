@@ -21,6 +21,7 @@ import {
   type McpContext,
   type Step,
 } from "./collection.js";
+import { listDecks, readDeck } from "./decks.js";
 import type { Card } from "./scryfall.js";
 
 const PAGE = 100;
@@ -104,6 +105,34 @@ function buildServer(ctx: McpContext): McpServer {
         };
       })
   );
+
+  if (credential.canReadDecks) {
+    server.registerTool(
+      "list_decks",
+      {
+        title: "Elenco dei mazzi",
+        description: "I mazzi della persona, con comandante e colori. Non comprende quelli che altri condividono con lei.",
+        inputSchema: z.object({}),
+        annotations: { readOnlyHint: true, openWorldHint: false },
+      },
+      () => answer("list_decks", () => listDecks(ctx))
+    );
+    server.registerTool(
+      "get_deck",
+      {
+        title: "Un mazzo e le carte che mancano",
+        description:
+          "Le carte di un mazzo, con copie possedute e mancanti. Vale ogni stampa; le terre base non mancano mai. Una copia usata in piu' mazzi risulta posseduta in ognuno.",
+        inputSchema: z.object({
+          deck_id: z.string().min(1).max(200).describe("Da list_decks"),
+          missing_only: z.boolean().optional().describe("Solo le carte che mancano"),
+        }),
+        annotations: { readOnlyHint: true, openWorldHint: false },
+      },
+      ({ deck_id, missing_only = false }) =>
+        answer("get_deck", () => readDeck(ctx, deck_id, missing_only))
+    );
+  }
 
   server.registerTool(
     "collection_changes",
