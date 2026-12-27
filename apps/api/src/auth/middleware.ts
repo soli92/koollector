@@ -1,17 +1,31 @@
-import type { Request, Response, NextFunction } from "express";
+import type { RequestHandler } from "express";
+import type { Pool } from "pg";
+
+import { findCredential, PREFIX, type Credential } from "../graphql/credentials.js";
 import { verifyToken } from "./jwt.js";
 
 declare global {
   namespace Express {
     interface Request {
       actorUserId?: string;
+      /** Al posto di actorUserId, per chi entra con una credenziale. */
+      credential?: Credential;
     }
   }
 }
 
-export function authMiddleware(req: Request, _res: Response, next: NextFunction): void {
+export const authMiddleware = (pool: Pool): RequestHandler => async (req, res, next) => {
   const header = req.headers.authorization;
-  if (header?.startsWith("Bearer ")) {
+  if (header?.startsWith(`Bearer ${PREFIX}`)) {
+    const found = await findCredential(pool, header.slice(7));
+    if (found?.retryAfter) {
+      res.status(429).set("Retry-After", String(found.retryAfter)).json({
+        errors: [{ message: "Troppe richieste", extensions: { code: "RATE_LIMITED" } }],
+      });
+      return;
+    }
+    if (found) req.credential = { ownerId: found.ownerId, collectionId: found.collectionId };
+  } else if (header?.startsWith("Bearer ")) {
     try {
       const payload = verifyToken(header.slice(7));
       req.actorUserId = payload.sub;
@@ -20,7 +34,7 @@ export function authMiddleware(req: Request, _res: Response, next: NextFunction)
     }
   }
   next();
-}
+};
 
 export function actorFromWsParams(connectionParams: unknown): string | null {
   if (typeof connectionParams !== "object" || connectionParams === null) return null;

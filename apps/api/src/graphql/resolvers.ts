@@ -12,14 +12,27 @@ import {
   sharedDeck,
   sharedDecks,
 } from "./shares.js";
+import {
+  collectionCards,
+  createCredential,
+  listCredentials,
+  revokeCredential,
+  type Credential,
+} from "./credentials.js";
 import { forbidden, isUuid, requireCollectionAccess } from "./access.js";
 
-export type GqlContext = { pool: Pool; actorUserId: string | null };
+export type GqlContext = { pool: Pool; actorUserId: string | null; credential?: Credential };
 
 const unauthenticated = () =>
   new GraphQLError("Unauthenticated", { extensions: { code: "UNAUTHENTICATED" } });
 
+/** Serve una sessione dell'app: con una credenziale si legge la collezione e nient'altro. */
 function requireAuth(ctx: GqlContext): string {
+  if (ctx.credential) {
+    throw new GraphQLError("Operazione vietata a una credenziale", {
+      extensions: { code: "FORBIDDEN" },
+    });
+  }
   if (!ctx.actorUserId) throw unauthenticated();
   return ctx.actorUserId;
 }
@@ -62,6 +75,14 @@ export const resolvers = {
       sharedDecks(ctx.pool, requireAuth(ctx)),
     sharedDeck: (_: unknown, args: { id: string }, ctx: GqlContext) =>
       sharedDeck(ctx.pool, requireAuth(ctx), args.id),
+
+    apiCredentials: (_: unknown, __: unknown, ctx: GqlContext) =>
+      listCredentials(ctx.pool, requireAuth(ctx)),
+    collectionCards: (_: unknown, args: { after?: string | null }, ctx: GqlContext) => {
+      if (ctx.credential) return collectionCards(ctx.pool, ctx.credential, args.after);
+      const userId = requireAuth(ctx);
+      return collectionCards(ctx.pool, { ownerId: userId, collectionId: userId }, args.after);
+    },
 
     health: async (_: unknown, __: unknown, ctx: GqlContext) => {
       await ctx.pool.query("SELECT 1");
@@ -140,6 +161,11 @@ export const resolvers = {
       acceptDeckInvite(ctx.pool, requireAuth(ctx), args.token),
     endDeckShare: (_: unknown, args: { id: string }, ctx: GqlContext) =>
       endDeckShare(ctx.pool, requireAuth(ctx), args.id),
+
+    createApiCredential: (_: unknown, args: { name: string }, ctx: GqlContext) =>
+      createCredential(ctx.pool, requireAuth(ctx), args.name),
+    revokeApiCredential: (_: unknown, args: { id: string }, ctx: GqlContext) =>
+      revokeCredential(ctx.pool, requireAuth(ctx), args.id),
 
     deleteAccount: async (_: unknown, __: unknown, ctx: GqlContext) => {
       // Ripetere la richiesta dopo una risposta persa non e' un errore: l'account non c'e' piu'.

@@ -1,6 +1,6 @@
 import { page, publisher } from "./page.js";
 
-const UPDATED = { it: "24 dicembre 2026", en: "24 December 2026" };
+const UPDATED = { it: "27 dicembre 2026", en: "27 December 2026" };
 const ML_KIT = "https://developers.google.com/ml-kit/android-data-disclosure";
 
 /** Le due pagine chieste dagli store. Restano spente finche' mancano titolare e contatto. */
@@ -24,6 +24,7 @@ export const privacyPage = page({
 <p>Non c'è pubblicità, non ci sono strumenti di profilazione e i dati non si vendono.</p>
 <h2>Chi vede i tuoi dati</h2>
 <p>Nell'app, solo tu. Se condividi un mazzo, la persona invitata vede il mazzo e il nome del tuo account, non l'email né la collezione. Se accetti un invito, chi ti ha invitato vede il tuo nome.</p>
+<p>Se crei un accesso alla collezione per un programma o un assistente, chi ha il codice legge le tue carte: non mazzi, nome o email. Dura 90 giorni e puoi revocarlo dall'app. Conserviamo il nome che gli dai e la data dell'ultimo uso, non il codice.</p>
 <h2>Dati che restano sul telefono</h2>
 <p>Una copia di collezione e mazzi, per usarli senza rete. Le foto della scansione si leggono sul telefono e poi si cancellano: non le riceviamo. La lettura usa ML Kit di Google, che può inviare a Google <a href="${ML_KIT}">dati tecnici sul funzionamento della libreria</a>.</p>
 <h2>Servizi esterni</h2>
@@ -49,6 +50,7 @@ export const privacyPage = page({
 <p>There are no ads and no profiling tools, and your data is not sold.</p>
 <h2>Who can see your data</h2>
 <p>In the app, only you. If you share a deck, the person you invite sees the deck and your account name, not your email or your collection. If you accept an invite, the person who invited you sees your name.</p>
+<p>If you create a collection access for a program or an assistant, whoever has the code can read your cards, but not your decks, name or email. It lasts 90 days and you can revoke it in the app. We keep the name you give it and the date it was last used, not the code.</p>
 <h2>Data that stays on your phone</h2>
 <p>A copy of your collection and decks, for offline use. Scan photos are read on the phone and then deleted: we never receive them. Reading uses Google's ML Kit, which may send Google <a href="${ML_KIT}">technical data about how the library works</a>.</p>
 <h2>External services</h2>

@@ -13,7 +13,7 @@ import { deleteAccountPage, privacyPage } from "./legal-pages.js";
 import { buildAuthRouter } from "./routes/auth.js";
 
 const requireSession: RequestHandler = (req, res, next) => {
-  if (req.actorUserId) return next();
+  if (req.actorUserId || req.credential) return next();
   res.status(401).json({
     errors: [{ message: "Unauthenticated", extensions: { code: "UNAUTHENTICATED" } }],
   });
@@ -74,11 +74,15 @@ export function createPublicApp(pool: Pool): Express {
   // La sessione si controlla prima di leggere il corpo della richiesta.
   app.use(
     "/graphql",
-    authMiddleware,
+    authMiddleware(pool),
     requireSession,
     express.json({ limit: "1mb" }),
     expressMiddleware(apollo, {
-      context: async ({ req }) => ({ pool, actorUserId: req.actorUserId ?? null }),
+      context: async ({ req }) => ({
+        pool,
+        actorUserId: req.actorUserId ?? null,
+        credential: req.credential,
+      }),
     })
   );
 

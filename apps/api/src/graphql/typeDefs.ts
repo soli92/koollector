@@ -13,6 +13,10 @@ export const typeDefs = `#graphql
     sharedDecks: [SharedDeck!]!
     "null: non condiviso con l'utente, o non piu'."
     sharedDeck(id: String!): SharedDeckContent
+    "Le credenziali dell'utente, senza il segreto."
+    apiCredentials: [ApiCredential!]!
+    "Le carte possedute adesso. L'unica lettura permessa a una credenziale. after: nextAfter della pagina prima."
+    collectionCards(after: String): CollectionCards!
   }
 
   type Mutation {
@@ -24,6 +28,9 @@ export const typeDefs = `#graphql
     acceptDeckInvite(token: String!): String!
     "Toglie l'accesso o annulla l'invito. Lo puo' fare il proprietario o chi e' invitato."
     endDeckShare(id: String!): Boolean!
+    "Credenziale in sola lettura per la collezione personale."
+    createApiCredential(name: String!): NewApiCredential!
+    revokeApiCredential(id: String!): Boolean!
     "Elimina per sempre l'account e tutti i suoi dati."
     deleteAccount: Boolean!
   }
@@ -119,6 +126,40 @@ export const typeDefs = `#graphql
   type NewDeckInvite {
     token: String!
     expiresAt: String!
+  }
+
+  type NewApiCredential {
+    id: String!
+    "Si puo' leggere solo qui, alla creazione."
+    secret: String!
+    expiresAt: String!
+  }
+
+  type ApiCredential {
+    id: String!
+    name: String!
+    expiresAt: String!
+    lastUsedAt: String
+  }
+
+  type CollectionCards {
+    "Cambia a ogni modifica: se e' diversa tra due pagine, ricominciare."
+    version: String!
+    "null: ultima pagina."
+    nextAfter: String
+    cards: [CollectionCard!]!
+  }
+
+  type CollectionCard {
+    "ID Scryfall della stampa; uguale a oracleId se l'edizione non e' nota."
+    cardId: String!
+    oracleId: String!
+    name: String!
+    quantity: Int!
+    setCode: String
+    collectorNumber: String
+    lang: String
+    updatedAt: String
   }
 
   "Nei tipi qui sotto un nome null e' una persona che non ha un nome da mostrare."

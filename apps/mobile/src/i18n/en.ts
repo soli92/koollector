@@ -699,4 +699,29 @@ export const en: Record<string, string> = {
   "Salva lo storico in un file": "Save history to a file",
   "Lo storico resta solo su questo dispositivo. Salvalo in un file prima di disinstallare l’app o cambiare telefono.":
     "Your history stays on this device only. Save it to a file before uninstalling the app or changing phones.",
+  "Accessi alla collezione": "Collection access",
+  "Hai già 10 accessi. Revocane qualcuno e riprova.":
+    "You already have 10 accesses. Revoke one and try again.",
+  "Revocare l’accesso?": "Revoke access?",
+  "«{0}» non potrà più leggere la tua collezione.":
+    "“{0}” will no longer be able to read your collection.",
+  Revoca: "Revoke",
+  "Puoi permettere a un programma o a un assistente di leggere le carte della tua collezione. Non può cambiarle e non vede mazzi, partite, nome o email.":
+    "You can let a program or an assistant read the cards in your collection. It can’t change them, and it can’t see your decks, games, name or email.",
+  "Ogni accesso dura 90 giorni e puoi revocarlo quando vuoi.":
+    "Each access lasts 90 days and you can revoke it at any time.",
+  "Copia il codice adesso": "Copy the code now",
+  "Non lo vedrai più. Chi lo ha può leggere la tua collezione: non mandarlo in chat e non pubblicarlo.":
+    "You won’t see it again. Anyone who has it can read your collection: don’t send it in a chat or publish it.",
+  Copiato: "Copied",
+  "Copia il codice": "Copy code",
+  "Ho finito": "Done",
+  "A chi serve": "Who is it for",
+  "Per esempio: il mio assistente": "For example: my assistant",
+  "Crea un accesso": "Create access",
+  "Controllo gli accessi…": "Checking accesses…",
+  "Accessi creati": "Accesses",
+  "Scaduto il {0}": "Expired on {0}",
+  "ultimo uso il {0}": "last used on {0}",
+  "mai usato": "never used",
 };

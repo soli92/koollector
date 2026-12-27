@@ -1,8 +1,21 @@
 # Credenziali e contratto dell'API
 
 Decisioni che guidano l'apertura dell'API ad altri applicativi e ad agenti (EP-035, dalla versione
-1.5.0). **Oggi niente di quanto è scritto qui sotto è attivo**, salvo la sezione «Punto di partenza»: le
-sole credenziali accettate sono quelle dell'app.
+1.5.0). **Oggi esiste solo la sola lettura**, descritta nella sezione qui sotto. Ambito `write`, collezioni
+condivise, scritture e MCP sono decisi ma non attivi.
+
+## Sola lettura: che cosa c'è
+
+- L'utente crea e revoca le credenziali nell'app, da Profilo › Accessi alla collezione. Al massimo 10 attive.
+- Ognuna legge la sola collezione personale di chi l'ha creata, per 90 giorni.
+- L'unica operazione permessa, oltre a `health`, è `collectionCards(after)`. Tutte le altre rispondono
+  `FORBIDDEN`: una credenziale non è mai trattata come una sessione, quindi anche un'operazione aggiunta in
+  futuro nasce vietata. Un test le prova tutte.
+- `collectionCards` restituisce le carte possedute adesso, 500 righe per pagina. Si ripete con `after` uguale a
+  `nextAfter` finché è `null`. Se `version` cambia tra due pagine, si ricomincia dalla prima.
+- Tra più modifiche della stessa carta vale quella che terrebbe l'app: `updatedAt` più recente; a parità, la
+  prima arrivata.
+- Codice: `apps/api/src/graphql/credentials.ts`; tabella: `scripts/prod-006-api-tokens.sql`.
 
 Ogni decisione ha uno stato: **confermata**, se l'ha approvata il titolare del prodotto (2026-12-24, domande in
 `management/questions.md` della factory); **tecnica**, se è una scelta di progetto.
@@ -15,7 +28,7 @@ Ogni decisione ha uno stato: **confermata**, se l'ha approvata il titolare del p
 | Senza sessione | HTTP 401, codice `UNAUTHENTICATED`, prima di leggere il corpo | `public-app.ts` |
 | Permessi | ruolo per collezione: `owner` e `member` scrivono, `viewer` legge | `graphql/access.ts` |
 | Collezione altrui o inesistente | stesso errore, `FORBIDDEN`, per non rivelare quali ID esistono | `graphql/access.ts` |
-| Operazioni | `health`, `pullChanges`, `createCollection`, `pushEvents` | `graphql/typeDefs.ts` |
+| Operazioni di sincronizzazione | `health`, `pullChanges`, `createCollection`, `pushEvents` | `graphql/typeDefs.ts` |
 | Limiti | 500 eventi per richiesta, 1 MB di corpo, 300 token GraphQL, 200 variazioni per pagina | `public-app.ts`, `resolvers.ts` |
 | Introspezione | spenta: il contratto si legge in questa cartella | `public-app.ts` |
 | Database | il ruolo `koollector_api` non può cancellare né riscrivere le modifiche | `scripts/prod-002-sync.sql` |
@@ -96,8 +109,8 @@ rispettano.
 | Se Vercel si satura | si sospendono prima le credenziali di terzi, mai l'app | confermata, Q_034 |
 | Altri limiti | quelli del punto di partenza, uguali per app e credenziali | tecnica |
 
-Il conteggio non può stare solo in memoria: su Vercel ogni istanza ha la propria. Come tenerlo si decide
-in TSK-657. La lettura dello stato corrente della collezione si decide in TSK-655.
+Il conteggio sta nella riga della credenziale, non in memoria: su Vercel ogni istanza ha la propria. Minuti e
+giorni sono quelli dell'orologio (UTC), quindi a cavallo di due minuti possono passare fino a 120 richieste.
 
 ## Dove tenere il segreto
 

@@ -1,6 +1,6 @@
 # Postgres locale per Koollector API.
 # Avvio: docker compose up -d
-# Init: scripts/db-init.sql + scripts/migrate-001-auth.sql + scripts/migrate-002-collection-roles.sql + scripts/migrate-003-decks.sql + scripts/migrate-004-deck-shares.sql + scripts/migrate-005-delete-account.sql + (opz.) scripts/seed-dev.sql montati al primo bootstrap del volume.
+# Init: scripts/db-init.sql + scripts/migrate-001-auth.sql + scripts/migrate-002-collection-roles.sql + scripts/migrate-003-decks.sql + scripts/migrate-004-deck-shares.sql + scripts/migrate-005-delete-account.sql + scripts/migrate-006-api-tokens.sql + (opz.) scripts/seed-dev.sql montati al primo bootstrap del volume.
 
 services:
   postgres:
@@ -19,6 +19,7 @@ services:
       - ./scripts/migrate-003-decks.sql:/docker-entrypoint-initdb.d/04-migrate-003-decks.sql:ro
       - ./scripts/migrate-004-deck-shares.sql:/docker-entrypoint-initdb.d/05-migrate-004-deck-shares.sql:ro
       - ./scripts/migrate-005-delete-account.sql:/docker-entrypoint-initdb.d/06-migrate-005-delete-account.sql:ro
+      - ./scripts/migrate-006-api-tokens.sql:/docker-entrypoint-initdb.d/06b-migrate-006-api-tokens.sql:ro
       - ./scripts/seed-dev.sql:/docker-entrypoint-initdb.d/06-seed.sql:ro
 
 volumes:
