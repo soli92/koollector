@@ -24,7 +24,7 @@ export const authMiddleware = (pool: Pool): RequestHandler => async (req, res, n
       });
       return;
     }
-    if (found) req.credential = { ownerId: found.ownerId, collectionId: found.collectionId };
+    req.credential = found ?? undefined;
   } else if (header?.startsWith("Bearer ")) {
     try {
       const payload = verifyToken(header.slice(7));

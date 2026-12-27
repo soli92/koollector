@@ -19,6 +19,7 @@ import {
   revokeCredential,
   type Credential,
 } from "./credentials.js";
+import { invalidEvent, requireWritable } from "./events.js";
 import { forbidden, isUuid, requireCollectionAccess } from "./access.js";
 
 export type GqlContext = { pool: Pool; actorUserId: string | null; credential?: Credential };
@@ -26,7 +27,7 @@ export type GqlContext = { pool: Pool; actorUserId: string | null; credential?: 
 const unauthenticated = () =>
   new GraphQLError("Unauthenticated", { extensions: { code: "UNAUTHENTICATED" } });
 
-/** Serve una sessione dell'app: con una credenziale si legge la collezione e nient'altro. */
+/** Serve una sessione dell'app: una credenziale puo' solo leggere la collezione e, se ne ha il permesso, pushEvents. */
 function requireAuth(ctx: GqlContext): string {
   if (ctx.credential) {
     throw new GraphQLError("Operazione vietata a una credenziale", {
@@ -162,8 +163,11 @@ export const resolvers = {
     endDeckShare: (_: unknown, args: { id: string }, ctx: GqlContext) =>
       endDeckShare(ctx.pool, requireAuth(ctx), args.id),
 
-    createApiCredential: (_: unknown, args: { name: string }, ctx: GqlContext) =>
-      createCredential(ctx.pool, requireAuth(ctx), args.name),
+    createApiCredential: (
+      _: unknown,
+      args: { name: string; canWrite?: boolean | null },
+      ctx: GqlContext
+    ) => createCredential(ctx.pool, requireAuth(ctx), args.name, args.canWrite === true),
     revokeApiCredential: (_: unknown, args: { id: string }, ctx: GqlContext) =>
       revokeCredential(ctx.pool, requireAuth(ctx), args.id),
 
@@ -225,14 +229,18 @@ export const resolvers = {
       args: { input: { deviceId: string; events: PushEventInput[] } },
       ctx: GqlContext
     ) => {
-      const actorUserId = requireAuth(ctx);
-      const { deviceId, events } = args.input;
+      const { events } = args.input;
+      const collectionIds = events.map((ev) => ev.collectionId);
+      const actorUserId = ctx.credential
+        ? requireWritable(ctx.credential, collectionIds)
+        : requireAuth(ctx);
+      // Per una credenziale il dispositivo e' lei stessa: cosi' il registro dice chi ha scritto.
+      const deviceId = ctx.credential?.id ?? args.input.deviceId;
       if (events.length > MAX_EVENTS) {
         throw new GraphQLError(`Al massimo ${MAX_EVENTS} eventi per richiesta`, {
           extensions: { code: "BAD_USER_INPUT" },
         });
       }
-      const collectionIds = events.map((ev) => ev.collectionId);
       const acks: { eventId: string; status: string; reason?: string }[] = [];
 
       const client = await ctx.pool.connect();
@@ -246,6 +254,11 @@ export const resolvers = {
         await client.query("SELECT pg_advisory_xact_lock($1)", [CHANGES_LOCK]);
 
         for (const ev of events) {
+          const reason = invalidEvent(ev, !!ctx.credential);
+          if (reason) {
+            acks.push({ eventId: ev.eventId, status: "FAILED", reason });
+            continue;
+          }
           // Senza SAVEPOINT un evento non valido annulla l'intera transazione,
           // compresi gli eventi gia' confermati nella risposta.
           await client.query("SAVEPOINT ev");

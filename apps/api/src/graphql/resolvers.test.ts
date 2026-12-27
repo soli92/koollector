@@ -66,17 +66,27 @@ const create = (user: string | null, id: string, name = "Nuova") =>
     { id, name }
   );
 
-const event = (collectionId: string, over: object = {}) => ({
-  eventId: randomUUID(),
-  collectionId,
-  entityType: "owned_cards",
-  entityId: randomUUID(),
-  op: "UPSERT",
-  payload: { quantity: 1 },
-  clientTs: new Date().toISOString(),
-  actorUserId: ANNA,
-  ...over,
-});
+/** Una carta come la invia l'app. `over.payload` cambia i singoli campi. */
+const event = (collectionId: string, over: { payload?: object; [key: string]: unknown } = {}) => {
+  const entityId = (over.entityId as string) ?? randomUUID();
+  return {
+    eventId: randomUUID(),
+    collectionId,
+    entityType: "owned_cards",
+    entityId,
+    op: "UPSERT",
+    clientTs: new Date().toISOString(),
+    actorUserId: ANNA,
+    ...over,
+    payload: {
+      cardId: entityId,
+      name: "Carta",
+      quantity: 1,
+      updatedAt: new Date().toISOString(),
+      ...over.payload,
+    },
+  };
+};
 
 async function count(collectionId: string): Promise<number> {
   const { rows } = await pool.query(
@@ -161,7 +171,7 @@ test("un evento non valido non annulla gli altri: ACKED significa salvato", asyn
   assert.equal(await count(DEMO), n + 2);
 
   // L'evento rifiutato non resta registrato: corretto e rinviato, viene salvato.
-  const retry = await push(ANNA, [{ ...bad, entityId: randomUUID() }]);
+  const retry = await push(ANNA, [event(DEMO, { eventId: bad.eventId })]);
   const [ack] = retry.data.pushEvents.acks;
   assert.deepEqual([ack.eventId, ack.status, ack.reason], [bad.eventId, "ACKED", null]);
   assert.equal(await count(DEMO), n + 3);
@@ -173,10 +183,10 @@ test("un errore del database non conferma nessun evento", async (t) => {
     CREATE FUNCTION guasto() RETURNS trigger LANGUAGE plpgsql AS
       $$ BEGIN RAISE EXCEPTION 'guasto' USING ERRCODE = '53100'; END $$;
     CREATE TRIGGER guasto BEFORE INSERT ON changes FOR EACH ROW
-      WHEN (NEW.op = 'GUASTO') EXECUTE FUNCTION guasto();`);
+      WHEN (NEW.payload ->> 'name' = 'GUASTO') EXECUTE FUNCTION guasto();`);
   t.after(() => pool.query("DROP FUNCTION guasto CASCADE"));
 
-  const res = await push(ANNA, [event(DEMO), event(DEMO, { op: "GUASTO" })]);
+  const res = await push(ANNA, [event(DEMO), event(DEMO, { payload: { name: "GUASTO" } })]);
   assert.equal(res.data, null);
   assert.equal(res.message, "guasto");
   assert.equal(await count(DEMO), n);
@@ -193,13 +203,14 @@ test("un secondo invio e' confermato una volta sola; un eventId altrui no", asyn
   assert.equal(stolen.data.pushEvents.acks[0].status, "FAILED");
 });
 
-test("il payload torna com'era, anche se e' una lista o un testo", async () => {
+test("il payload torna com'era, anche senza oracleId o con campi nuovi", async () => {
   const id = randomUUID();
   await create(ANNA, id);
-  const payloads = [{ a: 1 }, [1, { b: 2 }], "testo", null];
-  await push(ANNA, payloads.map((payload) => event(id, { payload })));
+  // Senza oracleId: app 1.1.0. Il campo sconosciuto e' di una versione futura.
+  const events = [event(id), event(id, { payload: { quantity: 0, printedName: null, nuovo: [1, { b: 2 }] } })];
+  await push(ANNA, events);
   const { data } = await pull(ANNA, [id]);
-  assert.deepEqual(data.pullChanges.changes.map((c: any) => c.payload), payloads);
+  assert.deepEqual(data.pullChanges.changes.map((c: any) => c.payload), events.map((e) => e.payload));
 });
 
 test("le modifiche arrivano nell'ordine in cui sono state salvate, a cavallo di 999 e 1000", async () => {
@@ -221,11 +232,11 @@ test("due scritture contemporanee: chi scarica nel mezzo non perde nessuna modif
     CREATE FUNCTION lento() RETURNS trigger LANGUAGE plpgsql AS
       $$ BEGIN PERFORM pg_sleep(0.5); RETURN NEW; END $$;
     CREATE TRIGGER lento BEFORE INSERT ON changes FOR EACH ROW
-      WHEN (NEW.op = 'LENTO') EXECUTE FUNCTION lento();`);
+      WHEN (NEW.payload ->> 'name' = 'LENTO') EXECUTE FUNCTION lento();`);
   t.after(() => pool.query("DROP FUNCTION lento CASCADE"));
   const id = randomUUID();
   await create(ANNA, id);
-  const slow = event(id, { op: "LENTO" });
+  const slow = event(id, { payload: { name: "LENTO" } });
   const fast = event(id);
 
   const slowPush = push(ANNA, [slow]); // prende il cursore piu' basso, ma finisce dopo

@@ -35,6 +35,7 @@ before(async () => {
     "prod-004-deck-shares.sql",
     "prod-005-delete-account.sql",
     "prod-006-api-tokens.sql",
+    "prod-007-api-tokens-write.sql",
   ]) {
     const sql = readFileSync(new URL(`../../../scripts/${f}`, import.meta.url), "utf8");
     await admin.query(sql.replaceAll("koollector", SCHEMA));
@@ -70,17 +71,27 @@ async function gql(user: string | null, query: string, input?: object) {
 const CREATE = "mutation ($input: CreateCollectionInput!) { createCollection(input: $input) { id } }";
 const PUSH = "mutation ($input: PushEventsInput!) { pushEvents(input: $input) { acks { status reason } } }";
 const PULL = "query ($input: PullChangesInput!) { pullChanges(input: $input) { changes { payload } } }";
-const event = (collectionId: string, over: object = {}) => ({
-  eventId: randomUUID(),
-  collectionId,
-  entityType: "owned_cards",
-  entityId: randomUUID(),
-  op: "UPSERT",
-  payload: { quantity: 2 },
-  clientTs: "2026",
-  actorUserId: ANNA,
-  ...over,
-});
+/** Una carta come la invia l'app. `over.payload` cambia i singoli campi. */
+const event = (collectionId: string, over: { payload?: object; [key: string]: unknown } = {}) => {
+  const entityId = (over.entityId as string) ?? randomUUID();
+  return {
+    eventId: randomUUID(),
+    collectionId,
+    entityType: "owned_cards",
+    entityId,
+    op: "UPSERT",
+    clientTs: new Date().toISOString(),
+    actorUserId: ANNA,
+    ...over,
+    payload: {
+      cardId: entityId,
+      name: "Carta",
+      quantity: 1,
+      updatedAt: new Date().toISOString(),
+      ...over.payload,
+    },
+  };
+};
 
 test("senza una sessione valida /graphql risponde 401, qualunque sia la richiesta", async () => {
   assert.equal((await gql(null, "{ health }")).status, 401);
@@ -103,7 +114,7 @@ test("col ruolo online: creare, inviare e scaricare funziona, e solo per i membr
   const { acks } = (await gql(ANNA, PUSH, { deviceId, events })).body.data.pushEvents;
   assert.deepEqual(acks.map((a: any) => a.status), ["ACKED", "ACKED", "FAILED"]);
   assert.equal(acks[1].reason, "duplicate");
-  assert.deepEqual((await gql(ANNA, PULL, pull)).body.data.pullChanges.changes, [{ payload: { quantity: 2 } }]);
+  assert.deepEqual((await gql(ANNA, PULL, pull)).body.data.pullChanges.changes, [{ payload: ev.payload }]);
 
   assert.equal((await gql(BRUNO, PULL, pull)).body.errors[0].extensions.code, "FORBIDDEN");
   assert.equal(
