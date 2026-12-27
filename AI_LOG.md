@@ -273,3 +273,13 @@ Monorepo **GraphQL (Apollo) + Express + Postgres** (`apps/api`, porta 4000) e **
 - `src/game/historyFile.ts`: salva le partite finite in JSON e le ripristina. Il file entra intero o per niente; le partite gia' presenti non si toccano, quindi ripetere non raddoppia.
 - Un mazzo rifatto dopo la reinstallazione ha un altro id: al ripristino si ricollega per nome, cosi' le vittorie restano insieme.
 - Un campo nuovo e obbligatorio in `Game` farebbe rifiutare i file vecchi: va reso facoltativo, oppure si alza `VERSION` e si convertono.
+
+## Aggiornamento 2026-12-27 — Accessi alla collezione per programmi e assistenti (1.15.0)
+
+- Profilo › Accessi alla collezione: un codice, mostrato una volta sola, per leggere la collezione o anche modificarla. Sul server ne resta solo l'impronta. Contratto in `docs/api/credenziali-e-contratto.md`.
+- Una credenziale non è mai una sessione: `requireAuth` la rifiuta, e ogni operazione nuova è vietata finché non la si apre di proposito.
+- `events.ts` controlla ogni carta in arrivo, da chiunque: una sola carta senza nome avrebbe fermato la sincronizzazione su tutti i telefoni.
+- `collectionCards` ricostruisce le carte dal registro `changes` con la regola dell'app (vince `updatedAt` più recente). Se cambia la regola in `upsertCards`, va cambiata anche lì.
+- L'accesso scaduto non dice più «Controlla la connessione» (`src/auth/expired.ts`).
+- Script del database: prima quello online (`prod-006`, `prod-007`), poi l'unione in `main`, perché Vercel pubblica subito.
+- `scripts/release-android.sh` prepara APK di prova e AAB.
