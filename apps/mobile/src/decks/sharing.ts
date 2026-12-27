@@ -1,5 +1,6 @@
 import { CombinedGraphQLErrors } from "@apollo/client/errors";
 
+import { onlineError } from "../auth/expired";
 import type { Session } from "../auth/storage";
 import { API_URL } from "../config";
 import { getDb } from "../db/db";
@@ -89,5 +90,5 @@ const MESSAGES: Record<string, string> = {
 
 export function sharingError(e: unknown): string {
   const code = CombinedGraphQLErrors.is(e) ? e.errors[0]?.extensions?.code : undefined;
-  return MESSAGES[String(code)] ?? t`Operazione non riuscita. Controlla la connessione e riprova.`;
+  return MESSAGES[String(code)] ?? onlineError(e);
 }

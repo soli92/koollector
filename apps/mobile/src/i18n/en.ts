@@ -724,4 +724,6 @@ export const en: Record<string, string> = {
   "Scaduto il {0}": "Expired on {0}",
   "ultimo uso il {0}": "last used on {0}",
   "mai usato": "never used",
+  "Accesso scaduto: torna al Profilo, rientra con Google e riprova.":
+    "Your session has expired: go to Profile, sign in with Google and try again.",
 };
